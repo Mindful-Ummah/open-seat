@@ -23,10 +23,13 @@ A mobile-first web app for **BuildGood (Dec 7–10, 2026 — Social Good track)*
 
 - [x] Full PostgreSQL schema (10 core tables + 3 Builder API tables + `sessions`)
 - [x] Centralized `can(user, action, table)` permission engine + 6 unit tests
-- [x] Three critical transactional queries (`claimSeatTransactional`, `listPermittedTables`, `confirmMealsTransactional`) + 3 PostgreSQL integration tests
+- [x] Critical transactional queries (`claimSeatTransactional`, `listPermittedTables`, `listMapMarkers`, `confirmMealsTransactional`) + 4 PostgreSQL integration tests
 - [x] Replit Auth (OIDC with PKCE, PostgreSQL sessions) + first-time onboarding (Brother/Sister, 18+) + Quick Demo Accounts switcher
 - [x] Open Seat Admin (`/admin`), Masjid Admin invite codes (`/masjid-admin`), Host onboarding & table posting (`/host`)
-- [x] Permission-filtered Tonight's Tables (`/tables`) & Table Detail (`/tables/:id`)
+- [x] Permission-filtered Tonight's Tables (`/tables`) & Table Detail (`/tables/:id`) with two-tap seat claiming, private address reveal, guest/host cancellations, and no-show tracking
+- [x] Privacy-preserving Map View on Tonight's Tables (`GET /api/tables/map`, List / Map toggle): lazy-loaded dark indigo MapLibre GL JS + OpenStreetMap vector tiles, ~1 km server-side grid snapping and cell merging for home tables (exact coordinates never sent), exact pins for verified masjid iftars, max zoom 15, 60-second private caching, 5-table minimum list fallback, and automatic WebGL fallback
+- [x] Safety reporting on tables (`POST /api/reports`) and moderation queues for Masjid Admins and Open Seat Admins (resolve or hide table)
+- [x] Virtual Seats with LaunchGood (`/virtual-seats`): partner masjid campaign progress, live pledged vs. confirmed served counters, seat pledging, and partner meal confirmation (`pledged` → `served` oldest-first)
 - [x] Dusk poster Home screen (`/`) with Maghrib time, live open seat count, and approved Surah Al-Insan verse
 - [x] Four mock-mode Builder API modules (`launchgood`, `paygood`, `qaf`, `quran`)
 

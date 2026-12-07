@@ -27,6 +27,10 @@ import type {
 import type {
   AuthUserEnvelope,
   BeginBrowserLoginParams,
+  ClaimInput,
+  ClaimResponse,
+  ConfirmMealsInput,
+  ConfirmMealsResponse,
   DemoLoginInput,
   ErrorEnvelope,
   ErrorResponse,
@@ -38,22 +42,32 @@ import type {
   HostTableItem,
   IntegrationsStatus,
   InviteCodeItem,
+  ListMapTablesParams,
   ListTablesParams,
   LogoutBrowserSessionParams,
   LogoutSuccess,
+  MapMarker,
   Masjid,
   MasjidInput,
   MasjidVerifyInput,
   MobileTokenExchangeRequest,
   MobileTokenExchangeSuccess,
+  MyClaimItem,
   OkResponse,
   OnboardingInput,
+  PledgeInput,
+  PledgeItem,
   RedeemCodeInput,
+  ReportInput,
+  ReportItem,
+  ResolveReportInput,
   SeedDemoResponse,
   SessionResponse,
   TableDetail,
   TableInput,
-  TableSummary
+  TableStatusInput,
+  TableSummary,
+  VirtualSeatPartner
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1391,6 +1405,114 @@ export const useCreateTable = <TError = ErrorType<ErrorResponse>,
       return useMutation(getCreateTableMutationOptions(options), queryClient);
     }
 
+export const getListMapTablesUrl = (params?: ListMapTablesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tables/map?${stringifiedParams}` : `/api/tables/map`
+}
+
+/**
+ * @summary Privacy-preserving map markers for tonight's open tables (home tables snapped to ~1 km cells, masjids at exact pin)
+ */
+export const listMapTables = async (params?: ListMapTablesParams, options?: Parameters<typeof customFetch>[1]): Promise<MapMarker[]> => {
+
+  return customFetch<MapMarker[]>(getListMapTablesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMapTablesQueryKey = (params?: ListMapTablesParams,) => {
+    return [
+    `/api/tables/map`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListMapTablesQueryOptions = <TData = Awaited<ReturnType<typeof listMapTables>>, TError = ErrorType<unknown>>(params?: ListMapTablesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMapTables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMapTablesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMapTables>>> = ({ signal }) => listMapTables(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMapTables>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMapTablesQueryResult = NonNullable<Awaited<ReturnType<typeof listMapTables>>>
+export type ListMapTablesQueryError = ErrorType<unknown>
+
+
+/** @summary Privacy-preserving map markers for tonight's open tables (home tables snapped to ~1 km cells, masjids at exact pin) */
+export function useListMapTables<TData = Awaited<ReturnType<typeof listMapTables>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListMapTablesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMapTables>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMapTables>>,
+          TError,
+          Awaited<ReturnType<typeof listMapTables>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Privacy-preserving map markers for tonight's open tables (home tables snapped to ~1 km cells, masjids at exact pin) */
+export function useListMapTables<TData = Awaited<ReturnType<typeof listMapTables>>, TError = ErrorType<unknown>>(
+ params?: ListMapTablesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMapTables>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMapTables>>,
+          TError,
+          Awaited<ReturnType<typeof listMapTables>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Privacy-preserving map markers for tonight's open tables (home tables snapped to ~1 km cells, masjids at exact pin) */
+export function useListMapTables<TData = Awaited<ReturnType<typeof listMapTables>>, TError = ErrorType<unknown>>(
+ params?: ListMapTablesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMapTables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Privacy-preserving map markers for tonight's open tables (home tables snapped to ~1 km cells, masjids at exact pin) */
+export function useListMapTables<TData = Awaited<ReturnType<typeof listMapTables>>, TError = ErrorType<unknown>>(
+ params?: ListMapTablesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMapTables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMapTablesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetTableDetailUrl = (id: string,) => {
 
 
@@ -2430,5 +2552,988 @@ export const useSeedDemoData = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getSeedDemoDataMutationOptions(options), queryClient);
+    }
+
+export const getClaimSeatUrl = (id: string,) => {
+
+
+
+
+  return `/api/tables/${id}/claim`
+}
+
+/**
+ * @summary Claim one or more seats at a table in a single transaction
+ */
+export const claimSeat = async (id: string,
+    claimInput: ClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<ClaimResponse> => {
+
+  return customFetch<ClaimResponse>(getClaimSeatUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(claimInput)
+  }
+);}
+
+
+
+
+
+export const getClaimSeatMutationKey = () => ['claimSeat'] as const;
+
+export const getClaimSeatMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimSeat>>, TError,ClaimSeatMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof claimSeat>>, TError,ClaimSeatMutationVariables, TContext> => {
+
+const mutationKey = getClaimSeatMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimSeat>>, ClaimSeatMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  claimSeat(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClaimSeatMutationResult = NonNullable<Awaited<ReturnType<typeof claimSeat>>>
+    export type ClaimSeatMutationBody = BodyType<ClaimInput>
+    export type ClaimSeatMutationError = ErrorType<ErrorResponse>
+    export type ClaimSeatMutationVariables = {id: string;data: BodyType<ClaimInput>}
+
+    /** @summary Claim one or more seats at a table in a single transaction */
+export const useClaimSeat = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimSeat>>, TError,ClaimSeatMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof claimSeat>>,
+        TError,
+        ClaimSeatMutationVariables,
+        TContext
+      > => {
+      return useMutation(getClaimSeatMutationOptions(options), queryClient);
+    }
+
+export const getUpdateTableStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/tables/${id}/status`
+}
+
+/**
+ * @summary Host or admin updates a table status (open, closed, cancelled)
+ */
+export const updateTableStatus = async (id: string,
+    tableStatusInput: TableStatusInput, options?: Parameters<typeof customFetch>[1]): Promise<OkResponse> => {
+
+  return customFetch<OkResponse>(getUpdateTableStatusUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(tableStatusInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateTableStatusMutationKey = () => ['updateTableStatus'] as const;
+
+export const getUpdateTableStatusMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTableStatus>>, TError,UpdateTableStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateTableStatus>>, TError,UpdateTableStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateTableStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateTableStatus>>, UpdateTableStatusMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateTableStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateTableStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateTableStatus>>>
+    export type UpdateTableStatusMutationBody = BodyType<TableStatusInput>
+    export type UpdateTableStatusMutationError = ErrorType<ErrorResponse>
+    export type UpdateTableStatusMutationVariables = {id: string;data: BodyType<TableStatusInput>}
+
+    /** @summary Host or admin updates a table status (open, closed, cancelled) */
+export const useUpdateTableStatus = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTableStatus>>, TError,UpdateTableStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateTableStatus>>,
+        TError,
+        UpdateTableStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateTableStatusMutationOptions(options), queryClient);
+    }
+
+export const getListMyClaimsUrl = () => {
+
+
+
+
+  return `/api/claims/mine`
+}
+
+/**
+ * @summary List the signed-in guest's claimed seats
+ */
+export const listMyClaims = async ( options?: Parameters<typeof customFetch>[1]): Promise<MyClaimItem[]> => {
+
+  return customFetch<MyClaimItem[]>(getListMyClaimsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyClaimsQueryKey = () => {
+    return [
+    `/api/claims/mine`
+    ] as const;
+    }
+
+
+export const getListMyClaimsQueryOptions = <TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyClaimsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyClaims>>> = ({ signal }) => listMyClaims({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyClaimsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyClaims>>>
+export type ListMyClaimsQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary List the signed-in guest's claimed seats */
+export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyClaims>>,
+          TError,
+          Awaited<ReturnType<typeof listMyClaims>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the signed-in guest's claimed seats */
+export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyClaims>>,
+          TError,
+          Awaited<ReturnType<typeof listMyClaims>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the signed-in guest's claimed seats */
+export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the signed-in guest's claimed seats */
+export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyClaimsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCancelClaimUrl = (id: string,) => {
+
+
+
+
+  return `/api/claims/${id}/cancel`
+}
+
+/**
+ * @summary Cancel a confirmed seat claim and return the seats to the table
+ */
+export const cancelClaim = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<OkResponse> => {
+
+  return customFetch<OkResponse>(getCancelClaimUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelClaimMutationKey = () => ['cancelClaim'] as const;
+
+export const getCancelClaimMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelClaim>>, TError,CancelClaimMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelClaim>>, TError,CancelClaimMutationVariables, TContext> => {
+
+const mutationKey = getCancelClaimMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelClaim>>, CancelClaimMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelClaim(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelClaimMutationResult = NonNullable<Awaited<ReturnType<typeof cancelClaim>>>
+
+    export type CancelClaimMutationError = ErrorType<ErrorResponse>
+    export type CancelClaimMutationVariables = {id: string}
+
+    /** @summary Cancel a confirmed seat claim and return the seats to the table */
+export const useCancelClaim = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelClaim>>, TError,CancelClaimMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelClaim>>,
+        TError,
+        CancelClaimMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelClaimMutationOptions(options), queryClient);
+    }
+
+export const getMarkClaimNoShowUrl = (id: string,) => {
+
+
+
+
+  return `/api/claims/${id}/no-show`
+}
+
+/**
+ * @summary Host or admin marks a confirmed claim as no-show
+ */
+export const markClaimNoShow = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<OkResponse> => {
+
+  return customFetch<OkResponse>(getMarkClaimNoShowUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkClaimNoShowMutationKey = () => ['markClaimNoShow'] as const;
+
+export const getMarkClaimNoShowMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markClaimNoShow>>, TError,MarkClaimNoShowMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markClaimNoShow>>, TError,MarkClaimNoShowMutationVariables, TContext> => {
+
+const mutationKey = getMarkClaimNoShowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markClaimNoShow>>, MarkClaimNoShowMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  markClaimNoShow(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkClaimNoShowMutationResult = NonNullable<Awaited<ReturnType<typeof markClaimNoShow>>>
+
+    export type MarkClaimNoShowMutationError = ErrorType<ErrorResponse>
+    export type MarkClaimNoShowMutationVariables = {id: string}
+
+    /** @summary Host or admin marks a confirmed claim as no-show */
+export const useMarkClaimNoShow = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markClaimNoShow>>, TError,MarkClaimNoShowMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markClaimNoShow>>,
+        TError,
+        MarkClaimNoShowMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkClaimNoShowMutationOptions(options), queryClient);
+    }
+
+export const getListReportsUrl = () => {
+
+
+
+
+  return `/api/reports`
+}
+
+/**
+ * @summary List safety reports (Open Seat admin sees all; masjid admin sees reports for their masjid)
+ */
+export const listReports = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReportItem[]> => {
+
+  return customFetch<ReportItem[]>(getListReportsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReportsQueryKey = () => {
+    return [
+    `/api/reports`
+    ] as const;
+    }
+
+
+export const getListReportsQueryOptions = <TData = Awaited<ReturnType<typeof listReports>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReportsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReports>>> = ({ signal }) => listReports({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListReportsQueryResult = NonNullable<Awaited<ReturnType<typeof listReports>>>
+export type ListReportsQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary List safety reports (Open Seat admin sees all; masjid admin sees reports for their masjid) */
+export function useListReports<TData = Awaited<ReturnType<typeof listReports>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReports>>,
+          TError,
+          Awaited<ReturnType<typeof listReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List safety reports (Open Seat admin sees all; masjid admin sees reports for their masjid) */
+export function useListReports<TData = Awaited<ReturnType<typeof listReports>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReports>>,
+          TError,
+          Awaited<ReturnType<typeof listReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List safety reports (Open Seat admin sees all; masjid admin sees reports for their masjid) */
+export function useListReports<TData = Awaited<ReturnType<typeof listReports>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List safety reports (Open Seat admin sees all; masjid admin sees reports for their masjid) */
+export function useListReports<TData = Awaited<ReturnType<typeof listReports>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListReportsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateReportUrl = () => {
+
+
+
+
+  return `/api/reports`
+}
+
+/**
+ * @summary Submit a safety report for a table or host
+ */
+export const createReport = async (reportInput: ReportInput, options?: Parameters<typeof customFetch>[1]): Promise<ReportItem> => {
+
+  return customFetch<ReportItem>(getCreateReportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reportInput)
+  }
+);}
+
+
+
+
+
+export const getCreateReportMutationKey = () => ['createReport'] as const;
+
+export const getCreateReportMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReport>>, TError,CreateReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createReport>>, TError,CreateReportMutationVariables, TContext> => {
+
+const mutationKey = getCreateReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createReport>>, CreateReportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createReport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateReportMutationResult = NonNullable<Awaited<ReturnType<typeof createReport>>>
+    export type CreateReportMutationBody = BodyType<ReportInput>
+    export type CreateReportMutationError = ErrorType<ErrorResponse>
+    export type CreateReportMutationVariables = {data: BodyType<ReportInput>}
+
+    /** @summary Submit a safety report for a table or host */
+export const useCreateReport = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReport>>, TError,CreateReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createReport>>,
+        TError,
+        CreateReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateReportMutationOptions(options), queryClient);
+    }
+
+export const getResolveReportUrl = (id: string,) => {
+
+
+
+
+  return `/api/reports/${id}/resolve`
+}
+
+/**
+ * @summary Resolve a safety report and optionally hide the reported table
+ */
+export const resolveReport = async (id: string,
+    resolveReportInput: ResolveReportInput, options?: Parameters<typeof customFetch>[1]): Promise<ReportItem> => {
+
+  return customFetch<ReportItem>(getResolveReportUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(resolveReportInput)
+  }
+);}
+
+
+
+
+
+export const getResolveReportMutationKey = () => ['resolveReport'] as const;
+
+export const getResolveReportMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveReport>>, TError,ResolveReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveReport>>, TError,ResolveReportMutationVariables, TContext> => {
+
+const mutationKey = getResolveReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveReport>>, ResolveReportMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resolveReport(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveReportMutationResult = NonNullable<Awaited<ReturnType<typeof resolveReport>>>
+    export type ResolveReportMutationBody = BodyType<ResolveReportInput>
+    export type ResolveReportMutationError = ErrorType<ErrorResponse>
+    export type ResolveReportMutationVariables = {id: string;data: BodyType<ResolveReportInput>}
+
+    /** @summary Resolve a safety report and optionally hide the reported table */
+export const useResolveReport = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveReport>>, TError,ResolveReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveReport>>,
+        TError,
+        ResolveReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveReportMutationOptions(options), queryClient);
+    }
+
+export const getListVirtualSeatPartnersUrl = () => {
+
+
+
+
+  return `/api/virtual-seats/partners`
+}
+
+/**
+ * @summary List active partner masjids with LaunchGood campaign progress and tonight's pledged vs served counts
+ */
+export const listVirtualSeatPartners = async ( options?: Parameters<typeof customFetch>[1]): Promise<VirtualSeatPartner[]> => {
+
+  return customFetch<VirtualSeatPartner[]>(getListVirtualSeatPartnersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVirtualSeatPartnersQueryKey = () => {
+    return [
+    `/api/virtual-seats/partners`
+    ] as const;
+    }
+
+
+export const getListVirtualSeatPartnersQueryOptions = <TData = Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVirtualSeatPartnersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVirtualSeatPartners>>> = ({ signal }) => listVirtualSeatPartners({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListVirtualSeatPartnersQueryResult = NonNullable<Awaited<ReturnType<typeof listVirtualSeatPartners>>>
+export type ListVirtualSeatPartnersQueryError = ErrorType<unknown>
+
+
+/** @summary List active partner masjids with LaunchGood campaign progress and tonight's pledged vs served counts */
+export function useListVirtualSeatPartners<TData = Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualSeatPartners>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualSeatPartners>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active partner masjids with LaunchGood campaign progress and tonight's pledged vs served counts */
+export function useListVirtualSeatPartners<TData = Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualSeatPartners>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualSeatPartners>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active partner masjids with LaunchGood campaign progress and tonight's pledged vs served counts */
+export function useListVirtualSeatPartners<TData = Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active partner masjids with LaunchGood campaign progress and tonight's pledged vs served counts */
+export function useListVirtualSeatPartners<TData = Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSeatPartners>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListVirtualSeatPartnersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListMyPledgesUrl = () => {
+
+
+
+
+  return `/api/virtual-seats/pledges`
+}
+
+/**
+ * @summary List virtual seat pledges made by the signed-in user
+ */
+export const listMyPledges = async ( options?: Parameters<typeof customFetch>[1]): Promise<PledgeItem[]> => {
+
+  return customFetch<PledgeItem[]>(getListMyPledgesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyPledgesQueryKey = () => {
+    return [
+    `/api/virtual-seats/pledges`
+    ] as const;
+    }
+
+
+export const getListMyPledgesQueryOptions = <TData = Awaited<ReturnType<typeof listMyPledges>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyPledges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyPledgesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyPledges>>> = ({ signal }) => listMyPledges({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyPledges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyPledgesQueryResult = NonNullable<Awaited<ReturnType<typeof listMyPledges>>>
+export type ListMyPledgesQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary List virtual seat pledges made by the signed-in user */
+export function useListMyPledges<TData = Awaited<ReturnType<typeof listMyPledges>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyPledges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyPledges>>,
+          TError,
+          Awaited<ReturnType<typeof listMyPledges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List virtual seat pledges made by the signed-in user */
+export function useListMyPledges<TData = Awaited<ReturnType<typeof listMyPledges>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyPledges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyPledges>>,
+          TError,
+          Awaited<ReturnType<typeof listMyPledges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List virtual seat pledges made by the signed-in user */
+export function useListMyPledges<TData = Awaited<ReturnType<typeof listMyPledges>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyPledges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List virtual seat pledges made by the signed-in user */
+export function useListMyPledges<TData = Awaited<ReturnType<typeof listMyPledges>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyPledges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyPledgesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateVirtualSeatPledgeUrl = () => {
+
+
+
+
+  return `/api/virtual-seats/pledge`
+}
+
+/**
+ * @summary Pledge virtual iftar seats at a partner masjid (always starts as pledged until partner confirms meals served)
+ */
+export const createVirtualSeatPledge = async (pledgeInput: PledgeInput, options?: Parameters<typeof customFetch>[1]): Promise<PledgeItem> => {
+
+  return customFetch<PledgeItem>(getCreateVirtualSeatPledgeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pledgeInput)
+  }
+);}
+
+
+
+
+
+export const getCreateVirtualSeatPledgeMutationKey = () => ['createVirtualSeatPledge'] as const;
+
+export const getCreateVirtualSeatPledgeMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVirtualSeatPledge>>, TError,CreateVirtualSeatPledgeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createVirtualSeatPledge>>, TError,CreateVirtualSeatPledgeMutationVariables, TContext> => {
+
+const mutationKey = getCreateVirtualSeatPledgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createVirtualSeatPledge>>, CreateVirtualSeatPledgeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createVirtualSeatPledge(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateVirtualSeatPledgeMutationResult = NonNullable<Awaited<ReturnType<typeof createVirtualSeatPledge>>>
+    export type CreateVirtualSeatPledgeMutationBody = BodyType<PledgeInput>
+    export type CreateVirtualSeatPledgeMutationError = ErrorType<ErrorResponse>
+    export type CreateVirtualSeatPledgeMutationVariables = {data: BodyType<PledgeInput>}
+
+    /** @summary Pledge virtual iftar seats at a partner masjid (always starts as pledged until partner confirms meals served) */
+export const useCreateVirtualSeatPledge = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVirtualSeatPledge>>, TError,CreateVirtualSeatPledgeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createVirtualSeatPledge>>,
+        TError,
+        CreateVirtualSeatPledgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateVirtualSeatPledgeMutationOptions(options), queryClient);
+    }
+
+export const getConfirmVirtualSeatMealsUrl = () => {
+
+
+
+
+  return `/api/virtual-seats/confirm-meals`
+}
+
+/**
+ * @summary Partner masjid or Open Seat admin confirms meals served for a date, flipping pledges oldest-first from pledged to served
+ */
+export const confirmVirtualSeatMeals = async (confirmMealsInput: ConfirmMealsInput, options?: Parameters<typeof customFetch>[1]): Promise<ConfirmMealsResponse> => {
+
+  return customFetch<ConfirmMealsResponse>(getConfirmVirtualSeatMealsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(confirmMealsInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmVirtualSeatMealsMutationKey = () => ['confirmVirtualSeatMeals'] as const;
+
+export const getConfirmVirtualSeatMealsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmVirtualSeatMeals>>, TError,ConfirmVirtualSeatMealsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmVirtualSeatMeals>>, TError,ConfirmVirtualSeatMealsMutationVariables, TContext> => {
+
+const mutationKey = getConfirmVirtualSeatMealsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmVirtualSeatMeals>>, ConfirmVirtualSeatMealsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmVirtualSeatMeals(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmVirtualSeatMealsMutationResult = NonNullable<Awaited<ReturnType<typeof confirmVirtualSeatMeals>>>
+    export type ConfirmVirtualSeatMealsMutationBody = BodyType<ConfirmMealsInput>
+    export type ConfirmVirtualSeatMealsMutationError = ErrorType<ErrorResponse>
+    export type ConfirmVirtualSeatMealsMutationVariables = {data: BodyType<ConfirmMealsInput>}
+
+    /** @summary Partner masjid or Open Seat admin confirms meals served for a date, flipping pledges oldest-first from pledged to served */
+export const useConfirmVirtualSeatMeals = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmVirtualSeatMeals>>, TError,ConfirmVirtualSeatMealsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmVirtualSeatMeals>>,
+        TError,
+        ConfirmVirtualSeatMealsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmVirtualSeatMealsMutationOptions(options), queryClient);
     }
 

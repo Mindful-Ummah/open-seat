@@ -13,6 +13,7 @@ import {
 import {
   GetHomeSummaryQueryParams,
   ListTablesQueryParams,
+  ListMapTablesQueryParams,
   CreateTableBody,
   GetTableDetailParams,
   RedeemInviteCodeBody,
@@ -25,7 +26,7 @@ import {
   type UserGender,
 } from "../lib/permissions";
 import { calculateMaghrib, getTodayDateString } from "../lib/prayerTime";
-import { listPermittedTables } from "../lib/queries";
+import { listPermittedTables, listMapMarkers } from "../lib/queries";
 import { paygood } from "../integrations";
 
 const router: IRouter = Router();
@@ -129,6 +130,33 @@ router.get("/tables", async (req, res, next) => {
   }
 });
 
+router.get("/tables/map", async (req, res, next) => {
+  try {
+    const parsed = ListMapTablesQueryParams.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid map query parameters." });
+      return;
+    }
+    const q = parsed.data;
+    const date = q.date || getTodayDateString();
+    const markers = await listMapMarkers({
+      date,
+      user: req.currentUser,
+      guestGender: (q.guestGender as UserGender | undefined) ?? null,
+      partyKind: q.partyKind as PartyKind | undefined,
+      masjidOnly: q.masjidOnly,
+      lat: q.lat,
+      lng: q.lng,
+      radiusKm: q.radius ?? 10,
+      city: q.city,
+    });
+    res.setHeader("Cache-Control", "private, max-age=60");
+    res.json(markers);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get("/tables/:id", async (req, res, next) => {
   try {
     const parsed = GetTableDetailParams.safeParse(req.params);
@@ -155,10 +183,22 @@ router.get("/tables/:id", async (req, res, next) => {
     }
 
     // Check if signed-in user has a confirmed claim on this table
-    let hasConfirmedClaim = false;
+    let myClaim: {
+      id: string;
+      partySize: number;
+      partyKind: string;
+      allergyNote: string | null;
+      status: string;
+    } | null = null;
     if (req.currentUser) {
       const [claim] = await db
-        .select({ id: claimsTable.id })
+        .select({
+          id: claimsTable.id,
+          partySize: claimsTable.partySize,
+          partyKind: claimsTable.partyKind,
+          allergyNote: claimsTable.allergyNote,
+          status: claimsTable.status,
+        })
         .from(claimsTable)
         .where(
           and(
@@ -168,8 +208,11 @@ router.get("/tables/:id", async (req, res, next) => {
           ),
         )
         .limit(1);
-      hasConfirmedClaim = Boolean(claim);
+      if (claim) {
+        myClaim = claim;
+      }
     }
+    const hasConfirmedClaim = Boolean(myClaim);
 
     const permTable = {
       id: row.table.id,
@@ -211,6 +254,27 @@ router.get("/tables/:id", async (req, res, next) => {
 
     const fullAddress = isMasjidIftar ? row.directMasjid?.address ?? null : row.host?.address ?? null;
 
+    let confirmationCard = null;
+    if (hasConfirmedClaim) {
+      const [card] = await db
+        .select()
+        .from(contentCardsTable)
+        .where(and(eq(contentCardsTable.approved, true), eq(contentCardsTable.placement, "confirmation")))
+        .limit(1);
+      if (card) {
+        confirmationCard = {
+          id: card.id,
+          kind: card.kind,
+          textArabic: card.textArabic,
+          textTranslation: card.textTranslation,
+          sourceName: card.sourceName,
+          reference: card.reference,
+          grading: card.grading,
+          placement: card.placement,
+        };
+      }
+    }
+
     res.json({
       id: row.table.id,
       type: row.table.type,
@@ -233,6 +297,8 @@ router.get("/tables/:id", async (req, res, next) => {
       address: revealPerm.allowed ? fullAddress : null,
       contactName: revealPerm.allowed ? row.table.contactName : null,
       contactValue: revealPerm.allowed ? row.table.contactValue : null,
+      myClaim,
+      confirmationCard,
     });
   } catch (err) {
     next(err);

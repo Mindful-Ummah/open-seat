@@ -164,6 +164,228 @@ export async function listPermittedTables(params: {
   return results;
 }
 
+export interface MapMarkerTable {
+  id: string;
+  type: TableType;
+  seatsLeft: number;
+  seatsTotal: number;
+  iftarTime: string;
+  neighbourhood: string;
+  vouchingMasjidName: string;
+  isMasjidIftar: boolean;
+}
+
+export interface MapMarker {
+  id: string;
+  kind: "home_area" | "masjid";
+  lat: number;
+  lng: number;
+  seats_left: number;
+  table_count: number;
+  table_types: TableType[];
+  neighbourhood: string;
+  masjid_name: string | null;
+  tables: MapMarkerTable[];
+}
+
+/**
+ * Snaps a home table's coordinates to the center of a ~1 km grid cell.
+ * Real home coordinates NEVER leave the server.
+ */
+export function snapToGridCell(
+  lat: number,
+  lng: number,
+  gridKm = 1.0,
+): { cellKey: string; lat: number; lng: number } {
+  const latStep = gridKm / 111.32;
+  const latCell = Math.floor(lat / latStep);
+  const snappedLat = Number(((latCell + 0.5) * latStep).toFixed(5));
+  const cosLat = Math.max(0.2, Math.cos((snappedLat * Math.PI) / 180));
+  const lngStep = gridKm / (111.32 * cosLat);
+  const lngCell = Math.floor(lng / lngStep);
+  const snappedLng = Number(((lngCell + 0.5) * lngStep).toFixed(5));
+  return {
+    cellKey: `${latCell}:${lngCell}`,
+    lat: snappedLat,
+    lng: snappedLng,
+  };
+}
+
+/**
+ * Privacy-preserving map markers for tonight's tables.
+ * - Enforces Rule #2 (no free mixing) on the server via allowedListingTypes.
+ * - Snaps every home table to a ~1 km grid cell center and merges cells.
+ * - Shows verified masjid iftars at their exact public coordinates.
+ * - NEVER selects or returns street addresses, host names, or contact details.
+ */
+export async function listMapMarkers(params: {
+  date: string;
+  user: PermissionUser | null;
+  guestGender?: UserGender | null;
+  partyKind?: PartyKind;
+  masjidOnly?: boolean;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  city?: string;
+}): Promise<MapMarker[]> {
+  const effectiveGender = params.user?.gender ?? params.guestGender ?? null;
+  const permittedTypes = allowedListingTypes(effectiveGender, params.partyKind);
+  if (permittedTypes.length === 0) {
+    return [];
+  }
+
+  const radiusKm = params.radiusKm ?? 10;
+
+  // Strictly project ONLY public fields — never select address, contactName, or contactValue
+  const rows = await db
+    .select({
+      id: tablesTable.id,
+      type: tablesTable.type,
+      date: tablesTable.date,
+      iftarTime: tablesTable.iftarTime,
+      seatsTotal: tablesTable.seatsTotal,
+      seatsLeft: tablesTable.seatsLeft,
+      status: tablesTable.status,
+      hostId: tablesTable.hostId,
+      masjidId: tablesTable.masjidId,
+      hostNeighbourhood: hostsTable.neighbourhood,
+      hostLat: hostsTable.latitude,
+      hostLng: hostsTable.longitude,
+      hostStatus: hostsTable.status,
+      hostMasjidId: hostsTable.masjidId,
+      directMasjidName: masjidsTable.name,
+      directMasjidCity: masjidsTable.city,
+      directMasjidLat: masjidsTable.latitude,
+      directMasjidLng: masjidsTable.longitude,
+      directMasjidVerified: masjidsTable.verified,
+    })
+    .from(tablesTable)
+    .leftJoin(hostsTable, eq(tablesTable.hostId, hostsTable.id))
+    .leftJoin(masjidsTable, eq(tablesTable.masjidId, masjidsTable.id))
+    .where(
+      and(
+        eq(tablesTable.date, params.date),
+        inArray(tablesTable.status, ["open", "full"]),
+        inArray(tablesTable.type, permittedTypes),
+      ),
+    );
+
+  const hostMasjidIds = Array.from(
+    new Set(rows.map((r) => r.hostMasjidId).filter((v): v is string => Boolean(v))),
+  );
+  const vouchingMap = new Map<string, { name: string; city: string }>();
+  if (hostMasjidIds.length > 0) {
+    const mRows = await db
+      .select({ id: masjidsTable.id, name: masjidsTable.name, city: masjidsTable.city })
+      .from(masjidsTable)
+      .where(inArray(masjidsTable.id, hostMasjidIds));
+    for (const m of mRows) {
+      vouchingMap.set(m.id, { name: m.name, city: m.city });
+    }
+  }
+
+  const homeCells = new Map<string, MapMarker>();
+  const masjidPins = new Map<string, MapMarker>();
+
+  for (const row of rows) {
+    const isMasjidIftar = !row.hostId && Boolean(row.masjidId);
+    if (params.masjidOnly && !isMasjidIftar) continue;
+    if (row.hostId && row.hostStatus !== "active") continue;
+    if (isMasjidIftar && !row.directMasjidVerified) continue;
+
+    const vouching = isMasjidIftar
+      ? { name: row.directMasjidName ?? "Verified Masjid", city: row.directMasjidCity ?? "Toronto" }
+      : row.hostMasjidId
+        ? vouchingMap.get(row.hostMasjidId) ?? { name: "Verified Masjid", city: "Toronto" }
+        : { name: "Verified Masjid", city: "Toronto" };
+
+    const city = vouching.city || "Toronto";
+    if (
+      params.city &&
+      !city.toLowerCase().includes(params.city.trim().toLowerCase()) &&
+      !(row.hostNeighbourhood ?? "").toLowerCase().includes(params.city.trim().toLowerCase())
+    ) {
+      continue;
+    }
+
+    const rawLat = isMasjidIftar ? row.directMasjidLat : row.hostLat;
+    const rawLng = isMasjidIftar ? row.directMasjidLng : row.hostLng;
+    if (rawLat === null || rawLat === undefined || rawLng === null || rawLng === undefined) {
+      continue;
+    }
+
+    if (params.lat !== undefined && params.lng !== undefined) {
+      const dist = haversineKm(params.lat, params.lng, rawLat, rawLng);
+      if (dist > radiusKm) continue;
+    }
+
+    const tableType = row.type as TableType;
+    const neighbourhood = isMasjidIftar
+      ? vouching.name
+      : row.hostNeighbourhood || "Local neighbourhood";
+
+    const tableItem: MapMarkerTable = {
+      id: row.id,
+      type: tableType,
+      seatsLeft: row.seatsLeft,
+      seatsTotal: row.seatsTotal,
+      iftarTime: row.iftarTime,
+      neighbourhood,
+      vouchingMasjidName: vouching.name,
+      isMasjidIftar,
+    };
+
+    if (isMasjidIftar && row.masjidId) {
+      const existing = masjidPins.get(row.masjidId);
+      if (existing) {
+        existing.seats_left += row.seatsLeft;
+        existing.table_count += 1;
+        if (!existing.table_types.includes(tableType)) existing.table_types.push(tableType);
+        existing.tables.push(tableItem);
+      } else {
+        masjidPins.set(row.masjidId, {
+          id: `masjid:${row.masjidId}`,
+          kind: "masjid",
+          lat: rawLat,
+          lng: rawLng,
+          seats_left: row.seatsLeft,
+          table_count: 1,
+          table_types: [tableType],
+          neighbourhood: vouching.name,
+          masjid_name: vouching.name,
+          tables: [tableItem],
+        });
+      }
+    } else {
+      // Snap home table to ~1 km grid cell center — exact coordinates are discarded
+      const snapped = snapToGridCell(rawLat, rawLng, 1.0);
+      const existing = homeCells.get(snapped.cellKey);
+      if (existing) {
+        existing.seats_left += row.seatsLeft;
+        existing.table_count += 1;
+        if (!existing.table_types.includes(tableType)) existing.table_types.push(tableType);
+        existing.tables.push(tableItem);
+      } else {
+        homeCells.set(snapped.cellKey, {
+          id: `cell:${snapped.cellKey}`,
+          kind: "home_area",
+          lat: snapped.lat,
+          lng: snapped.lng,
+          seats_left: row.seatsLeft,
+          table_count: 1,
+          table_types: [tableType],
+          neighbourhood,
+          masjid_name: null,
+          tables: [tableItem],
+        });
+      }
+    }
+  }
+
+  return [...masjidPins.values(), ...homeCells.values()];
+}
+
 /**
  * Critical Query #1: Claim a seat in a single serializable/locked transaction.
  * Locks the table row (FOR UPDATE), checks table-type rules via can(),

@@ -319,8 +319,63 @@ export const CreateTableResponse = zod.object({
   "canRevealPrivateDetails": zod.boolean(),
   "address": zod.string().nullish(),
   "contactName": zod.string().nullish(),
-  "contactValue": zod.string().nullish()
+  "contactValue": zod.string().nullish(),
+  "myClaim": zod.union([zod.object({
+  "id": zod.string(),
+  "partySize": zod.int(),
+  "partyKind": zod.enum(['group', 'family']),
+  "allergyNote": zod.string().nullish(),
+  "status": zod.enum(['confirmed', 'cancelled', 'no_show'])
+}),zod.null()]).optional(),
+  "confirmationCard": zod.union([zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['verse', 'hadith', 'passage']),
+  "textArabic": zod.string().nullish(),
+  "textTranslation": zod.string(),
+  "sourceName": zod.string(),
+  "reference": zod.string(),
+  "grading": zod.string().nullish(),
+  "placement": zod.enum(['maghrib', 'confirmation', 'virtual_table'])
+}),zod.null()]).optional()
 })
+
+
+/**
+ * @summary Privacy-preserving map markers for tonight's open tables (home tables snapped to ~1 km cells, masjids at exact pin)
+ */
+export const ListMapTablesQueryParams = zod.object({
+  "date": zod.coerce.string().optional(),
+  "lat": zod.coerce.number().optional(),
+  "lng": zod.coerce.number().optional(),
+  "radius": zod.coerce.number().optional(),
+  "city": zod.coerce.string().optional(),
+  "masjidOnly": zod.coerce.boolean().optional(),
+  "guestGender": zod.enum(['brother', 'sister']).optional(),
+  "partyKind": zod.enum(['group', 'family']).optional()
+})
+
+export const ListMapTablesResponseItem = zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['home_area', 'masjid']),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "seats_left": zod.int(),
+  "table_count": zod.int(),
+  "table_types": zod.array(zod.enum(['brothers', 'sisters', 'family'])),
+  "neighbourhood": zod.string(),
+  "masjid_name": zod.string().nullish(),
+  "tables": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['brothers', 'sisters', 'family']),
+  "seatsLeft": zod.int(),
+  "seatsTotal": zod.int(),
+  "iftarTime": zod.string(),
+  "neighbourhood": zod.string(),
+  "vouchingMasjidName": zod.string(),
+  "isMasjidIftar": zod.boolean()
+}))
+})
+export const ListMapTablesResponse = zod.array(ListMapTablesResponseItem)
 
 
 /**
@@ -349,7 +404,24 @@ export const GetTableDetailResponse = zod.object({
   "canRevealPrivateDetails": zod.boolean(),
   "address": zod.string().nullish(),
   "contactName": zod.string().nullish(),
-  "contactValue": zod.string().nullish()
+  "contactValue": zod.string().nullish(),
+  "myClaim": zod.union([zod.object({
+  "id": zod.string(),
+  "partySize": zod.int(),
+  "partyKind": zod.enum(['group', 'family']),
+  "allergyNote": zod.string().nullish(),
+  "status": zod.enum(['confirmed', 'cancelled', 'no_show'])
+}),zod.null()]).optional(),
+  "confirmationCard": zod.union([zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['verse', 'hadith', 'passage']),
+  "textArabic": zod.string().nullish(),
+  "textTranslation": zod.string(),
+  "sourceName": zod.string(),
+  "reference": zod.string(),
+  "grading": zod.string().nullish(),
+  "placement": zod.enum(['maghrib', 'confirmation', 'virtual_table'])
+}),zod.null()]).optional()
 })
 
 
@@ -588,6 +660,289 @@ export const SeedDemoDataResponse = zod.object({
   "message": zod.string(),
   "masjidsCreated": zod.int(),
   "tablesCreated": zod.int()
+})
+
+
+/**
+ * @summary Claim one or more seats at a table in a single transaction
+ */
+export const ClaimSeatParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const claimSeatBodyPartySizeMin = 1;
+export const claimSeatBodyPartySizeMax = 4;
+
+export const claimSeatBodyAllergyNoteMax = 200;
+
+
+
+export const ClaimSeatBody = zod.object({
+  "partySize": zod.int().min(claimSeatBodyPartySizeMin).max(claimSeatBodyPartySizeMax),
+  "partyKind": zod.enum(['group', 'family']),
+  "allergyNote": zod.string().max(claimSeatBodyAllergyNoteMax).optional()
+})
+
+export const ClaimSeatResponse = zod.object({
+  "claimId": zod.string(),
+  "seatsLeft": zod.int(),
+  "address": zod.string().nullable(),
+  "contactName": zod.string().nullable(),
+  "contactValue": zod.string().nullable(),
+  "confirmationCard": zod.union([zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['verse', 'hadith', 'passage']),
+  "textArabic": zod.string().nullish(),
+  "textTranslation": zod.string(),
+  "sourceName": zod.string(),
+  "reference": zod.string(),
+  "grading": zod.string().nullish(),
+  "placement": zod.enum(['maghrib', 'confirmation', 'virtual_table'])
+}),zod.null()]).optional()
+})
+
+
+/**
+ * @summary Host or admin updates a table status (open, closed, cancelled)
+ */
+export const UpdateTableStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateTableStatusBody = zod.object({
+  "status": zod.enum(['open', 'closed', 'cancelled'])
+})
+
+export const UpdateTableStatusResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary List the signed-in guest's claimed seats
+ */
+export const ListMyClaimsResponseItem = zod.object({
+  "id": zod.string(),
+  "tableId": zod.string(),
+  "tableType": zod.enum(['brothers', 'sisters', 'family']),
+  "date": zod.string(),
+  "iftarTime": zod.string(),
+  "neighbourhood": zod.string(),
+  "city": zod.string(),
+  "vouchingMasjidName": zod.string(),
+  "foodNote": zod.string().nullish(),
+  "partySize": zod.int(),
+  "partyKind": zod.enum(['group', 'family']),
+  "allergyNote": zod.string().nullish(),
+  "status": zod.enum(['confirmed', 'cancelled', 'no_show']),
+  "address": zod.string().nullish(),
+  "contactName": zod.string().nullish(),
+  "contactValue": zod.string().nullish()
+})
+export const ListMyClaimsResponse = zod.array(ListMyClaimsResponseItem)
+
+
+/**
+ * @summary Cancel a confirmed seat claim and return the seats to the table
+ */
+export const CancelClaimParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CancelClaimResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Host or admin marks a confirmed claim as no-show
+ */
+export const MarkClaimNoShowParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const MarkClaimNoShowResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary List safety reports (Open Seat admin sees all; masjid admin sees reports for their masjid)
+ */
+export const ListReportsResponseItem = zod.object({
+  "id": zod.string(),
+  "tableId": zod.string().nullable(),
+  "tableNeighbourhood": zod.string().nullish(),
+  "tableType": zod.string().nullish(),
+  "tableStatus": zod.string().nullish(),
+  "reporterFirstName": zod.string().nullish(),
+  "reason": zod.string(),
+  "note": zod.string().nullish(),
+  "status": zod.enum(['open', 'resolved']),
+  "createdAt": zod.string()
+})
+export const ListReportsResponse = zod.array(ListReportsResponseItem)
+
+
+/**
+ * @summary Submit a safety report for a table or host
+ */
+export const createReportBodyReasonMin = 3;
+export const createReportBodyReasonMax = 120;
+
+export const createReportBodyNoteMax = 500;
+
+
+
+export const CreateReportBody = zod.object({
+  "tableId": zod.string(),
+  "reason": zod.string().min(createReportBodyReasonMin).max(createReportBodyReasonMax),
+  "note": zod.string().max(createReportBodyNoteMax).optional()
+})
+
+export const CreateReportResponse = zod.object({
+  "id": zod.string(),
+  "tableId": zod.string().nullable(),
+  "tableNeighbourhood": zod.string().nullish(),
+  "tableType": zod.string().nullish(),
+  "tableStatus": zod.string().nullish(),
+  "reporterFirstName": zod.string().nullish(),
+  "reason": zod.string(),
+  "note": zod.string().nullish(),
+  "status": zod.enum(['open', 'resolved']),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Resolve a safety report and optionally hide the reported table
+ */
+export const ResolveReportParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ResolveReportBody = zod.object({
+  "hideTable": zod.boolean().optional()
+})
+
+export const ResolveReportResponse = zod.object({
+  "id": zod.string(),
+  "tableId": zod.string().nullable(),
+  "tableNeighbourhood": zod.string().nullish(),
+  "tableType": zod.string().nullish(),
+  "tableStatus": zod.string().nullish(),
+  "reporterFirstName": zod.string().nullish(),
+  "reason": zod.string(),
+  "note": zod.string().nullish(),
+  "status": zod.enum(['open', 'resolved']),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary List active partner masjids with LaunchGood campaign progress and tonight's pledged vs served counts
+ */
+export const ListVirtualSeatPartnersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "timeZone": zod.string(),
+  "launchgoodCampaignId": zod.string(),
+  "campaignUrl": zod.string(),
+  "costPerMealMinor": zod.int(),
+  "currency": zod.string(),
+  "pledgedTonight": zod.int(),
+  "servedTonight": zod.int(),
+  "confirmedMealsTonight": zod.int().nullish(),
+  "campaignTitle": zod.string(),
+  "campaignOrganisation": zod.string(),
+  "raisedMinor": zod.int(),
+  "goalMinor": zod.int(),
+  "donationMode": zod.string(),
+  "recentDonors": zod.array(zod.object({
+  "name": zod.string(),
+  "amountMinor": zod.int().nullish(),
+  "createdAt": zod.string().nullish()
+}))
+})
+export const ListVirtualSeatPartnersResponse = zod.array(ListVirtualSeatPartnersResponseItem)
+
+
+/**
+ * @summary List virtual seat pledges made by the signed-in user
+ */
+export const ListMyPledgesResponseItem = zod.object({
+  "id": zod.string(),
+  "partnerMasjidId": zod.string(),
+  "partnerMasjidName": zod.string(),
+  "partnerCity": zod.string(),
+  "seats": zod.int(),
+  "seatsServed": zod.int(),
+  "amountMinor": zod.int(),
+  "currency": zod.string(),
+  "mealDate": zod.string(),
+  "status": zod.enum(['pledged', 'partly_served', 'served', 'failed']),
+  "paymentProvider": zod.string(),
+  "paymentReference": zod.string().nullish(),
+  "checkoutUrl": zod.string().nullish(),
+  "isTest": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListMyPledgesResponse = zod.array(ListMyPledgesResponseItem)
+
+
+/**
+ * @summary Pledge virtual iftar seats at a partner masjid (always starts as pledged until partner confirms meals served)
+ */
+export const createVirtualSeatPledgeBodySeatsMin = 1;
+export const createVirtualSeatPledgeBodySeatsMax = 50;
+
+
+
+export const CreateVirtualSeatPledgeBody = zod.object({
+  "partnerMasjidId": zod.string(),
+  "seats": zod.int().min(createVirtualSeatPledgeBodySeatsMin).max(createVirtualSeatPledgeBodySeatsMax),
+  "mealDate": zod.string().optional()
+})
+
+export const CreateVirtualSeatPledgeResponse = zod.object({
+  "id": zod.string(),
+  "partnerMasjidId": zod.string(),
+  "partnerMasjidName": zod.string(),
+  "partnerCity": zod.string(),
+  "seats": zod.int(),
+  "seatsServed": zod.int(),
+  "amountMinor": zod.int(),
+  "currency": zod.string(),
+  "mealDate": zod.string(),
+  "status": zod.enum(['pledged', 'partly_served', 'served', 'failed']),
+  "paymentProvider": zod.string(),
+  "paymentReference": zod.string().nullish(),
+  "checkoutUrl": zod.string().nullish(),
+  "isTest": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Partner masjid or Open Seat admin confirms meals served for a date, flipping pledges oldest-first from pledged to served
+ */
+export const confirmVirtualSeatMealsBodyMealsServedMin = 0;
+export const confirmVirtualSeatMealsBodyMealsServedMax = 5000;
+
+
+
+export const ConfirmVirtualSeatMealsBody = zod.object({
+  "partnerMasjidId": zod.string(),
+  "mealDate": zod.string(),
+  "mealsServed": zod.int().min(confirmVirtualSeatMealsBodyMealsServedMin).max(confirmVirtualSeatMealsBodyMealsServedMax)
+})
+
+export const ConfirmVirtualSeatMealsResponse = zod.object({
+  "confirmationId": zod.string(),
+  "totalAllocated": zod.int(),
+  "mealsServed": zod.int()
 })
 
 

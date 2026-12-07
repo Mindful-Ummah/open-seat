@@ -1,13 +1,29 @@
-import { useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Link } from 'wouter';
-import { MapPin, LocateFixed, Search, Clock, Landmark, ChevronRight } from 'lucide-react';
-import { useGetCurrentUser, useListTables, getListTablesQueryKey, type ListTablesParams } from '@workspace/api-client-react';
+import { MapPin, LocateFixed, Search, Clock, Landmark, ChevronRight, CheckCircle2, List, Map as MapIcon } from 'lucide-react';
+import {
+  useGetCurrentUser,
+  useListTables,
+  getListTablesQueryKey,
+  useListMapTables,
+  getListMapTablesQueryKey,
+  useListMyClaims,
+  getListMyClaimsQueryKey,
+  type ListTablesParams,
+  type ListMapTablesParams,
+} from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, TypeBadge, btnGhost, inputCls, errorText } from '@/components/shell';
 import { cn } from '@/lib/utils';
+
+const LazyTablesMap = lazy(() => import('@/components/tables-map'));
 
 export default function TablesPage() {
   const { data: session } = useGetCurrentUser();
   const user = session?.user ?? null;
+  const myClaims = useListMyClaims({ query: { enabled: !!user, queryKey: getListMyClaimsQueryKey() } });
+  const activeClaim = myClaims.data?.find((c) => c.status === 'confirmed') ?? null;
+  const [view, setView] = useState<'list' | 'map'>('list');
+  const [mapFailed, setMapFailed] = useState(false);
   const [gender, setGender] = useState<'brother' | 'sister'>('brother');
   const [family, setFamily] = useState(false);
   const [cityInput, setCityInput] = useState('');
@@ -23,7 +39,31 @@ export default function TablesPage() {
   if (coords) { params.lat = coords.lat; params.lng = coords.lng; }
   if (masjidOnly) params.masjidOnly = true;
 
-  const { data: tables, isLoading, isError, error, refetch } = useListTables(params, { query: { queryKey: getListTablesQueryKey(params) } });
+  const mapParams: ListMapTablesParams = {
+    ...params,
+    radius: 10,
+  };
+
+  const { data: tables, isLoading, isError, error, refetch } = useListTables(params, {
+    query: { queryKey: getListTablesQueryKey(params) },
+  });
+  const mapQuery = useListMapTables(mapParams, {
+    query: { enabled: view === 'map' && !mapFailed, queryKey: getListMapTablesQueryKey(mapParams) },
+  });
+
+  const handleFallbackToList = useCallback(() => {
+    setMapFailed(true);
+    setView('list');
+  }, []);
+
+  const totalMapTables = (mapQuery.data ?? []).reduce((sum, m) => sum + m.table_count, 0);
+  const notEnoughForMap = view === 'map' && !mapFailed && !mapQuery.isLoading && totalMapTables < 5;
+  const showMapCanvas = view === 'map' && !mapFailed && !notEnoughForMap;
+  const mapCenter = coords
+    ? coords
+    : mapQuery.data?.[0]
+      ? { lat: mapQuery.data[0].lat, lng: mapQuery.data[0].lng }
+      : { lat: 43.6532, lng: -79.3832 };
 
   const locate = () => {
     if (!navigator.geolocation) { setGeoMsg('Location is not available on this device.'); return; }
@@ -42,8 +82,43 @@ export default function TablesPage() {
         {user?.gender ? <>Showing tables open to {user.gender === 'sister' ? 'sisters' : 'brothers'}{family ? ' and families' : ''}.</> : 'No account needed to look around.'}
       </PageHeader>
       <div className="space-y-4 px-4 md:px-0">
+        {activeClaim && (
+          <Link href={`/tables/${activeClaim.tableId}`} className="block" data-testid="banner-active-claim">
+            <Panel className="border-accent/50 bg-accent/5 p-4 transition-colors hover:bg-accent/10">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-accent">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">Your confirmed seat · party of {activeClaim.partySize}</span>
+                </div>
+                <span className="text-xs font-medium text-primary">View details & address →</span>
+              </div>
+              <p className="font-display mt-1 text-lg">{activeClaim.neighbourhood} · Iftar {activeClaim.iftarTime}</p>
+              {activeClaim.address && <p className="text-xs text-muted-foreground">{activeClaim.address}{activeClaim.contactValue ? ` · ${activeClaim.contactValue}` : ''}</p>}
+            </Panel>
+          </Link>
+        )}
         <Panel className="space-y-3 p-4 md:flex md:flex-wrap md:items-center md:justify-between md:gap-3 md:space-y-0">
           <div className="flex flex-wrap items-center gap-2">
+            {!mapFailed && (
+              <div className="inline-flex rounded-full border border-border bg-secondary/70 p-0.5" role="group" aria-label="View mode">
+                <button
+                  type="button"
+                  onClick={() => setView('list')}
+                  className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition', view === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
+                  data-testid="button-view-list"
+                >
+                  <List className="h-3.5 w-3.5" />List
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('map')}
+                  className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition', view === 'map' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
+                  data-testid="button-view-map"
+                >
+                  <MapIcon className="h-3.5 w-3.5" />Map
+                </button>
+              </div>
+            )}
             {!user?.gender && (
               <div className="flex gap-2" role="radiogroup" aria-label="I am a">
                 <button className={chip(gender === 'brother')} onClick={() => setGender('brother')} data-testid="button-gender-brother">Brother</button>
@@ -65,7 +140,28 @@ export default function TablesPage() {
           {geoMsg && <p className="w-full text-xs text-muted-foreground" data-testid="text-geo">{geoMsg}</p>}
         </Panel>
 
-        {isLoading ? (
+        {notEnoughForMap && (
+          <Panel className="flex flex-wrap items-center justify-between gap-3 border-accent/40 bg-secondary/70 p-4" data-testid="banner-map-minimum">
+            <p className="text-sm font-medium">Not enough tables nearby for a map yet.</p>
+            <Link href="/host" className="inline-flex h-9 items-center justify-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground" data-testid="link-map-minimum-host">
+              Set a table
+            </Link>
+          </Panel>
+        )}
+
+        {showMapCanvas ? (
+          mapQuery.isLoading ? (
+            <SkeletonBlock className="h-[460px] rounded-3xl" />
+          ) : (
+            <Suspense fallback={<SkeletonBlock className="h-[460px] rounded-3xl" />}>
+              <LazyTablesMap
+                markers={mapQuery.data ?? []}
+                center={mapCenter}
+                onFallbackToList={handleFallbackToList}
+              />
+            </Suspense>
+          )
+        ) : isLoading ? (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
             {[0, 1, 2].map((i) => <SkeletonBlock key={i} className="h-44" />)}
           </div>
@@ -80,7 +176,7 @@ export default function TablesPage() {
             <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">Tables usually open a few hours before maghrib. Check back soon, or be the one who sets a place.</p>
             <div className="mx-auto mt-5 flex max-w-sm flex-col gap-2 px-4 sm:flex-row">
               <Link href="/host" className="inline-flex h-12 flex-1 items-center justify-center rounded-2xl bg-primary px-5 text-sm font-semibold text-primary-foreground" data-testid="link-empty-host">Set a table</Link>
-              <a href="https://www.launchgood.com" target="_blank" rel="noreferrer" className={cn(btnGhost, 'flex-1')} data-testid="link-empty-sponsor">Sponsor a seat abroad</a>
+              <Link href="/virtual-seats" className={cn(btnGhost, 'flex-1')} data-testid="link-empty-sponsor">Sponsor a seat abroad</Link>
             </div>
           </Panel>
         ) : (

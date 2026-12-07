@@ -24,6 +24,12 @@ tags:
     description: BuildGood builder APIs status and mock previews
   - name: admin
     description: Open Seat admin utilities
+  - name: claims
+    description: Seat claiming, cancellations, and host check-in
+  - name: reports
+    description: Safety reporting and moderation
+  - name: virtual-seats
+    description: Virtual iftar seats funded via LaunchGood and PayGood
 
 paths:
   /healthz:
@@ -350,6 +356,56 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /tables/map:
+    get:
+      operationId: listMapTables
+      tags: [tables]
+      summary: Privacy-preserving map markers for tonight's open tables (home tables snapped to ~1 km cells, masjids at exact pin)
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: lat
+          in: query
+          schema:
+            type: number
+        - name: lng
+          in: query
+          schema:
+            type: number
+        - name: radius
+          in: query
+          schema:
+            type: number
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: masjidOnly
+          in: query
+          schema:
+            type: boolean
+        - name: guestGender
+          in: query
+          schema:
+            type: string
+            enum: [brother, sister]
+        - name: partyKind
+          in: query
+          schema:
+            type: string
+            enum: [group, family]
+      responses:
+        "200":
+          description: Snapped home area glows and verified masjid pins (never contains exact home coordinates, addresses, or host contacts)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MapMarker"
+
   /tables/{id}:
     get:
       operationId: getTableDetail
@@ -628,6 +684,330 @@ paths:
                 $ref: "#/components/schemas/SeedDemoResponse"
         "403":
           description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tables/{id}/claim:
+    post:
+      operationId: claimSeat
+      tags: [claims]
+      summary: Claim one or more seats at a table in a single transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimInput"
+      responses:
+        "201":
+          description: Seat confirmed and private details revealed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimResponse"
+        "400":
+          description: Validation error or table full
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Sign in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not permitted to claim this table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tables/{id}/status:
+    post:
+      operationId: updateTableStatus
+      tags: [tables]
+      summary: Host or admin updates a table status (open, closed, cancelled)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableStatusInput"
+      responses:
+        "200":
+          description: Table status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "403":
+          description: Not permitted to manage this table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /claims/mine:
+    get:
+      operationId: listMyClaims
+      tags: [claims]
+      summary: List the signed-in guest's claimed seats
+      responses:
+        "200":
+          description: Guest's claims (with address revealed only for confirmed claims)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MyClaimItem"
+        "401":
+          description: Sign in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /claims/{id}/cancel:
+    post:
+      operationId: cancelClaim
+      tags: [claims]
+      summary: Cancel a confirmed seat claim and return the seats to the table
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          description: Cannot cancel this claim
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not permitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /claims/{id}/no-show:
+    post:
+      operationId: markClaimNoShow
+      tags: [claims]
+      summary: Host or admin marks a confirmed claim as no-show
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim marked as no-show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "403":
+          description: Not permitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List safety reports (Open Seat admin sees all; masjid admin sees reports for their masjid)
+      responses:
+        "200":
+          description: List of safety reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReportItem"
+        "403":
+          description: Admin or masjid admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createReport
+      tags: [reports]
+      summary: Submit a safety report for a table or host
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportInput"
+      responses:
+        "201":
+          description: Report submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportItem"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Sign in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reports/{id}/resolve:
+    post:
+      operationId: resolveReport
+      tags: [reports]
+      summary: Resolve a safety report and optionally hide the reported table
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveReportInput"
+      responses:
+        "200":
+          description: Report resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportItem"
+        "403":
+          description: Not permitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /virtual-seats/partners:
+    get:
+      operationId: listVirtualSeatPartners
+      tags: [virtual-seats]
+      summary: List active partner masjids with LaunchGood campaign progress and tonight's pledged vs served counts
+      responses:
+        "200":
+          description: Partner masjids
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VirtualSeatPartner"
+
+  /virtual-seats/pledges:
+    get:
+      operationId: listMyPledges
+      tags: [virtual-seats]
+      summary: List virtual seat pledges made by the signed-in user
+      responses:
+        "200":
+          description: User's virtual seat pledges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PledgeItem"
+        "401":
+          description: Sign in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /virtual-seats/pledge:
+    post:
+      operationId: createVirtualSeatPledge
+      tags: [virtual-seats]
+      summary: Pledge virtual iftar seats at a partner masjid (always starts as pledged until partner confirms meals served)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PledgeInput"
+      responses:
+        "201":
+          description: Pledge created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PledgeItem"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Sign in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /virtual-seats/confirm-meals:
+    post:
+      operationId: confirmVirtualSeatMeals
+      tags: [virtual-seats]
+      summary: Partner masjid or Open Seat admin confirms meals served for a date, flipping pledges oldest-first from pledged to served
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmMealsInput"
+      responses:
+        "200":
+          description: Meals confirmed and allocated to pledges
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmMealsResponse"
+        "403":
+          description: Partner contact or admin access required
           content:
             application/json:
               schema:
@@ -926,6 +1306,14 @@ components:
           type: ["string", "null"]
         contactValue:
           type: ["string", "null"]
+        myClaim:
+          oneOf:
+            - $ref: "#/components/schemas/UserClaimSummary"
+            - type: "null"
+        confirmationCard:
+          oneOf:
+            - $ref: "#/components/schemas/ApprovedContentCard"
+            - type: "null"
 
     TableInput:
       type: object
@@ -1183,3 +1571,328 @@ components:
           type: integer
         tablesCreated:
           type: integer
+
+    ClaimInput:
+      type: object
+      required: [partySize, partyKind]
+      properties:
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 4
+        partyKind:
+          type: string
+          enum: [group, family]
+        allergyNote:
+          type: string
+          maxLength: 200
+
+    UserClaimSummary:
+      type: object
+      required: [id, partySize, partyKind, status]
+      properties:
+        id:
+          type: string
+        partySize:
+          type: integer
+        partyKind:
+          type: string
+          enum: [group, family]
+        allergyNote:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [confirmed, cancelled, no_show]
+
+    ClaimResponse:
+      type: object
+      required: [claimId, seatsLeft, address, contactName, contactValue]
+      properties:
+        claimId:
+          type: string
+        seatsLeft:
+          type: integer
+        address:
+          type: ["string", "null"]
+        contactName:
+          type: ["string", "null"]
+        contactValue:
+          type: ["string", "null"]
+        confirmationCard:
+          oneOf:
+            - $ref: "#/components/schemas/ApprovedContentCard"
+            - type: "null"
+
+    MyClaimItem:
+      type: object
+      required: [id, tableId, tableType, date, iftarTime, neighbourhood, city, vouchingMasjidName, partySize, partyKind, status]
+      properties:
+        id:
+          type: string
+        tableId:
+          type: string
+        tableType:
+          type: string
+          enum: [brothers, sisters, family]
+        date:
+          type: string
+        iftarTime:
+          type: string
+        neighbourhood:
+          type: string
+        city:
+          type: string
+        vouchingMasjidName:
+          type: string
+        foodNote:
+          type: ["string", "null"]
+        partySize:
+          type: integer
+        partyKind:
+          type: string
+          enum: [group, family]
+        allergyNote:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [confirmed, cancelled, no_show]
+        address:
+          type: ["string", "null"]
+        contactName:
+          type: ["string", "null"]
+        contactValue:
+          type: ["string", "null"]
+
+    TableStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [open, closed, cancelled]
+
+    ReportInput:
+      type: object
+      required: [tableId, reason]
+      properties:
+        tableId:
+          type: string
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 120
+        note:
+          type: string
+          maxLength: 500
+
+    ReportItem:
+      type: object
+      required: [id, tableId, reason, status, createdAt]
+      properties:
+        id:
+          type: string
+        tableId:
+          type: ["string", "null"]
+        tableNeighbourhood:
+          type: ["string", "null"]
+        tableType:
+          type: ["string", "null"]
+        tableStatus:
+          type: ["string", "null"]
+        reporterFirstName:
+          type: ["string", "null"]
+        reason:
+          type: string
+        note:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [open, resolved]
+        createdAt:
+          type: string
+
+    ResolveReportInput:
+      type: object
+      properties:
+        hideTable:
+          type: boolean
+
+    LaunchGoodDonor:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        amountMinor:
+          type: ["integer", "null"]
+        createdAt:
+          type: ["string", "null"]
+
+    VirtualSeatPartner:
+      type: object
+      required: [id, name, city, country, timeZone, launchgoodCampaignId, campaignUrl, costPerMealMinor, currency, pledgedTonight, servedTonight, campaignTitle, campaignOrganisation, raisedMinor, goalMinor, donationMode, recentDonors]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        timeZone:
+          type: string
+        launchgoodCampaignId:
+          type: string
+        campaignUrl:
+          type: string
+        costPerMealMinor:
+          type: integer
+        currency:
+          type: string
+        pledgedTonight:
+          type: integer
+        servedTonight:
+          type: integer
+        confirmedMealsTonight:
+          type: ["integer", "null"]
+        campaignTitle:
+          type: string
+        campaignOrganisation:
+          type: string
+        raisedMinor:
+          type: integer
+        goalMinor:
+          type: integer
+        donationMode:
+          type: string
+        recentDonors:
+          type: array
+          items:
+            $ref: "#/components/schemas/LaunchGoodDonor"
+
+    PledgeInput:
+      type: object
+      required: [partnerMasjidId, seats]
+      properties:
+        partnerMasjidId:
+          type: string
+        seats:
+          type: integer
+          minimum: 1
+          maximum: 50
+        mealDate:
+          type: string
+
+    PledgeItem:
+      type: object
+      required: [id, partnerMasjidId, partnerMasjidName, partnerCity, seats, seatsServed, amountMinor, currency, mealDate, status, paymentProvider, isTest, createdAt]
+      properties:
+        id:
+          type: string
+        partnerMasjidId:
+          type: string
+        partnerMasjidName:
+          type: string
+        partnerCity:
+          type: string
+        seats:
+          type: integer
+        seatsServed:
+          type: integer
+        amountMinor:
+          type: integer
+        currency:
+          type: string
+        mealDate:
+          type: string
+        status:
+          type: string
+          enum: [pledged, partly_served, served, failed]
+        paymentProvider:
+          type: string
+        paymentReference:
+          type: ["string", "null"]
+        checkoutUrl:
+          type: ["string", "null"]
+        isTest:
+          type: boolean
+        createdAt:
+          type: string
+
+    ConfirmMealsInput:
+      type: object
+      required: [partnerMasjidId, mealDate, mealsServed]
+      properties:
+        partnerMasjidId:
+          type: string
+        mealDate:
+          type: string
+        mealsServed:
+          type: integer
+          minimum: 0
+          maximum: 5000
+
+    ConfirmMealsResponse:
+      type: object
+      required: [confirmationId, totalAllocated, mealsServed]
+      properties:
+        confirmationId:
+          type: string
+        totalAllocated:
+          type: integer
+        mealsServed:
+          type: integer
+
+    MapMarkerTable:
+      type: object
+      required: [id, type, seatsLeft, seatsTotal, iftarTime, neighbourhood, vouchingMasjidName, isMasjidIftar]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [brothers, sisters, family]
+        seatsLeft:
+          type: integer
+        seatsTotal:
+          type: integer
+        iftarTime:
+          type: string
+        neighbourhood:
+          type: string
+        vouchingMasjidName:
+          type: string
+        isMasjidIftar:
+          type: boolean
+
+    MapMarker:
+      type: object
+      required: [id, kind, lat, lng, seats_left, table_count, table_types, neighbourhood, tables]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [home_area, masjid]
+        lat:
+          type: number
+        lng:
+          type: number
+        seats_left:
+          type: integer
+        table_count:
+          type: integer
+        table_types:
+          type: array
+          items:
+            type: string
+            enum: [brothers, sisters, family]
+        neighbourhood:
+          type: string
+        masjid_name:
+          type: ["string", "null"]
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/MapMarkerTable"

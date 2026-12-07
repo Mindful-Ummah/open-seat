@@ -15,6 +15,8 @@ import {
 } from "@workspace/db";
 import {
   listPermittedTables,
+  listMapMarkers,
+  snapToGridCell,
   claimSeatTransactional,
   confirmMealsTransactional,
 } from "./queries";
@@ -252,5 +254,98 @@ describe("Open Seat three critical PostgreSQL queries", () => {
       .from(mealConfirmationsTable)
       .where(eq(mealConfirmationsTable.partnerMasjidId, partner!.id));
     assert.equal(confs.length, 1);
+  });
+
+  it("Map markers (listMapMarkers) snap home tables to ~1 km cells, merge tables 200 m apart, never leak coords/addresses, and enforce gender isolation", async () => {
+    const mapDate = "2099-05-02";
+    const [masjid] = await db
+      .insert(masjidsTable)
+      .values({
+        name: "Map Test Masjid",
+        city: "Toronto",
+        country: "Canada",
+        address: "100 Public Masjid Rd",
+        latitude: 43.6561,
+        longitude: -79.3765,
+        verified: true,
+        publicContact: "map@masjid.test",
+      })
+      .returning();
+
+    const [hostUser1] = await db
+      .insert(usersTable)
+      .values({ email: `map-h1-${Date.now()}@test.local`, firstName: "H1", gender: "brother", isAdult: true })
+      .returning();
+    const [hostUser2] = await db
+      .insert(usersTable)
+      .values({ email: `map-h2-${Date.now()}@test.local`, firstName: "H2", gender: "brother", isAdult: true })
+      .returning();
+    const [hostUser3] = await db
+      .insert(usersTable)
+      .values({ email: `map-h3-${Date.now()}@test.local`, firstName: "H3", gender: "sister", isAdult: true })
+      .returning();
+
+    const exactLat1 = 43.66512;
+    const exactLng1 = -79.40213;
+    const exactLat2 = 43.66622; // ~122 m north in same ~1 km cell
+    const exactLng2 = -79.40185;
+    assert.equal(snapToGridCell(exactLat1, exactLng1).cellKey, snapToGridCell(exactLat2, exactLng2).cellKey);
+
+    const [host1] = await db
+      .insert(hostsTable)
+      .values({ userId: hostUser1!.id, masjidId: masjid!.id, neighbourhood: "The Annex", address: "11 Private St", latitude: exactLat1, longitude: exactLng1, status: "active" })
+      .returning();
+    const [host2] = await db
+      .insert(hostsTable)
+      .values({ userId: hostUser2!.id, masjidId: masjid!.id, neighbourhood: "The Annex", address: "22 Private St", latitude: exactLat2, longitude: exactLng2, status: "active" })
+      .returning();
+    const [host3] = await db
+      .insert(hostsTable)
+      .values({ userId: hostUser3!.id, masjidId: masjid!.id, neighbourhood: "Riverdale", address: "33 Private St", latitude: 43.6686, longitude: -79.3547, status: "active" })
+      .returning();
+
+    await db.insert(tablesTable).values([
+      { hostId: host1!.id, masjidId: null, type: "brothers", date: mapDate, iftarTime: "6:15 PM", seatsTotal: 3, seatsLeft: 3, contactName: "H1", contactValue: "555-1111", status: "open" },
+      { hostId: host2!.id, masjidId: null, type: "brothers", date: mapDate, iftarTime: "6:15 PM", seatsTotal: 2, seatsLeft: 2, contactName: "H2", contactValue: "555-2222", status: "open" },
+      { hostId: host3!.id, masjidId: null, type: "sisters", date: mapDate, iftarTime: "6:15 PM", seatsTotal: 4, seatsLeft: 4, contactName: "H3", contactValue: "555-3333", status: "open" },
+      { hostId: null, masjidId: masjid!.id, type: "brothers", date: mapDate, iftarTime: "6:15 PM", seatsTotal: 20, seatsLeft: 10, contactName: "Masjid", contactValue: "555-9999", status: "open" },
+    ]);
+
+    const brotherMarkers = await listMapMarkers({
+      date: mapDate,
+      user: { id: "g-bro", gender: "brother", isAdult: true, isAdmin: false, blocked: false },
+      lat: 43.66,
+      lng: -79.39,
+      radiusKm: 10,
+    });
+
+    const homeMarkers = brotherMarkers.filter((m) => m.kind === "home_area");
+    assert.equal(homeMarkers.length, 1, "Two home tables 200 m apart must merge into one grid cell glow");
+    assert.equal(homeMarkers[0]!.seats_left, 5);
+    assert.equal(homeMarkers[0]!.table_count, 2);
+    assert.notEqual(homeMarkers[0]!.lat, exactLat1);
+    assert.notEqual(homeMarkers[0]!.lng, exactLng1);
+    assert.notEqual(homeMarkers[0]!.lat, exactLat2);
+    assert.notEqual(homeMarkers[0]!.lng, exactLng2);
+
+    const rawJson = JSON.stringify(brotherMarkers);
+    assert.ok(!rawJson.includes("sisters"), "Brother map must never contain Sisters tables");
+    assert.ok(!rawJson.includes("Private St"), "Map response must never leak street addresses");
+    assert.ok(!rawJson.includes("555-1111"), "Map response must never leak host contacts");
+
+    const masjidMarkers = brotherMarkers.filter((m) => m.kind === "masjid");
+    assert.equal(masjidMarkers.length, 1);
+    assert.equal(masjidMarkers[0]!.lat, 43.6561);
+    assert.equal(masjidMarkers[0]!.lng, -79.3765);
+
+    // Cleanup
+    await db.delete(tablesTable).where(eq(tablesTable.date, mapDate));
+    await db.delete(hostsTable).where(eq(hostsTable.id, host1!.id));
+    await db.delete(hostsTable).where(eq(hostsTable.id, host2!.id));
+    await db.delete(hostsTable).where(eq(hostsTable.id, host3!.id));
+    await db.delete(usersTable).where(eq(usersTable.id, hostUser1!.id));
+    await db.delete(usersTable).where(eq(usersTable.id, hostUser2!.id));
+    await db.delete(usersTable).where(eq(usersTable.id, hostUser3!.id));
+    await db.delete(masjidsTable).where(eq(masjidsTable.id, masjid!.id));
   });
 });

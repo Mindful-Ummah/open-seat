@@ -225,6 +225,32 @@ export const TableDetailStatus = {
   hidden: 'hidden',
 } as const;
 
+export type UserClaimSummaryPartyKind = typeof UserClaimSummaryPartyKind[keyof typeof UserClaimSummaryPartyKind];
+
+
+export const UserClaimSummaryPartyKind = {
+  group: 'group',
+  family: 'family',
+} as const;
+
+export type UserClaimSummaryStatus = typeof UserClaimSummaryStatus[keyof typeof UserClaimSummaryStatus];
+
+
+export const UserClaimSummaryStatus = {
+  confirmed: 'confirmed',
+  cancelled: 'cancelled',
+  no_show: 'no_show',
+} as const;
+
+export interface UserClaimSummary {
+  id: string;
+  partySize: number;
+  partyKind: UserClaimSummaryPartyKind;
+  /** @nullable */
+  allergyNote?: string | null;
+  status: UserClaimSummaryStatus;
+}
+
 export interface TableDetail {
   id: string;
   type: TableDetailType;
@@ -252,6 +278,8 @@ export interface TableDetail {
   contactName?: string | null;
   /** @nullable */
   contactValue?: string | null;
+  myClaim?: UserClaimSummary | null;
+  confirmationCard?: ApprovedContentCard | null;
 }
 
 export type TableInputType = typeof TableInputType[keyof typeof TableInputType];
@@ -518,6 +546,279 @@ export interface SeedDemoResponse {
   tablesCreated: number;
 }
 
+export type ClaimInputPartyKind = typeof ClaimInputPartyKind[keyof typeof ClaimInputPartyKind];
+
+
+export const ClaimInputPartyKind = {
+  group: 'group',
+  family: 'family',
+} as const;
+
+export interface ClaimInput {
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  partySize: number;
+  partyKind: ClaimInputPartyKind;
+  /** @maxLength 200 */
+  allergyNote?: string;
+}
+
+export interface ClaimResponse {
+  claimId: string;
+  seatsLeft: number;
+  /** @nullable */
+  address: string | null;
+  /** @nullable */
+  contactName: string | null;
+  /** @nullable */
+  contactValue: string | null;
+  confirmationCard?: ApprovedContentCard | null;
+}
+
+export type MyClaimItemTableType = typeof MyClaimItemTableType[keyof typeof MyClaimItemTableType];
+
+
+export const MyClaimItemTableType = {
+  brothers: 'brothers',
+  sisters: 'sisters',
+  family: 'family',
+} as const;
+
+export type MyClaimItemPartyKind = typeof MyClaimItemPartyKind[keyof typeof MyClaimItemPartyKind];
+
+
+export const MyClaimItemPartyKind = {
+  group: 'group',
+  family: 'family',
+} as const;
+
+export type MyClaimItemStatus = typeof MyClaimItemStatus[keyof typeof MyClaimItemStatus];
+
+
+export const MyClaimItemStatus = {
+  confirmed: 'confirmed',
+  cancelled: 'cancelled',
+  no_show: 'no_show',
+} as const;
+
+export interface MyClaimItem {
+  id: string;
+  tableId: string;
+  tableType: MyClaimItemTableType;
+  date: string;
+  iftarTime: string;
+  neighbourhood: string;
+  city: string;
+  vouchingMasjidName: string;
+  /** @nullable */
+  foodNote?: string | null;
+  partySize: number;
+  partyKind: MyClaimItemPartyKind;
+  /** @nullable */
+  allergyNote?: string | null;
+  status: MyClaimItemStatus;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  contactName?: string | null;
+  /** @nullable */
+  contactValue?: string | null;
+}
+
+export type TableStatusInputStatus = typeof TableStatusInputStatus[keyof typeof TableStatusInputStatus];
+
+
+export const TableStatusInputStatus = {
+  open: 'open',
+  closed: 'closed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface TableStatusInput {
+  status: TableStatusInputStatus;
+}
+
+export interface ReportInput {
+  tableId: string;
+  /**
+     * @minLength 3
+     * @maxLength 120
+     */
+  reason: string;
+  /** @maxLength 500 */
+  note?: string;
+}
+
+export type ReportItemStatus = typeof ReportItemStatus[keyof typeof ReportItemStatus];
+
+
+export const ReportItemStatus = {
+  open: 'open',
+  resolved: 'resolved',
+} as const;
+
+export interface ReportItem {
+  id: string;
+  /** @nullable */
+  tableId: string | null;
+  /** @nullable */
+  tableNeighbourhood?: string | null;
+  /** @nullable */
+  tableType?: string | null;
+  /** @nullable */
+  tableStatus?: string | null;
+  /** @nullable */
+  reporterFirstName?: string | null;
+  reason: string;
+  /** @nullable */
+  note?: string | null;
+  status: ReportItemStatus;
+  createdAt: string;
+}
+
+export interface ResolveReportInput {
+  hideTable?: boolean;
+}
+
+export interface LaunchGoodDonor {
+  name: string;
+  /** @nullable */
+  amountMinor?: number | null;
+  /** @nullable */
+  createdAt?: string | null;
+}
+
+export interface VirtualSeatPartner {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  timeZone: string;
+  launchgoodCampaignId: string;
+  campaignUrl: string;
+  costPerMealMinor: number;
+  currency: string;
+  pledgedTonight: number;
+  servedTonight: number;
+  /** @nullable */
+  confirmedMealsTonight?: number | null;
+  campaignTitle: string;
+  campaignOrganisation: string;
+  raisedMinor: number;
+  goalMinor: number;
+  donationMode: string;
+  recentDonors: LaunchGoodDonor[];
+}
+
+export interface PledgeInput {
+  partnerMasjidId: string;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
+  seats: number;
+  mealDate?: string;
+}
+
+export type PledgeItemStatus = typeof PledgeItemStatus[keyof typeof PledgeItemStatus];
+
+
+export const PledgeItemStatus = {
+  pledged: 'pledged',
+  partly_served: 'partly_served',
+  served: 'served',
+  failed: 'failed',
+} as const;
+
+export interface PledgeItem {
+  id: string;
+  partnerMasjidId: string;
+  partnerMasjidName: string;
+  partnerCity: string;
+  seats: number;
+  seatsServed: number;
+  amountMinor: number;
+  currency: string;
+  mealDate: string;
+  status: PledgeItemStatus;
+  paymentProvider: string;
+  /** @nullable */
+  paymentReference?: string | null;
+  /** @nullable */
+  checkoutUrl?: string | null;
+  isTest: boolean;
+  createdAt: string;
+}
+
+export interface ConfirmMealsInput {
+  partnerMasjidId: string;
+  mealDate: string;
+  /**
+     * @minimum 0
+     * @maximum 5000
+     */
+  mealsServed: number;
+}
+
+export interface ConfirmMealsResponse {
+  confirmationId: string;
+  totalAllocated: number;
+  mealsServed: number;
+}
+
+export type MapMarkerTableType = typeof MapMarkerTableType[keyof typeof MapMarkerTableType];
+
+
+export const MapMarkerTableType = {
+  brothers: 'brothers',
+  sisters: 'sisters',
+  family: 'family',
+} as const;
+
+export interface MapMarkerTable {
+  id: string;
+  type: MapMarkerTableType;
+  seatsLeft: number;
+  seatsTotal: number;
+  iftarTime: string;
+  neighbourhood: string;
+  vouchingMasjidName: string;
+  isMasjidIftar: boolean;
+}
+
+export type MapMarkerKind = typeof MapMarkerKind[keyof typeof MapMarkerKind];
+
+
+export const MapMarkerKind = {
+  home_area: 'home_area',
+  masjid: 'masjid',
+} as const;
+
+export type MapMarkerTableTypesItem = typeof MapMarkerTableTypesItem[keyof typeof MapMarkerTableTypesItem];
+
+
+export const MapMarkerTableTypesItem = {
+  brothers: 'brothers',
+  sisters: 'sisters',
+  family: 'family',
+} as const;
+
+export interface MapMarker {
+  id: string;
+  kind: MapMarkerKind;
+  lat: number;
+  lng: number;
+  seats_left: number;
+  table_count: number;
+  table_types: MapMarkerTableTypesItem[];
+  neighbourhood: string;
+  /** @nullable */
+  masjid_name?: string | null;
+  tables: MapMarkerTable[];
+}
+
 /**
  * Opaque session token — `Bearer <sid>`.
  */
@@ -575,6 +876,33 @@ export type ListTablesPartyKind = typeof ListTablesPartyKind[keyof typeof ListTa
 
 
 export const ListTablesPartyKind = {
+  group: 'group',
+  family: 'family',
+} as const;
+
+export type ListMapTablesParams = {
+  date?: string;
+  lat?: number;
+  lng?: number;
+  radius?: number;
+  city?: string;
+  masjidOnly?: boolean;
+  guestGender?: ListMapTablesGuestGender;
+  partyKind?: ListMapTablesPartyKind;
+};
+
+export type ListMapTablesGuestGender = typeof ListMapTablesGuestGender[keyof typeof ListMapTablesGuestGender];
+
+
+export const ListMapTablesGuestGender = {
+  brother: 'brother',
+  sister: 'sister',
+} as const;
+
+export type ListMapTablesPartyKind = typeof ListMapTablesPartyKind[keyof typeof ListMapTablesPartyKind];
+
+
+export const ListMapTablesPartyKind = {
   group: 'group',
   family: 'family',
 } as const;

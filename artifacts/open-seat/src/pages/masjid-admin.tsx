@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Copy, Check, Plus } from 'lucide-react';
+import { Copy, Check, Plus, Flag } from 'lucide-react';
 import {
   useGetCurrentUser, useListMasjids, getListMasjidsQueryKey, useListInviteCodes, getListInviteCodesQueryKey,
-  useCreateInviteCode, useRevokeInviteCode, type Masjid,
+  useCreateInviteCode, useRevokeInviteCode, useListReports, getListReportsQueryKey, useResolveReport, type Masjid,
 } from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, btnPrimary, btnGhost, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
@@ -39,6 +39,7 @@ export default function MasjidAdminPage() {
               ))}</div>
             )}
             {current && <Codes masjid={current} />}
+            <MasjidReports />
           </>
         )}
       </div>
@@ -93,5 +94,59 @@ function Codes({ masjid }: { masjid: Masjid }) {
         )}
       </div>
     </div>
+  );
+}
+
+function MasjidReports() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const reports = useListReports({ query: { queryKey: getListReportsQueryKey() } });
+  const resolveReport = useResolveReport();
+
+  if (reports.isLoading || !reports.data?.length) return null;
+
+  return (
+    <Panel className="space-y-3">
+      <div className="flex items-center gap-2 text-accent">
+        <Flag className="h-4 w-4" />
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em]">Safety reports for your masjid</p>
+      </div>
+      <ul className="divide-y divide-border">
+        {reports.data.map((r) => (
+          <li key={r.id} className="space-y-1.5 py-2.5 first:pt-0 last:pb-0">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">{r.reason}</p>
+                <p className="text-xs text-muted-foreground">
+                  {r.tableNeighbourhood ?? 'Table'}{r.tableType ? ` (${r.tableType})` : ''} · reported by {r.reporterFirstName ?? 'Member'}
+                </p>
+              </div>
+              <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase', r.status === 'open' ? 'bg-destructive/15 text-destructive' : 'bg-muted text-muted-foreground')}>{r.status}</span>
+            </div>
+            {r.note && <p className="text-xs text-foreground">{r.note}</p>}
+            {r.status === 'open' && (
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={resolveReport.isPending}
+                  onClick={() => resolveReport.mutate({ id: r.id, data: { hideTable: false } }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getListReportsQueryKey() }); toast({ title: 'Report resolved' }); } })}
+                  className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium hover:bg-secondary"
+                >
+                  Resolve
+                </button>
+                <button
+                  type="button"
+                  disabled={resolveReport.isPending}
+                  onClick={() => resolveReport.mutate({ id: r.id, data: { hideTable: true } }, { onSuccess: () => { qc.invalidateQueries(); toast({ title: 'Report resolved & table hidden' }); } })}
+                  className="rounded-lg border border-destructive/40 px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/5"
+                >
+                  Resolve & hide table
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Database, BadgeCheck } from 'lucide-react';
+import { Database, BadgeCheck, Flag } from 'lucide-react';
 import {
   useGetCurrentUser, useListMasjids, getListMasjidsQueryKey, useCreateMasjid, useVerifyMasjid,
   useSeedDemoData, useGetIntegrationsStatus, getGetIntegrationsStatusQueryKey,
+  useListReports, getListReportsQueryKey, useResolveReport,
 } from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, btnPrimary, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
@@ -17,6 +18,8 @@ export default function AdminPage() {
   const isAdmin = !!session?.user?.isAdmin;
   const masjids = useListMasjids({ query: { enabled: isAdmin, queryKey: getListMasjidsQueryKey() } });
   const integrations = useGetIntegrationsStatus({ query: { enabled: isAdmin, queryKey: getGetIntegrationsStatusQueryKey() } });
+  const reports = useListReports({ query: { enabled: isAdmin, queryKey: getListReportsQueryKey() } });
+  const resolveReport = useResolveReport();
   const create = useCreateMasjid();
   const verify = useVerifyMasjid();
   const seed = useSeedDemoData();
@@ -52,6 +55,55 @@ export default function AdminPage() {
                 ))}
               </div>
             ) : <p className="mt-2 text-sm">{errorText(integrations.error)}</p>}
+          </Panel>
+
+          <Panel className="space-y-3">
+            <div className="flex items-center gap-2 text-accent">
+              <Flag className="h-4 w-4" />
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em]">Safety reports</p>
+            </div>
+            {reports.isLoading ? <SkeletonBlock className="h-20" /> : !reports.data?.length ? (
+              <p className="text-xs text-muted-foreground">No safety reports.</p>
+            ) : (
+              <ul className="divide-y divide-border" data-testid="list-admin-reports">
+                {reports.data.map((r) => (
+                  <li key={r.id} className="space-y-1.5 py-2.5 first:pt-0 last:pb-0" data-testid={`row-report-${r.id}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold">{r.reason}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {r.tableNeighbourhood ?? 'Table'}{r.tableType ? ` (${r.tableType})` : ''} · reported by {r.reporterFirstName ?? 'Member'}
+                        </p>
+                      </div>
+                      <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase', r.status === 'open' ? 'bg-destructive/15 text-destructive' : 'bg-muted text-muted-foreground')}>{r.status}</span>
+                    </div>
+                    {r.note && <p className="text-xs text-foreground">{r.note}</p>}
+                    {r.status === 'open' && (
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={resolveReport.isPending}
+                          onClick={() => resolveReport.mutate({ id: r.id, data: { hideTable: false } }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getListReportsQueryKey() }); toast({ title: 'Report resolved' }); } })}
+                          className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium hover:bg-secondary"
+                          data-testid={`button-resolve-${r.id}`}
+                        >
+                          Resolve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={resolveReport.isPending}
+                          onClick={() => resolveReport.mutate({ id: r.id, data: { hideTable: true } }, { onSuccess: () => { qc.invalidateQueries(); toast({ title: 'Report resolved & table hidden' }); } })}
+                          className="rounded-lg border border-destructive/40 px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/5"
+                          data-testid={`button-resolve-hide-${r.id}`}
+                        >
+                          Resolve & hide table
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
         </div>
 

@@ -5,20 +5,32 @@ import { Landmark, Plus, X } from 'lucide-react';
 import {
   useGetCurrentUser, useGetHostStatus, getGetHostStatusQueryKey, useRedeemInviteCode,
   useListHostTables, getListHostTablesQueryKey, useCreateTable, getListTablesQueryKey,
-  getGetHomeSummaryQueryKey, getGetCurrentUserQueryKey, type TableInputType,
+  getGetHomeSummaryQueryKey, getGetCurrentUserQueryKey, useUpdateTableStatus,
+  useCancelClaim, useMarkClaimNoShow, type TableInputType,
 } from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, TypeBadge, TYPE_LABEL, btnPrimary, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 export default function HostPage() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
   const { data: session, isLoading: loadingUser } = useGetCurrentUser();
   const user = session?.user ?? null;
   const enabled = !!user;
   const status = useGetHostStatus({ query: { enabled, queryKey: getGetHostStatusQueryKey() } });
   const isHost = !!status.data?.isHost;
   const tables = useListHostTables({ query: { enabled: enabled && isHost, queryKey: getListHostTablesQueryKey() } });
+  const updateStatus = useUpdateTableStatus();
+  const cancelClaim = useCancelClaim();
+  const markNoShow = useMarkClaimNoShow();
   const [showForm, setShowForm] = useState(false);
+
+  const refreshHost = () => {
+    qc.invalidateQueries({ queryKey: getListHostTablesQueryKey() });
+    qc.invalidateQueries({ queryKey: getListTablesQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetHomeSummaryQueryKey() });
+  };
 
   if (loadingUser) return <div className="p-4"><SkeletonBlock className="h-48" /></div>;
   if (!user) {
@@ -64,14 +76,76 @@ export default function HostPage() {
                   </div>
                   <div className="mt-3 border-t border-border pt-3">
                     {t.claims.length === 0 ? <p className="text-xs text-muted-foreground">No claims yet.</p> : (
-                      <ul className="space-y-1.5">{t.claims.map((c) => (
-                        <li key={c.id} className="flex justify-between text-sm" data-testid={`row-claim-${c.id}`}>
+                      <ul className="space-y-2">{t.claims.map((c) => (
+                        <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid={`row-claim-${c.id}`}>
                           <span>{c.guestFirstName}{c.allergyNote ? <span className="text-xs text-muted-foreground"> · {c.allergyNote}</span> : null}</span>
-                          <span className="text-muted-foreground">party of {c.partySize}{c.status !== 'confirmed' ? ` · ${c.status.replace('_', ' ')}` : ''}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-muted-foreground">party of {c.partySize}{c.status !== 'confirmed' ? ` · ${c.status.replace('_', ' ')}` : ''}</span>
+                            {c.status === 'confirmed' && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={markNoShow.isPending}
+                                  onClick={() => markNoShow.mutate({ id: c.id }, { onSuccess: () => { refreshHost(); toast({ title: 'Marked no-show' }); }, onError: (e) => toast({ title: 'Error', description: errorText(e), variant: 'destructive' }) })}
+                                  className="rounded-lg border border-border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+                                  data-testid={`button-noshow-${c.id}`}
+                                >
+                                  No-show
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={cancelClaim.isPending}
+                                  onClick={() => cancelClaim.mutate({ id: c.id }, { onSuccess: () => { refreshHost(); toast({ title: 'Claim cancelled', description: 'Seats returned to the table.' }); }, onError: (e) => toast({ title: 'Error', description: errorText(e), variant: 'destructive' }) })}
+                                  className="rounded-lg border border-border px-2 py-0.5 text-xs text-destructive hover:bg-destructive/5"
+                                  data-testid={`button-host-cancel-claim-${c.id}`}
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </li>
                       ))}</ul>
                     )}
-                    <p className="mt-2 text-xs text-accent">Virtual seats: {t.virtualSeatsPledged} pledged · {t.virtualSeatsServed} served</p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+                      <Link href="/virtual-seats" className="text-xs font-medium text-accent hover:underline">
+                        Virtual seats: {t.virtualSeatsPledged} pledged · {t.virtualSeatsServed} served
+                      </Link>
+                      <div className="flex gap-1.5">
+                        {t.status === 'open' || t.status === 'full' ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={updateStatus.isPending}
+                              onClick={() => updateStatus.mutate({ id: t.id, data: { status: 'closed' } }, { onSuccess: () => { refreshHost(); toast({ title: 'Table closed' }); } })}
+                              className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary"
+                              data-testid={`button-close-table-${t.id}`}
+                            >
+                              Close
+                            </button>
+                            <button
+                              type="button"
+                              disabled={updateStatus.isPending}
+                              onClick={() => updateStatus.mutate({ id: t.id, data: { status: 'cancelled' } }, { onSuccess: () => { refreshHost(); toast({ title: 'Table cancelled' }); } })}
+                              className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/5"
+                              data-testid={`button-cancel-table-${t.id}`}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : t.status === 'closed' ? (
+                          <button
+                            type="button"
+                            disabled={updateStatus.isPending}
+                            onClick={() => updateStatus.mutate({ id: t.id, data: { status: 'open' } }, { onSuccess: () => { refreshHost(); toast({ title: 'Table reopened' }); } })}
+                            className="rounded-lg border border-primary px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/5"
+                            data-testid={`button-reopen-table-${t.id}`}
+                          >
+                            Reopen
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
                   </div>
                 </Panel>
               ))}

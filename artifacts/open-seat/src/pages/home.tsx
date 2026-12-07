@@ -99,6 +99,9 @@ export default function HomePage() {
             <p className="font-display text-lg">Every host is vouched for.</p>
             <p className="mt-1 text-sm text-muted-foreground">A host can only set a table with a single-use code from their masjid. Addresses stay private until a seat is confirmed.</p>
             {data?.donationMode && <p className="mt-3 text-xs text-muted-foreground">Virtual seats for fasting people abroad are funded through LaunchGood ({data.donationMode}).</p>}
+            <Link href="/virtual-seats" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid="link-home-virtual-seats">
+              Sponsor a virtual seat <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </Panel>
           {user && (user.masjidAdminForIds.length > 0 || user.isAdmin) && (
             <div className="flex gap-2">

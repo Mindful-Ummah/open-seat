@@ -8,6 +8,7 @@ import { Shell } from '@/components/shell';
 import HomePage from '@/pages/home';
 import TablesPage from '@/pages/tables';
 import TableDetailPage from '@/pages/table-detail';
+import VirtualSeatsPage from '@/pages/virtual-seats';
 import AuthPage from '@/pages/auth';
 import HostPage from '@/pages/host';
 import MasjidAdminPage from '@/pages/masjid-admin';
@@ -31,6 +32,7 @@ function Router() {
         <Route path="/" component={HomePage} />
         <Route path="/tables" component={TablesPage} />
         <Route path="/tables/:id" component={TableDetailPage} />
+        <Route path="/virtual-seats" component={VirtualSeatsPage} />
         <Route path="/auth" component={AuthPage} />
         <Route path="/host" component={HostPage} />
         <Route path="/masjid-admin" component={MasjidAdminPage} />

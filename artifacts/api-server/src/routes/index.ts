@@ -2,6 +2,9 @@ import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import tablesRouter from "./tables";
+import claimsRouter from "./claims";
+import reportsRouter from "./reports";
+import virtualSeatsRouter from "./virtualSeats";
 import masjidsRouter from "./masjids";
 import adminRouter from "./admin";
 
@@ -10,6 +13,9 @@ const router: IRouter = Router();
 router.use(healthRouter);
 router.use(authRouter);
 router.use(tablesRouter);
+router.use(claimsRouter);
+router.use(reportsRouter);
+router.use(virtualSeatsRouter);
 router.use(masjidsRouter);
 router.use(adminRouter);
 

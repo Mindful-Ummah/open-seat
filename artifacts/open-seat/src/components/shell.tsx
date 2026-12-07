@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Home, UtensilsCrossed, DoorOpen, KeyRound, ShieldCheck, LogIn } from 'lucide-react';
+import { Home, UtensilsCrossed, DoorOpen, HeartHandshake, KeyRound, ShieldCheck, LogIn } from 'lucide-react';
 import { useGetCurrentUser } from '@workspace/api-client-react';
 import { cn } from '@/lib/utils';
 
@@ -53,6 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const items = [
     { href: '/', label: 'Tonight', icon: Home, show: true },
     { href: '/tables', label: 'Seats', icon: UtensilsCrossed, show: true },
+    { href: '/virtual-seats', label: 'Give', icon: HeartHandshake, show: true },
     { href: '/host', label: 'Host', icon: DoorOpen, show: true },
     { href: '/masjid-admin', label: 'Masjid', icon: KeyRound, show: !!user && (user.masjidAdminForIds.length > 0 || user.isAdmin) },
     { href: '/admin', label: 'Admin', icon: ShieldCheck, show: !!user?.isAdmin },

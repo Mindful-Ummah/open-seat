@@ -5,8 +5,10 @@
  * Open Seat API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ApprovedContentCard } from './approvedContentCard';
 import type { TableDetailStatus } from './tableDetailStatus';
 import type { TableDetailType } from './tableDetailType';
+import type { UserClaimSummary } from './userClaimSummary';
 
 export interface TableDetail {
   id: string;
@@ -35,4 +37,6 @@ export interface TableDetail {
   contactName?: string | null;
   /** @nullable */
   contactValue?: string | null;
+  myClaim?: UserClaimSummary | null;
+  confirmationCard?: ApprovedContentCard | null;
 }

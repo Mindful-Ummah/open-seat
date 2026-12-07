@@ -9,6 +9,7 @@ import {
 import {
   CreateVirtualSeatPledgeBody,
   ConfirmVirtualSeatMealsBody,
+  LinkLaunchGoodPartnerBody,
 } from "@workspace/api-zod";
 import { launchgood, paygood } from "../integrations";
 import { confirmMealsTransactional } from "../lib/queries";
@@ -83,6 +84,104 @@ router.get("/virtual-seats/partners", async (_req, res, next) => {
     );
 
     res.json(results);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/virtual-seats/launchgood-campaigns", async (req, res, next) => {
+  try {
+    const q = typeof req.query["q"] === "string" ? req.query["q"] : "iftar";
+    const limitRaw = typeof req.query["limit"] === "string" ? Number(req.query["limit"]) : 12;
+    const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(Math.round(limitRaw), 1), 25) : 12;
+
+    const campaigns = await launchgood.searchCampaigns(q, limit);
+    res.json({
+      live: launchgood.isLaunchGoodConfigured(),
+      campaigns,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/virtual-seats/partners/from-launchgood", async (req, res, next) => {
+  try {
+    if (!req.currentUser?.isAdmin) {
+      res.status(403).json({ error: "Open Seat admin access required to link LaunchGood campaigns." });
+      return;
+    }
+
+    const parsed = LinkLaunchGoodPartnerBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Please provide a valid LaunchGood campaign ID." });
+      return;
+    }
+
+    const campaign = await launchgood.getCampaign(parsed.data.launchgoodCampaignId);
+    if (!campaign) {
+      res.status(404).json({ error: "LaunchGood campaign not found." });
+      return;
+    }
+
+    const [existing] = await db
+      .select()
+      .from(partnerMasjidsTable)
+      .where(eq(partnerMasjidsTable.launchgoodCampaignId, campaign.launchgoodCampaignId))
+      .limit(1);
+
+    let partner = existing;
+    if (partner) {
+      if (!partner.active) {
+        const [updated] = await db
+          .update(partnerMasjidsTable)
+          .set({ active: true })
+          .where(eq(partnerMasjidsTable.id, partner.id))
+          .returning();
+        partner = updated!;
+      }
+    } else {
+      const locationParts = (campaign.location || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const city = locationParts[0] || campaign.country || "Global";
+      const country = locationParts[1] || campaign.country || "International";
+
+      const [created] = await db
+        .insert(partnerMasjidsTable)
+        .values({
+          name: campaign.organisation || campaign.title,
+          city,
+          country,
+          timeZone: "UTC",
+          launchgoodCampaignId: campaign.launchgoodCampaignId,
+          campaignUrl: campaign.url,
+          costPerMealMinor: parsed.data.costPerMealMinor ?? 500,
+          currency: campaign.currency || "USD",
+          active: true,
+        })
+        .returning();
+      partner = created!;
+    }
+
+    res.status(201).json({
+      id: partner.id,
+      name: partner.name,
+      city: partner.city,
+      country: partner.country,
+      timeZone: partner.timeZone,
+      launchgoodCampaignId: partner.launchgoodCampaignId,
+      campaignUrl: partner.campaignUrl,
+      costPerMealMinor: partner.costPerMealMinor,
+      currency: partner.currency,
+      pledgedTonight: 0,
+      servedTonight: 0,
+      confirmedMealsTonight: null,
+      campaignTitle: campaign.title,
+      campaignOrganisation: campaign.organisation,
+      raisedMinor: campaign.raisedMinor,
+      goalMinor: campaign.goalMinor,
+      donationMode: paygood.getDonationMode(),
+      recentDonors: [],
+    });
   } catch (err) {
     next(err);
   }
@@ -163,6 +262,8 @@ router.post("/virtual-seats/pledge", async (req, res, next) => {
       currency: partner.currency,
       partnerId: partner.id,
       returnUrl: "/virtual-seats",
+      sponsorName: req.currentUser.firstName ?? undefined,
+      sponsorEmail: req.currentUser.email ?? undefined,
     });
 
     const provider =

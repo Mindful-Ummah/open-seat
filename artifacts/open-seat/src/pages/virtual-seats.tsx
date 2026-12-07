@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { HeartHandshake, ExternalLink, CheckCircle2, Clock, Sparkles, ShieldCheck } from 'lucide-react';
+import { HeartHandshake, ExternalLink, CheckCircle2, Clock, Sparkles, ShieldCheck, Search, Plus, Radio } from 'lucide-react';
 import {
   useGetCurrentUser,
   useListVirtualSeatPartners,
@@ -10,6 +10,9 @@ import {
   getListMyPledgesQueryKey,
   useCreateVirtualSeatPledge,
   useConfirmVirtualSeatMeals,
+  useSearchLaunchGoodCampaigns,
+  getSearchLaunchGoodCampaignsQueryKey,
+  useLinkLaunchGoodPartner,
 } from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, btnAmber, btnPrimary, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
@@ -30,9 +33,18 @@ export default function VirtualSeatsPage() {
   const myPledges = useListMyPledges({ query: { enabled: !!user, queryKey: getListMyPledgesQueryKey() } });
   const pledgeMutation = useCreateVirtualSeatPledge();
   const confirmMutation = useConfirmVirtualSeatMeals();
+  const linkPartnerMutation = useLinkLaunchGoodPartner();
 
   const [selectedSeats, setSelectedSeats] = useState<Record<string, number>>({});
   const [confirmCounts, setConfirmCounts] = useState<Record<string, string>>({});
+  const [lgInput, setLgInput] = useState('iftar');
+  const [lgQuery, setLgQuery] = useState('iftar');
+
+  const lgSearchParams = { q: lgQuery, limit: 8 };
+  const lgCampaigns = useSearchLaunchGoodCampaigns(lgSearchParams, {
+    query: { queryKey: getSearchLaunchGoodCampaignsQueryKey(lgSearchParams) },
+  });
+  const linkedCampaignIds = new Set((partners.data ?? []).map((p) => p.launchgoodCampaignId));
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -277,6 +289,159 @@ export default function VirtualSeatsPage() {
           ) : null}
         </div>
       </div>
+
+      <section className="mt-8 px-4 md:px-0 space-y-4" data-testid="section-live-launchgood">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">LaunchGood Directory</p>
+              {lgCampaigns.data?.live && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                  <Radio className="h-3 w-3" />Live from LaunchGood
+                </span>
+              )}
+            </div>
+            <h2 className="font-display mt-1 text-2xl md:text-3xl">Live iftar &amp; food campaigns</h2>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setLgQuery(lgInput.trim() || 'iftar');
+            }}
+            className="flex w-full gap-2 sm:w-auto"
+          >
+            <div className="relative flex-1 sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                value={lgInput}
+                onChange={(e) => setLgInput(e.target.value)}
+                placeholder="Search LaunchGood (e.g. iftar, ramadan)..."
+                className={cn(inputCls, 'h-10 pl-9 text-sm')}
+                data-testid="input-launchgood-search"
+              />
+            </div>
+            <button type="submit" className="h-10 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground">
+              Search
+            </button>
+          </form>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {['iftar', 'ramadan', 'masjid', 'food'].map((topic) => (
+            <button
+              key={topic}
+              type="button"
+              onClick={() => {
+                setLgInput(topic);
+                setLgQuery(topic);
+              }}
+              className={cn(
+                'rounded-full border px-3 py-1 text-xs font-medium capitalize transition',
+                lgQuery === topic ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-secondary',
+              )}
+            >
+              {topic}
+            </button>
+          ))}
+        </div>
+
+        {lgCampaigns.isLoading ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <SkeletonBlock className="h-44" />
+            <SkeletonBlock className="h-44" />
+            <SkeletonBlock className="h-44" />
+          </div>
+        ) : lgCampaigns.isError ? (
+          <Panel className="text-sm text-muted-foreground">
+            Could not reach LaunchGood right now ({errorText(lgCampaigns.error)}).
+          </Panel>
+        ) : !lgCampaigns.data?.campaigns?.length ? (
+          <Panel className="text-sm text-muted-foreground">
+            No live LaunchGood campaigns matched &ldquo;{lgQuery}&rdquo;. Try another keyword.
+          </Panel>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {lgCampaigns.data.campaigns.map((c) => {
+              const pct = c.goalMinor > 0 ? Math.min(100, Math.round((c.raisedMinor / c.goalMinor) * 100)) : 0;
+              const isLinked = linkedCampaignIds.has(c.launchgoodCampaignId);
+              return (
+                <Panel key={c.launchgoodCampaignId} className="flex flex-col justify-between gap-4" data-testid={`card-lg-campaign-${c.launchgoodCampaignId}`}>
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {c.zakatVerified && (
+                        <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-foreground">
+                          Zakat verified
+                        </span>
+                      )}
+                      {c.location && (
+                        <span className="text-[11px] font-medium text-muted-foreground">{c.location}</span>
+                      )}
+                    </div>
+                    <h3 className="font-display text-lg leading-snug">{c.title}</h3>
+                    <p className="text-xs text-muted-foreground">{c.organisation}</p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-semibold">{formatMoney(c.raisedMinor, c.currency)} raised</span>
+                        <span className="text-muted-foreground">
+                          {c.goalMinor > 0 ? `Goal ${formatMoney(c.goalMinor, c.currency)}` : `${pct}%`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+                      </div>
+                      {(c.donationCount ?? 0) > 0 && (
+                        <p className="text-[11px] text-muted-foreground">{c.donationCount} supporters</p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={c.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-95"
+                      >
+                        Give on LaunchGood <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                      {user?.isAdmin && (
+                        <button
+                          type="button"
+                          disabled={isLinked || linkPartnerMutation.isPending}
+                          onClick={() => {
+                            linkPartnerMutation.mutate(
+                              { data: { launchgoodCampaignId: c.launchgoodCampaignId, costPerMealMinor: 500 } },
+                              {
+                                onSuccess: () => {
+                                  refreshAll();
+                                  toast({
+                                    title: 'Linked as Open Seat partner',
+                                    description: `${c.title} is now available for virtual seat pledges above.`,
+                                  });
+                                },
+                                onError: (e) => toast({ title: 'Could not link campaign', description: errorText(e), variant: 'destructive' }),
+                              },
+                            );
+                          }}
+                          className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary disabled:opacity-50"
+                          data-testid={`button-link-lg-${c.launchgoodCampaignId}`}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          {isLinked ? 'Linked' : 'Add partner'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </Panel>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

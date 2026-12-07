@@ -42,6 +42,8 @@ import type {
   HostTableItem,
   IntegrationsStatus,
   InviteCodeItem,
+  LaunchGoodCampaignSearchResponse,
+  LinkLaunchGoodPartnerInput,
   ListMapTablesParams,
   ListTablesParams,
   LogoutBrowserSessionParams,
@@ -61,6 +63,7 @@ import type {
   ReportInput,
   ReportItem,
   ResolveReportInput,
+  SearchLaunchGoodCampaignsParams,
   SeedDemoResponse,
   SessionResponse,
   TableDetail,
@@ -3291,6 +3294,186 @@ export function useListVirtualSeatPartners<TData = Awaited<ReturnType<typeof lis
 
 
 
+
+export const getSearchLaunchGoodCampaignsUrl = (params?: SearchLaunchGoodCampaignsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/virtual-seats/launchgood-campaigns?${stringifiedParams}` : `/api/virtual-seats/launchgood-campaigns`
+}
+
+/**
+ * @summary Search live LaunchGood campaigns (cached server-side; omits campaign photos per Rule
+ */
+export const searchLaunchGoodCampaigns = async (params?: SearchLaunchGoodCampaignsParams, options?: Parameters<typeof customFetch>[1]): Promise<LaunchGoodCampaignSearchResponse> => {
+
+  return customFetch<LaunchGoodCampaignSearchResponse>(getSearchLaunchGoodCampaignsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchLaunchGoodCampaignsQueryKey = (params?: SearchLaunchGoodCampaignsParams,) => {
+    return [
+    `/api/virtual-seats/launchgood-campaigns`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchLaunchGoodCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<unknown>>(params?: SearchLaunchGoodCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchLaunchGoodCampaignsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>> = ({ signal }) => searchLaunchGoodCampaigns(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SearchLaunchGoodCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>>
+export type SearchLaunchGoodCampaignsQueryError = ErrorType<unknown>
+
+
+/** @summary Search live LaunchGood campaigns (cached server-side; omits campaign photos per Rule */
+export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<unknown>>(
+ params: undefined |  SearchLaunchGoodCampaignsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Search live LaunchGood campaigns (cached server-side; omits campaign photos per Rule */
+export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<unknown>>(
+ params?: SearchLaunchGoodCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Search live LaunchGood campaigns (cached server-side; omits campaign photos per Rule */
+export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<unknown>>(
+ params?: SearchLaunchGoodCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Search live LaunchGood campaigns (cached server-side; omits campaign photos per Rule */
+export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<unknown>>(
+ params?: SearchLaunchGoodCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSearchLaunchGoodCampaignsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLinkLaunchGoodPartnerUrl = () => {
+
+
+
+
+  return `/api/virtual-seats/partners/from-launchgood`
+}
+
+/**
+ * @summary Link a live LaunchGood campaign as an active Open Seat partner masjid (Admin only)
+ */
+export const linkLaunchGoodPartner = async (linkLaunchGoodPartnerInput: LinkLaunchGoodPartnerInput, options?: Parameters<typeof customFetch>[1]): Promise<VirtualSeatPartner> => {
+
+  return customFetch<VirtualSeatPartner>(getLinkLaunchGoodPartnerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(linkLaunchGoodPartnerInput)
+  }
+);}
+
+
+
+
+
+export const getLinkLaunchGoodPartnerMutationKey = () => ['linkLaunchGoodPartner'] as const;
+
+export const getLinkLaunchGoodPartnerMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkLaunchGoodPartner>>, TError,LinkLaunchGoodPartnerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof linkLaunchGoodPartner>>, TError,LinkLaunchGoodPartnerMutationVariables, TContext> => {
+
+const mutationKey = getLinkLaunchGoodPartnerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof linkLaunchGoodPartner>>, LinkLaunchGoodPartnerMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  linkLaunchGoodPartner(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LinkLaunchGoodPartnerMutationResult = NonNullable<Awaited<ReturnType<typeof linkLaunchGoodPartner>>>
+    export type LinkLaunchGoodPartnerMutationBody = BodyType<LinkLaunchGoodPartnerInput>
+    export type LinkLaunchGoodPartnerMutationError = ErrorType<ErrorResponse>
+    export type LinkLaunchGoodPartnerMutationVariables = {data: BodyType<LinkLaunchGoodPartnerInput>}
+
+    /** @summary Link a live LaunchGood campaign as an active Open Seat partner masjid (Admin only) */
+export const useLinkLaunchGoodPartner = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkLaunchGoodPartner>>, TError,LinkLaunchGoodPartnerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof linkLaunchGoodPartner>>,
+        TError,
+        LinkLaunchGoodPartnerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLinkLaunchGoodPartnerMutationOptions(options), queryClient);
+    }
 
 export const getListMyPledgesUrl = () => {
 

@@ -690,6 +690,40 @@ export interface LaunchGoodDonor {
   createdAt?: string | null;
 }
 
+export interface LaunchGoodCampaignItem {
+  launchgoodCampaignId: string;
+  title: string;
+  organisation: string;
+  currency: string;
+  raisedMinor: number;
+  goalMinor: number;
+  url: string;
+  /** @nullable */
+  location?: string | null;
+  /** @nullable */
+  country?: string | null;
+  donationCount?: number;
+  fundedPercentage?: number;
+  zakatEligible?: boolean;
+  zakatVerified?: boolean;
+  status?: string;
+}
+
+export interface LaunchGoodCampaignSearchResponse {
+  live: boolean;
+  campaigns: LaunchGoodCampaignItem[];
+}
+
+export interface LinkLaunchGoodPartnerInput {
+  /** @minLength 1 */
+  launchgoodCampaignId: string;
+  /**
+     * @minimum 100
+     * @maximum 50000
+     */
+  costPerMealMinor?: number;
+}
+
 export interface VirtualSeatPartner {
   id: string;
   name: string;
@@ -906,4 +940,13 @@ export const ListMapTablesPartyKind = {
   group: 'group',
   family: 'family',
 } as const;
+
+export type SearchLaunchGoodCampaignsParams = {
+  q?: string;
+  /**
+   * @minimum 1
+   * @maximum 25
+   */
+  limit?: number;
+};
 

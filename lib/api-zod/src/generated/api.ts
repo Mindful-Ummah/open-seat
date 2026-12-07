@@ -870,6 +870,81 @@ export const ListVirtualSeatPartnersResponse = zod.array(ListVirtualSeatPartners
 
 
 /**
+ * @summary Search live LaunchGood campaigns (cached server-side; omits campaign photos per Rule
+ */
+export const searchLaunchGoodCampaignsQueryLimitMin = 1;
+export const searchLaunchGoodCampaignsQueryLimitMax = 25;
+
+
+
+export const SearchLaunchGoodCampaignsQueryParams = zod.object({
+  "q": zod.coerce.string().optional(),
+  "limit": zod.coerce.number().int().min(searchLaunchGoodCampaignsQueryLimitMin).max(searchLaunchGoodCampaignsQueryLimitMax).optional()
+})
+
+export const SearchLaunchGoodCampaignsResponse = zod.object({
+  "live": zod.boolean(),
+  "campaigns": zod.array(zod.object({
+  "launchgoodCampaignId": zod.string(),
+  "title": zod.string(),
+  "organisation": zod.string(),
+  "currency": zod.string(),
+  "raisedMinor": zod.int(),
+  "goalMinor": zod.int(),
+  "url": zod.string(),
+  "location": zod.string().nullish(),
+  "country": zod.string().nullish(),
+  "donationCount": zod.int().optional(),
+  "fundedPercentage": zod.int().optional(),
+  "zakatEligible": zod.boolean().optional(),
+  "zakatVerified": zod.boolean().optional(),
+  "status": zod.string().optional()
+}))
+})
+
+
+/**
+ * @summary Link a live LaunchGood campaign as an active Open Seat partner masjid (Admin only)
+ */
+export const linkLaunchGoodPartnerBodyLaunchgoodCampaignIdMin = 1;
+
+export const linkLaunchGoodPartnerBodyCostPerMealMinorMin = 100;
+export const linkLaunchGoodPartnerBodyCostPerMealMinorMax = 50000;
+
+
+
+export const LinkLaunchGoodPartnerBody = zod.object({
+  "launchgoodCampaignId": zod.string().min(linkLaunchGoodPartnerBodyLaunchgoodCampaignIdMin),
+  "costPerMealMinor": zod.int().min(linkLaunchGoodPartnerBodyCostPerMealMinorMin).max(linkLaunchGoodPartnerBodyCostPerMealMinorMax).optional()
+})
+
+export const LinkLaunchGoodPartnerResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "timeZone": zod.string(),
+  "launchgoodCampaignId": zod.string(),
+  "campaignUrl": zod.string(),
+  "costPerMealMinor": zod.int(),
+  "currency": zod.string(),
+  "pledgedTonight": zod.int(),
+  "servedTonight": zod.int(),
+  "confirmedMealsTonight": zod.int().nullish(),
+  "campaignTitle": zod.string(),
+  "campaignOrganisation": zod.string(),
+  "raisedMinor": zod.int(),
+  "goalMinor": zod.int(),
+  "donationMode": zod.string(),
+  "recentDonors": zod.array(zod.object({
+  "name": zod.string(),
+  "amountMinor": zod.int().nullish(),
+  "createdAt": zod.string().nullish()
+}))
+})
+
+
+/**
  * @summary List virtual seat pledges made by the signed-in user
  */
 export const ListMyPledgesResponseItem = zod.object({

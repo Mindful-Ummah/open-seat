@@ -936,6 +936,61 @@ paths:
                 items:
                   $ref: "#/components/schemas/VirtualSeatPartner"
 
+  /virtual-seats/launchgood-campaigns:
+    get:
+      operationId: searchLaunchGoodCampaigns
+      tags: [virtual-seats]
+      summary: Search live LaunchGood campaigns (cached server-side; omits campaign photos per Rule #1)
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 25
+      responses:
+        "200":
+          description: Live or mock LaunchGood campaigns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LaunchGoodCampaignSearchResponse"
+
+  /virtual-seats/partners/from-launchgood:
+    post:
+      operationId: linkLaunchGoodPartner
+      tags: [virtual-seats]
+      summary: Link a live LaunchGood campaign as an active Open Seat partner masjid (Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkLaunchGoodPartnerInput"
+      responses:
+        "201":
+          description: Linked partner masjid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualSeatPartner"
+        "400":
+          description: Invalid campaign or input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /virtual-seats/pledges:
     get:
       operationId: listMyPledges
@@ -1727,6 +1782,62 @@ components:
           type: ["integer", "null"]
         createdAt:
           type: ["string", "null"]
+
+    LaunchGoodCampaignItem:
+      type: object
+      required: [launchgoodCampaignId, title, organisation, currency, raisedMinor, goalMinor, url]
+      properties:
+        launchgoodCampaignId:
+          type: string
+        title:
+          type: string
+        organisation:
+          type: string
+        currency:
+          type: string
+        raisedMinor:
+          type: integer
+        goalMinor:
+          type: integer
+        url:
+          type: string
+        location:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        donationCount:
+          type: integer
+        fundedPercentage:
+          type: integer
+        zakatEligible:
+          type: boolean
+        zakatVerified:
+          type: boolean
+        status:
+          type: string
+
+    LaunchGoodCampaignSearchResponse:
+      type: object
+      required: [live, campaigns]
+      properties:
+        live:
+          type: boolean
+        campaigns:
+          type: array
+          items:
+            $ref: "#/components/schemas/LaunchGoodCampaignItem"
+
+    LinkLaunchGoodPartnerInput:
+      type: object
+      required: [launchgoodCampaignId]
+      properties:
+        launchgoodCampaignId:
+          type: string
+          minLength: 1
+        costPerMealMinor:
+          type: integer
+          minimum: 100
+          maximum: 50000
 
     VirtualSeatPartner:
       type: object

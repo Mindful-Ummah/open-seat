@@ -1,0 +1,577 @@
+import { Router, type IRouter } from "express";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  db,
+  tablesTable,
+  hostsTable,
+  masjidsTable,
+  inviteCodesTable,
+  claimsTable,
+  contentCardsTable,
+  pledgesTable,
+} from "@workspace/db";
+import {
+  GetHomeSummaryQueryParams,
+  ListTablesQueryParams,
+  CreateTableBody,
+  GetTableDetailParams,
+  RedeemInviteCodeBody,
+} from "@workspace/api-zod";
+import {
+  allowedHostTableTypes,
+  can,
+  type PartyKind,
+  type TableType,
+  type UserGender,
+} from "../lib/permissions";
+import { calculateMaghrib, getTodayDateString } from "../lib/prayerTime";
+import { listPermittedTables } from "../lib/queries";
+import { paygood } from "../integrations";
+
+const router: IRouter = Router();
+
+router.get("/summary", async (req, res, next) => {
+  try {
+    const parsed = GetHomeSummaryQueryParams.safeParse(req.query);
+    const lat = parsed.success && parsed.data.lat !== undefined ? parsed.data.lat : 43.6532;
+    const lng = parsed.success && parsed.data.lng !== undefined ? parsed.data.lng : -79.3832;
+    const city = (parsed.success && parsed.data.city) || "Toronto";
+    const guestGender = (parsed.success ? parsed.data.guestGender : undefined) as UserGender | undefined;
+
+    const today = getTodayDateString();
+    const { maghribTime, fractionUntilMaghrib } = calculateMaghrib(today, lat, lng);
+
+    const [openStats, masjidCount, verseRows] = await Promise.all([
+      db
+        .select({
+          totalSeats: sql<number>`coalesce(sum(${tablesTable.seatsLeft}), 0)::int`,
+          totalTables: sql<number>`count(*)::int`,
+        })
+        .from(tablesTable)
+        .where(and(eq(tablesTable.date, today), eq(tablesTable.status, "open"))),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(masjidsTable)
+        .where(eq(masjidsTable.verified, true)),
+      db
+        .select()
+        .from(contentCardsTable)
+        .where(and(eq(contentCardsTable.approved, true), eq(contentCardsTable.placement, "maghrib")))
+        .limit(1),
+    ]);
+
+    // If user or guestGender is known, count only permitted seats for them; otherwise show community total
+    let openSeatsNearby = openStats[0]?.totalSeats ?? 0;
+    let openTablesCount = openStats[0]?.totalTables ?? 0;
+
+    if (req.currentUser?.gender || guestGender) {
+      const permitted = await listPermittedTables({
+        date: today,
+        user: req.currentUser,
+        guestGender: guestGender ?? null,
+        lat,
+        lng,
+      });
+      openSeatsNearby = permitted.reduce((acc, t) => acc + t.seatsLeft, 0);
+      openTablesCount = permitted.length;
+    }
+
+    const v = verseRows[0];
+    res.json({
+      date: today,
+      city,
+      maghribTime,
+      fractionUntilMaghrib,
+      openSeatsNearby,
+      openTablesCount,
+      vouchingMasjidsCount: masjidCount[0]?.count ?? 0,
+      donationMode: paygood.getDonationMode(),
+      approvedVerse: v
+        ? {
+            id: v.id,
+            kind: v.kind,
+            textArabic: v.textArabic,
+            textTranslation: v.textTranslation,
+            sourceName: v.sourceName,
+            reference: v.reference,
+            grading: v.grading,
+            placement: v.placement,
+          }
+        : null,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/tables", async (req, res, next) => {
+  try {
+    const parsed = ListTablesQueryParams.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid query parameters." });
+      return;
+    }
+    const q = parsed.data;
+    const date = q.date || getTodayDateString();
+    const tables = await listPermittedTables({
+      date,
+      user: req.currentUser,
+      guestGender: (q.guestGender as UserGender | undefined) ?? null,
+      partyKind: q.partyKind as PartyKind | undefined,
+      masjidOnly: q.masjidOnly,
+      lat: q.lat,
+      lng: q.lng,
+      city: q.city,
+    });
+    res.json(tables);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/tables/:id", async (req, res, next) => {
+  try {
+    const parsed = GetTableDetailParams.safeParse(req.params);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid table id." });
+      return;
+    }
+
+    const [row] = await db
+      .select({
+        table: tablesTable,
+        host: hostsTable,
+        directMasjid: masjidsTable,
+      })
+      .from(tablesTable)
+      .leftJoin(hostsTable, eq(tablesTable.hostId, hostsTable.id))
+      .leftJoin(masjidsTable, eq(tablesTable.masjidId, masjidsTable.id))
+      .where(eq(tablesTable.id, parsed.data.id))
+      .limit(1);
+
+    if (!row) {
+      res.status(404).json({ error: "Table not found." });
+      return;
+    }
+
+    // Check if signed-in user has a confirmed claim on this table
+    let hasConfirmedClaim = false;
+    if (req.currentUser) {
+      const [claim] = await db
+        .select({ id: claimsTable.id })
+        .from(claimsTable)
+        .where(
+          and(
+            eq(claimsTable.tableId, row.table.id),
+            eq(claimsTable.guestUserId, req.currentUser.id),
+            eq(claimsTable.status, "confirmed"),
+          ),
+        )
+        .limit(1);
+      hasConfirmedClaim = Boolean(claim);
+    }
+
+    const permTable = {
+      id: row.table.id,
+      type: row.table.type as TableType,
+      status: row.table.status,
+      hostId: row.table.hostId,
+      hostUserId: row.host?.userId ?? null,
+      masjidId: row.table.masjidId,
+      seatsLeft: row.table.seatsLeft,
+    };
+
+    // If signed in, enforce strict gender/table-type visibility (pasting a link cannot bypass Rule 2)
+    if (req.currentUser) {
+      const viewPerm = can(req.currentUser, "view", permTable, { hasConfirmedClaim });
+      if (!viewPerm.allowed) {
+        res.status(403).json({ error: viewPerm.reason ?? "You are not permitted to view this table." });
+        return;
+      }
+    }
+
+    const revealPerm = can(req.currentUser, "reveal_private_details", permTable, {
+      hasConfirmedClaim,
+    });
+
+    const isMasjidIftar = !row.table.hostId && Boolean(row.table.masjidId);
+    let vouchingMasjidName = row.directMasjid?.name ?? "Verified Masjid";
+    let city = row.directMasjid?.city ?? "Toronto";
+    if (!isMasjidIftar && row.host?.masjidId) {
+      const [vm] = await db
+        .select({ name: masjidsTable.name, city: masjidsTable.city })
+        .from(masjidsTable)
+        .where(eq(masjidsTable.id, row.host.masjidId))
+        .limit(1);
+      if (vm) {
+        vouchingMasjidName = vm.name;
+        city = vm.city;
+      }
+    }
+
+    const fullAddress = isMasjidIftar ? row.directMasjid?.address ?? null : row.host?.address ?? null;
+
+    res.json({
+      id: row.table.id,
+      type: row.table.type,
+      date: row.table.date,
+      iftarTime: row.table.iftarTime,
+      seatsTotal: row.table.seatsTotal,
+      seatsLeft: row.table.seatsLeft,
+      foodNote: row.table.foodNote,
+      rulesNote: row.table.rulesNote,
+      householdNote: row.host?.householdNote ?? null,
+      neighbourhood: isMasjidIftar
+        ? vouchingMasjidName
+        : row.host?.neighbourhood || "Local neighbourhood",
+      city,
+      distanceKm: null,
+      vouchingMasjidName,
+      isMasjidIftar,
+      status: row.table.status,
+      canRevealPrivateDetails: revealPerm.allowed,
+      address: revealPerm.allowed ? fullAddress : null,
+      contactName: revealPerm.allowed ? row.table.contactName : null,
+      contactValue: revealPerm.allowed ? row.table.contactValue : null,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/host/status", async (req, res, next) => {
+  try {
+    if (!req.currentUser) {
+      res.status(401).json({ error: "Sign in required." });
+      return;
+    }
+
+    const [hostRow] = await db
+      .select({
+        host: hostsTable,
+        masjid: masjidsTable,
+      })
+      .from(hostsTable)
+      .innerJoin(masjidsTable, eq(hostsTable.masjidId, masjidsTable.id))
+      .where(eq(hostsTable.userId, req.currentUser.id))
+      .limit(1);
+
+    const allowedTypes = allowedHostTableTypes(req.currentUser.gender);
+
+    if (!hostRow) {
+      res.json({
+        isHost: false,
+        hostId: null,
+        masjidId: null,
+        masjidName: null,
+        neighbourhood: null,
+        address: null,
+        householdNote: null,
+        status: null,
+        allowedTableTypes: allowedTypes,
+      });
+      return;
+    }
+
+    res.json({
+      isHost: hostRow.host.status === "active",
+      hostId: hostRow.host.id,
+      masjidId: hostRow.masjid.id,
+      masjidName: hostRow.masjid.name,
+      neighbourhood: hostRow.host.neighbourhood,
+      address: hostRow.host.address,
+      householdNote: hostRow.host.householdNote,
+      status: hostRow.host.status,
+      allowedTableTypes: allowedTypes,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/host/redeem-code", async (req, res, next) => {
+  try {
+    if (!req.currentUser) {
+      res.status(401).json({ error: "Sign in required." });
+      return;
+    }
+    if (!req.currentUser.isAdult || !req.currentUser.gender) {
+      res.status(400).json({ error: "Complete your profile (name, Brother or Sister, 18+) before redeeming an invite code." });
+      return;
+    }
+
+    const parsed = RedeemInviteCodeBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Please enter a valid invite code." });
+      return;
+    }
+
+    const codeText = parsed.data.code.trim().toUpperCase();
+
+    const [invite] = await db
+      .select({
+        code: inviteCodesTable,
+        masjid: masjidsTable,
+      })
+      .from(inviteCodesTable)
+      .innerJoin(masjidsTable, eq(inviteCodesTable.masjidId, masjidsTable.id))
+      .where(eq(inviteCodesTable.code, codeText))
+      .limit(1);
+
+    if (!invite) {
+      res.status(400).json({ error: "Invite code not found. Check the code from your masjid." });
+      return;
+    }
+    if (!invite.masjid.verified) {
+      res.status(400).json({ error: "This masjid is not yet verified on Open Seat." });
+      return;
+    }
+    if (invite.code.revoked) {
+      res.status(400).json({ error: "This invite code has been revoked." });
+      return;
+    }
+    if (invite.code.usedByUserId) {
+      res.status(400).json({ error: "This invite code has already been used." });
+      return;
+    }
+
+    const [existingHost] = await db
+      .select()
+      .from(hostsTable)
+      .where(eq(hostsTable.userId, req.currentUser.id))
+      .limit(1);
+
+    if (existingHost) {
+      res.status(400).json({ error: "Your account is already registered as a host." });
+      return;
+    }
+
+    const [host] = await db.transaction(async (tx) => {
+      await tx
+        .update(inviteCodesTable)
+        .set({
+          usedByUserId: req.currentUser!.id,
+          usedAt: new Date(),
+        })
+        .where(eq(inviteCodesTable.id, invite.code.id));
+
+      return await tx
+        .insert(hostsTable)
+        .values({
+          userId: req.currentUser!.id,
+          masjidId: invite.masjid.id,
+          neighbourhood: "",
+          address: "",
+          latitude: invite.masjid.latitude,
+          longitude: invite.masjid.longitude,
+          status: "active",
+        })
+        .returning();
+    });
+
+    res.json({
+      isHost: true,
+      hostId: host!.id,
+      masjidId: invite.masjid.id,
+      masjidName: invite.masjid.name,
+      neighbourhood: host!.neighbourhood,
+      address: host!.address,
+      householdNote: host!.householdNote,
+      status: host!.status,
+      allowedTableTypes: allowedHostTableTypes(req.currentUser.gender),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/tables", async (req, res, next) => {
+  try {
+    if (!req.currentUser) {
+      res.status(401).json({ error: "Sign in required." });
+      return;
+    }
+    const parsed = CreateTableBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Please fill in all required table details." });
+      return;
+    }
+
+    const input = parsed.data;
+    const perm = can(req.currentUser, "post_table", null, {
+      targetTableType: input.type as TableType,
+    });
+    if (!perm.allowed) {
+      res.status(403).json({ error: perm.reason ?? "You are not permitted to post this table." });
+      return;
+    }
+
+    const [hostRow] = await db
+      .select({ host: hostsTable, masjid: masjidsTable })
+      .from(hostsTable)
+      .innerJoin(masjidsTable, eq(hostsTable.masjidId, masjidsTable.id))
+      .where(eq(hostsTable.id, req.currentUser.activeHostId!))
+      .limit(1);
+
+    if (!hostRow || hostRow.host.status !== "active") {
+      res.status(403).json({ error: "Active masjid-vouched host status is required." });
+      return;
+    }
+
+    // Update host address/neighbourhood/note if provided
+    const lat = input.latitude ?? hostRow.host.latitude ?? hostRow.masjid.latitude ?? 43.6532;
+    const lng = input.longitude ?? hostRow.host.longitude ?? hostRow.masjid.longitude ?? -79.3832;
+    await db
+      .update(hostsTable)
+      .set({
+        address: input.address.trim(),
+        neighbourhood: input.neighbourhood.trim(),
+        householdNote: input.householdNote?.trim() || hostRow.host.householdNote,
+        latitude: lat,
+        longitude: lng,
+      })
+      .where(eq(hostsTable.id, hostRow.host.id));
+
+    const iftarTime = input.iftarTime?.trim() || calculateMaghrib(input.date, lat, lng).maghribTime;
+
+    const [created] = await db
+      .insert(tablesTable)
+      .values({
+        hostId: hostRow.host.id,
+        masjidId: null,
+        type: input.type,
+        date: input.date,
+        iftarTime,
+        seatsTotal: input.seatsTotal,
+        seatsLeft: input.seatsTotal,
+        foodNote: input.foodNote.trim(),
+        rulesNote: input.rulesNote?.trim() || null,
+        contactName: input.contactName.trim(),
+        contactValue: input.contactValue.trim(),
+        status: "open",
+      })
+      .returning();
+
+    res.status(201).json({
+      id: created!.id,
+      type: created!.type,
+      date: created!.date,
+      iftarTime: created!.iftarTime,
+      seatsTotal: created!.seatsTotal,
+      seatsLeft: created!.seatsLeft,
+      foodNote: created!.foodNote,
+      rulesNote: created!.rulesNote,
+      householdNote: input.householdNote?.trim() || hostRow.host.householdNote || null,
+      neighbourhood: input.neighbourhood.trim(),
+      city: hostRow.masjid.city,
+      distanceKm: null,
+      vouchingMasjidName: hostRow.masjid.name,
+      isMasjidIftar: false,
+      status: created!.status,
+      canRevealPrivateDetails: true,
+      address: input.address.trim(),
+      contactName: created!.contactName,
+      contactValue: created!.contactValue,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/host/tables", async (req, res, next) => {
+  try {
+    if (!req.currentUser) {
+      res.status(401).json({ error: "Sign in required." });
+      return;
+    }
+    if (!req.currentUser.activeHostId) {
+      res.json([]);
+      return;
+    }
+
+    const [host] = await db
+      .select()
+      .from(hostsTable)
+      .where(eq(hostsTable.id, req.currentUser.activeHostId))
+      .limit(1);
+    if (!host) {
+      res.json([]);
+      return;
+    }
+
+    const hostTables = await db
+      .select()
+      .from(tablesTable)
+      .where(eq(tablesTable.hostId, host.id))
+      .orderBy(desc(tablesTable.date), desc(tablesTable.createdAt));
+
+    const tableIds = hostTables.map((t) => t.id);
+    const claimsByTable = new Map<string, Array<{
+      id: string;
+      guestFirstName: string;
+      partySize: number;
+      partyKind: string;
+      allergyNote: string | null;
+      claimedByMasjidName: string | null;
+      status: string;
+    }>>();
+
+    if (tableIds.length > 0) {
+      const claimRows = await db
+        .select({
+          claim: claimsTable,
+          masjidName: masjidsTable.name,
+        })
+        .from(claimsTable)
+        .leftJoin(masjidsTable, eq(claimsTable.claimedByMasjidId, masjidsTable.id))
+        .where(inArray(claimsTable.tableId, tableIds));
+
+      for (const r of claimRows) {
+        const list = claimsByTable.get(r.claim.tableId) ?? [];
+        list.push({
+          id: r.claim.id,
+          guestFirstName: r.claim.guestFirstName,
+          partySize: r.claim.partySize,
+          partyKind: r.claim.partyKind,
+          allergyNote: r.claim.allergyNote,
+          claimedByMasjidName: r.masjidName ?? null,
+          status: r.claim.status,
+        });
+        claimsByTable.set(r.claim.tableId, list);
+      }
+    }
+
+    // Virtual seats pledged by this sponsor
+    const pledgeStats = await db
+      .select({
+        pledged: sql<number>`coalesce(sum(${pledgesTable.seats}), 0)::int`,
+        served: sql<number>`coalesce(sum(${pledgesTable.seatsServed}), 0)::int`,
+      })
+      .from(pledgesTable)
+      .where(eq(pledgesTable.sponsorUserId, req.currentUser.id));
+
+    const virtualSeatsPledged = pledgeStats[0]?.pledged ?? 0;
+    const virtualSeatsServed = pledgeStats[0]?.served ?? 0;
+
+    res.json(
+      hostTables.map((t) => ({
+        id: t.id,
+        type: t.type,
+        date: t.date,
+        iftarTime: t.iftarTime,
+        seatsTotal: t.seatsTotal,
+        seatsLeft: t.seatsLeft,
+        foodNote: t.foodNote,
+        neighbourhood: host.neighbourhood || "Local neighbourhood",
+        status: t.status,
+        claims: claimsByTable.get(t.id) ?? [],
+        virtualSeatsPledged,
+        virtualSeatsServed,
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

@@ -1,0 +1,1046 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Open Seat API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Email one-time code authentication and onboarding
+  - name: summary
+    description: Home screen summary and prayer time
+  - name: tables
+    description: Tonight's iftar tables and host table management
+  - name: masjids
+    description: Masjid verification and invite code management
+  - name: integrations
+    description: BuildGood builder APIs status and mock previews
+  - name: admin
+    description: Open Seat admin utilities
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get the currently signed-in user
+      responses:
+        "200":
+          description: Current session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+
+  /auth/request-code:
+    post:
+      operationId: requestEmailCode
+      tags: [auth]
+      summary: Request a one-time sign-in code by email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailCodeInput"
+      responses:
+        "200":
+          description: Code issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailCodeResponse"
+
+  /auth/verify-code:
+    post:
+      operationId: verifyEmailCode
+      tags: [auth]
+      summary: Verify an email one-time code and sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyCodeInput"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "400":
+          description: Invalid or expired code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/onboarding:
+    post:
+      operationId: completeOnboarding
+      tags: [auth]
+      summary: Complete first-time sign-in details (first name, brother or sister, 18+)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingInput"
+      responses:
+        "200":
+          description: Onboarding saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/demo-login:
+    post:
+      operationId: demoLogin
+      tags: [auth]
+      summary: Sign in as a seeded demo account (for hackathon testing and judges)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoLoginInput"
+      responses:
+        "200":
+          description: Signed in as demo user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: Sign out the current user
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /summary:
+    get:
+      operationId: getHomeSummary
+      tags: [summary]
+      summary: Home screen summary for tonight
+      parameters:
+        - name: lat
+          in: query
+          schema:
+            type: number
+        - name: lng
+          in: query
+          schema:
+            type: number
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: guestGender
+          in: query
+          schema:
+            type: string
+            enum: [brother, sister]
+      responses:
+        "200":
+          description: Tonight's summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeSummary"
+
+  /tables:
+    get:
+      operationId: listTables
+      tags: [tables]
+      summary: List tonight's open tables the user is permitted to claim, sorted by distance
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: lat
+          in: query
+          schema:
+            type: number
+        - name: lng
+          in: query
+          schema:
+            type: number
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: masjidOnly
+          in: query
+          schema:
+            type: boolean
+        - name: guestGender
+          in: query
+          schema:
+            type: string
+            enum: [brother, sister]
+        - name: partyKind
+          in: query
+          schema:
+            type: string
+            enum: [group, family]
+      responses:
+        "200":
+          description: Filtered list of tables (no street addresses or private host contacts)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TableSummary"
+    post:
+      operationId: createTable
+      tags: [tables]
+      summary: Post a new iftar table (requires active masjid-vouched host or masjid admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableInput"
+      responses:
+        "201":
+          description: Table created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableDetail"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not a vouched host or disallowed table type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tables/{id}:
+    get:
+      operationId: getTableDetail
+      tags: [tables]
+      summary: Get details for a single table (address and contact hidden unless authorized)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Table detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableDetail"
+        "403":
+          description: Not permitted to view this table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /host/status:
+    get:
+      operationId: getHostStatus
+      tags: [tables]
+      summary: Check whether the signed-in user is a masjid-vouched host
+      responses:
+        "200":
+          description: Host status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostStatus"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /host/redeem-code:
+    post:
+      operationId: redeemInviteCode
+      tags: [tables]
+      summary: Redeem a single-use masjid invite code to become a vouched host
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemCodeInput"
+      responses:
+        "200":
+          description: Code redeemed and host profile activated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostStatus"
+        "400":
+          description: Invalid, used, or revoked code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /host/tables:
+    get:
+      operationId: listHostTables
+      tags: [tables]
+      summary: List tables posted by the signed-in host
+      responses:
+        "200":
+          description: Host's tables with claim summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HostTableItem"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /masjids:
+    get:
+      operationId: listMasjids
+      tags: [masjids]
+      summary: List masjids (verified masjids for everyone; all masjids for Open Seat admin)
+      responses:
+        "200":
+          description: List of masjids
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Masjid"
+    post:
+      operationId: createMasjid
+      tags: [masjids]
+      summary: Open Seat admin creates and verifies a masjid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MasjidInput"
+      responses:
+        "201":
+          description: Masjid created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Masjid"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /masjids/{id}/verify:
+    patch:
+      operationId: verifyMasjid
+      tags: [masjids]
+      summary: Open Seat admin verifies or unverifies a masjid
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MasjidVerifyInput"
+      responses:
+        "200":
+          description: Updated masjid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Masjid"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /masjids/{id}/invite-codes:
+    get:
+      operationId: listInviteCodes
+      tags: [masjids]
+      summary: Masjid admin lists invite codes and who redeemed them
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite codes for this masjid
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InviteCodeItem"
+        "403":
+          description: Masjid admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createInviteCode
+      tags: [masjids]
+      summary: Masjid admin creates a new single-use invite code for a host
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Invite code created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteCodeItem"
+        "403":
+          description: Masjid admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /masjids/{id}/invite-codes/{codeId}/revoke:
+    post:
+      operationId: revokeInviteCode
+      tags: [masjids]
+      summary: Masjid admin revokes an unused invite code
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: codeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite code revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteCodeItem"
+        "403":
+          description: Masjid admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /integrations/status:
+    get:
+      operationId: getIntegrationsStatus
+      tags: [integrations]
+      summary: Status and mock-mode preview of the four BuildGood builder API modules
+      responses:
+        "200":
+          description: Status of launchgood, paygood, qaf, and quran modules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationsStatus"
+
+  /admin/seed-demo:
+    post:
+      operationId: seedDemoData
+      tags: [admin]
+      summary: Load or refresh demo data dated today (Open Seat admin)
+      responses:
+        "200":
+          description: Demo data seeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeedDemoResponse"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    User:
+      type: object
+      required: [id, firstName, email, gender, isAdult, isAdmin, blocked, masjidAdminForIds, isVouchedHost]
+      properties:
+        id:
+          type: string
+        firstName:
+          type: string
+        email:
+          type: string
+        gender:
+          type: ["string", "null"]
+          enum: [brother, sister, null]
+        isAdult:
+          type: boolean
+        isAdmin:
+          type: boolean
+        blocked:
+          type: boolean
+        masjidAdminForIds:
+          type: array
+          items:
+            type: string
+        isVouchedHost:
+          type: boolean
+
+    SessionResponse:
+      type: object
+      required: [user, needsOnboarding]
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/User"
+            - type: "null"
+        needsOnboarding:
+          type: boolean
+
+    EmailCodeInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    EmailCodeResponse:
+      type: object
+      required: [ok, message]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        devCode:
+          type: ["string", "null"]
+
+    VerifyCodeInput:
+      type: object
+      required: [email, code]
+      properties:
+        email:
+          type: string
+          format: email
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
+
+    OnboardingInput:
+      type: object
+      required: [firstName, gender, isAdult]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        gender:
+          type: string
+          enum: [brother, sister]
+        isAdult:
+          type: boolean
+
+    DemoLoginInput:
+      type: object
+      required: [persona]
+      properties:
+        persona:
+          type: string
+          enum: [brother_guest, sister_guest, sister_host, brother_host, masjid_admin, admin]
+
+    ApprovedContentCard:
+      type: object
+      required: [id, kind, textTranslation, sourceName, reference, placement]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [verse, hadith, passage]
+        textArabic:
+          type: ["string", "null"]
+        textTranslation:
+          type: string
+        sourceName:
+          type: string
+        reference:
+          type: string
+        grading:
+          type: ["string", "null"]
+        placement:
+          type: string
+          enum: [maghrib, confirmation, virtual_table]
+
+    HomeSummary:
+      type: object
+      required: [date, city, maghribTime, fractionUntilMaghrib, openSeatsNearby, openTablesCount, vouchingMasjidsCount, donationMode]
+      properties:
+        date:
+          type: string
+        city:
+          type: string
+        maghribTime:
+          type: string
+        fractionUntilMaghrib:
+          type: number
+        openSeatsNearby:
+          type: integer
+        openTablesCount:
+          type: integer
+        vouchingMasjidsCount:
+          type: integer
+        donationMode:
+          type: string
+        approvedVerse:
+          oneOf:
+            - $ref: "#/components/schemas/ApprovedContentCard"
+            - type: "null"
+
+    TableSummary:
+      type: object
+      required: [id, type, date, iftarTime, seatsTotal, seatsLeft, neighbourhood, city, vouchingMasjidName, isMasjidIftar, status]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [brothers, sisters, family]
+        date:
+          type: string
+        iftarTime:
+          type: string
+        seatsTotal:
+          type: integer
+        seatsLeft:
+          type: integer
+        foodNote:
+          type: ["string", "null"]
+        rulesNote:
+          type: ["string", "null"]
+        neighbourhood:
+          type: string
+        city:
+          type: string
+        distanceKm:
+          type: ["number", "null"]
+        vouchingMasjidName:
+          type: string
+        isMasjidIftar:
+          type: boolean
+        status:
+          type: string
+          enum: [open, full, closed, cancelled, hidden]
+
+    TableDetail:
+      type: object
+      required: [id, type, date, iftarTime, seatsTotal, seatsLeft, neighbourhood, city, vouchingMasjidName, isMasjidIftar, status, canRevealPrivateDetails]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [brothers, sisters, family]
+        date:
+          type: string
+        iftarTime:
+          type: string
+        seatsTotal:
+          type: integer
+        seatsLeft:
+          type: integer
+        foodNote:
+          type: ["string", "null"]
+        rulesNote:
+          type: ["string", "null"]
+        householdNote:
+          type: ["string", "null"]
+        neighbourhood:
+          type: string
+        city:
+          type: string
+        distanceKm:
+          type: ["number", "null"]
+        vouchingMasjidName:
+          type: string
+        isMasjidIftar:
+          type: boolean
+        status:
+          type: string
+          enum: [open, full, closed, cancelled, hidden]
+        canRevealPrivateDetails:
+          type: boolean
+        address:
+          type: ["string", "null"]
+        contactName:
+          type: ["string", "null"]
+        contactValue:
+          type: ["string", "null"]
+
+    TableInput:
+      type: object
+      required: [type, date, seatsTotal, foodNote, neighbourhood, address, contactName, contactValue]
+      properties:
+        type:
+          type: string
+          enum: [brothers, sisters, family]
+        date:
+          type: string
+        iftarTime:
+          type: string
+        seatsTotal:
+          type: integer
+          minimum: 1
+          maximum: 200
+        foodNote:
+          type: string
+          minLength: 1
+          maxLength: 300
+        rulesNote:
+          type: string
+          maxLength: 300
+        householdNote:
+          type: string
+          maxLength: 300
+        neighbourhood:
+          type: string
+          minLength: 1
+          maxLength: 120
+        address:
+          type: string
+          minLength: 3
+          maxLength: 250
+        latitude:
+          type: number
+        longitude:
+          type: number
+        contactName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        contactValue:
+          type: string
+          minLength: 3
+          maxLength: 120
+
+    HostStatus:
+      type: object
+      required: [isHost, allowedTableTypes]
+      properties:
+        isHost:
+          type: boolean
+        hostId:
+          type: ["string", "null"]
+        masjidId:
+          type: ["string", "null"]
+        masjidName:
+          type: ["string", "null"]
+        neighbourhood:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        householdNote:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+          enum: [active, withdrawn, null]
+        allowedTableTypes:
+          type: array
+          items:
+            type: string
+            enum: [brothers, sisters, family]
+
+    RedeemCodeInput:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 40
+
+    HostClaimSummary:
+      type: object
+      required: [id, guestFirstName, partySize, partyKind, status]
+      properties:
+        id:
+          type: string
+        guestFirstName:
+          type: string
+        partySize:
+          type: integer
+        partyKind:
+          type: string
+          enum: [group, family]
+        allergyNote:
+          type: ["string", "null"]
+        claimedByMasjidName:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [confirmed, cancelled, no_show]
+
+    HostTableItem:
+      type: object
+      required: [id, type, date, iftarTime, seatsTotal, seatsLeft, neighbourhood, status, claims, virtualSeatsPledged, virtualSeatsServed]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [brothers, sisters, family]
+        date:
+          type: string
+        iftarTime:
+          type: string
+        seatsTotal:
+          type: integer
+        seatsLeft:
+          type: integer
+        foodNote:
+          type: ["string", "null"]
+        neighbourhood:
+          type: string
+        status:
+          type: string
+          enum: [open, full, closed, cancelled, hidden]
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostClaimSummary"
+        virtualSeatsPledged:
+          type: integer
+        virtualSeatsServed:
+          type: integer
+
+    Masjid:
+      type: object
+      required: [id, name, city, country, address, verified, publicContact]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        verified:
+          type: boolean
+        adminUserId:
+          type: ["string", "null"]
+        publicContact:
+          type: string
+
+    MasjidInput:
+      type: object
+      required: [name, city, country, address, publicContact]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 140
+        city:
+          type: string
+          minLength: 2
+          maxLength: 80
+        country:
+          type: string
+          minLength: 2
+          maxLength: 80
+        address:
+          type: string
+          minLength: 4
+          maxLength: 240
+        latitude:
+          type: number
+        longitude:
+          type: number
+        publicContact:
+          type: string
+          minLength: 3
+          maxLength: 120
+        verified:
+          type: boolean
+
+    MasjidVerifyInput:
+      type: object
+      required: [verified]
+      properties:
+        verified:
+          type: boolean
+
+    InviteCodeItem:
+      type: object
+      required: [id, masjidId, code, revoked, createdAt]
+      properties:
+        id:
+          type: string
+        masjidId:
+          type: string
+        code:
+          type: string
+        usedByFirstName:
+          type: ["string", "null"]
+        usedAt:
+          type: ["string", "null"]
+        revoked:
+          type: boolean
+        createdAt:
+          type: string
+
+    IntegrationModuleStatus:
+      type: object
+      required: [name, mode, configured, description]
+      properties:
+        name:
+          type: string
+          enum: [launchgood, paygood, qaf, quran]
+        mode:
+          type: string
+          enum: [live, sandbox, mock]
+        configured:
+          type: boolean
+        description:
+          type: string
+
+    IntegrationsStatus:
+      type: object
+      required: [donationMode, modules]
+      properties:
+        donationMode:
+          type: string
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/IntegrationModuleStatus"
+
+    SeedDemoResponse:
+      type: object
+      required: [ok, message, masjidsCreated, tablesCreated]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        masjidsCreated:
+          type: integer
+        tablesCreated:
+          type: integer

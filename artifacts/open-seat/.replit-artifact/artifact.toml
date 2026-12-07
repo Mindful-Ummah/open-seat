@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Open Seat"
+description = "A mobile-first web app that shows tonight's spare iftar seats and lets a guest claim one in two taps. Hosts are vouched for by their masjid through an invite code, with strict privacy and no-free-mixing rules, and virtual seats funded through LaunchGood."
+version = "1.0.0"
+id = "artifacts/open-seat"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20125
+
+[services.development]
+run = "pnpm --filter @workspace/open-seat run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/open-seat", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/open-seat/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20125"
+BASE_PATH = "/"

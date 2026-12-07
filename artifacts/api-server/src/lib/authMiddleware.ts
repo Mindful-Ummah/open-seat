@@ -1,7 +1,5 @@
-import type { Request, Response, NextFunction } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable, masjidsTable, hostsTable } from "@workspace/db";
-import { getSessionUserId } from "./session";
 import type { PermissionUser, UserGender } from "./permissions";
 
 export interface AuthenticatedUser extends PermissionUser {
@@ -9,14 +7,6 @@ export interface AuthenticatedUser extends PermissionUser {
   email: string;
   masjidAdminForIds: string[];
   isVouchedHost: boolean;
-}
-
-declare global {
-  namespace Express {
-    interface Request {
-      currentUser: AuthenticatedUser | null;
-    }
-  }
 }
 
 export async function loadCurrentUser(userId: string): Promise<AuthenticatedUser | null> {
@@ -54,20 +44,6 @@ export async function loadCurrentUser(userId: string): Promise<AuthenticatedUser
     activeHostStatus: (host?.status as "active" | "withdrawn" | null) ?? null,
     isVouchedHost: Boolean(host && host.status === "active"),
   };
-}
-
-export async function attachCurrentUser(
-  req: Request,
-  _res: Response,
-  next: NextFunction,
-): Promise<void> {
-  try {
-    const userId = getSessionUserId(req);
-    req.currentUser = userId ? await loadCurrentUser(userId) : null;
-    next();
-  } catch (err) {
-    next(err);
-  }
 }
 
 export function serializeUser(user: AuthenticatedUser | null) {

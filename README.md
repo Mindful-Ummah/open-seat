@@ -19,12 +19,12 @@ A mobile-first web app for **BuildGood (Dec 7–10, 2026 — Social Good track)*
 - **Database:** PostgreSQL + Drizzle ORM (`lib/db/src/schema/openSeat.ts`)
 - **API Contract:** OpenAPI 3.1 (`lib/api-spec/openapi.yaml`) + Orval codegen (`@workspace/api-client-react`, `@workspace/api-zod`)
 
-## Day 1 Status
+## Implemented Features
 
-- [x] Full PostgreSQL schema (10 core tables + 3 Builder API tables + `email_codes`)
+- [x] Full PostgreSQL schema (10 core tables + 3 Builder API tables + `sessions`)
 - [x] Centralized `can(user, action, table)` permission engine + 6 unit tests
 - [x] Three critical transactional queries (`claimSeatTransactional`, `listPermittedTables`, `confirmMealsTransactional`) + 3 PostgreSQL integration tests
-- [x] Email one-time-code sign-in + onboarding + Quick Demo Accounts switcher
+- [x] Replit Auth (OIDC with PKCE, PostgreSQL sessions) + first-time onboarding (Brother/Sister, 18+) + Quick Demo Accounts switcher
 - [x] Open Seat Admin (`/admin`), Masjid Admin invite codes (`/masjid-admin`), Host onboarding & table posting (`/host`)
 - [x] Permission-filtered Tonight's Tables (`/tables`) & Table Detail (`/tables/:id`)
 - [x] Dusk poster Home screen (`/`) with Maghrib time, live open seat count, and approved Surah Al-Insan verse

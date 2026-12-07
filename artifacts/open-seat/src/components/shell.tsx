@@ -34,10 +34,10 @@ export function TypeBadge({ type }: { type: string }) {
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
   return (
-    <header className="rise px-5 pt-6 pb-4">
+    <header className="rise px-5 pt-6 pb-4 md:px-0 md:pt-8 md:pb-6">
       {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>}
-      <h1 className="font-display mt-1 text-[2rem] leading-[1.05] text-foreground">{title}</h1>
-      {children && <div className="mt-2 text-sm text-muted-foreground">{children}</div>}
+      <h1 className="font-display mt-1 text-[2rem] leading-[1.05] text-foreground md:text-[2.5rem]">{title}</h1>
+      {children && <div className="mt-2 text-sm text-muted-foreground md:text-base">{children}</div>}
     </header>
   );
 }
@@ -62,7 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-[100dvh] bg-background">
       <nav className="sticky top-0 z-40 hidden border-b border-border/70 bg-background/85 backdrop-blur md:block">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
           <Link href="/" className="font-display text-xl text-primary" data-testid="link-logo">
             Open Seat
           </Link>
@@ -80,7 +80,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </nav>
-      <main className="mx-auto max-w-xl pb-28 md:max-w-2xl md:pb-12">{children}</main>
+      <main className="mx-auto max-w-xl pb-28 md:max-w-6xl md:px-6 md:pb-16">{children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-xl justify-around px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5">
           {items.map((i) => (

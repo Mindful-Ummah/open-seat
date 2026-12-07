@@ -6,9 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface EmailCodeResponse {
-  ok: boolean;
-  message: string;
-  /** @nullable */
-  devCode?: string | null;
-}
+export type LogoutBrowserSessionParams = {
+  returnTo?: string;
+};

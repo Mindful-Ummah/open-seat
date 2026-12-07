@@ -6,11 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface VerifyCodeInput {
-  email: string;
-  /**
-     * @minLength 4
-     * @maxLength 8
-     */
-  code: string;
-}
+export const LogoutSuccessValue = {
+  success: true,
+} as const;
+export type LogoutSuccess = typeof LogoutSuccessValue;

@@ -38,37 +38,45 @@ export default function HostPage() {
       <PageHeader eyebrow="Host" title={isHost ? 'Your table' : 'Become a host'}>
         {isHost && status.data?.masjidName && <span className="inline-flex items-center gap-1.5" data-testid="text-vouching-masjid"><Landmark className="h-4 w-4 text-accent" />Vouched for by {status.data.masjidName}</span>}
       </PageHeader>
-      <div className="space-y-3 px-4">
+      <div className="space-y-4 px-4 md:px-0">
         {status.isLoading ? <SkeletonBlock className="h-40" /> : status.isError ? (
           <Panel><p className="text-sm">{errorText(status.error)}</p><button className={btnGhost + ' mt-3'} onClick={() => status.refetch()} data-testid="button-retry">Try again</button></Panel>
-        ) : !isHost ? <RedeemForm /> : (
-          <>
-            {showForm ? <CreateTableForm allowed={status.data?.allowedTableTypes ?? []} onDone={() => setShowForm(false)} /> : (
-              <button className={btnPrimary} onClick={() => setShowForm(true)} data-testid="button-post-table"><Plus className="h-4 w-4" />Post a table</button>
-            )}
-            <h2 className="font-display pt-3 text-xl">Posted tables</h2>
-            {tables.isLoading ? <SkeletonBlock className="h-32" /> : !tables.data?.length ? (
-              <Panel className="text-center text-sm text-muted-foreground">Nothing posted yet. One table, even two seats, can change someone's Ramadan.</Panel>
-            ) : tables.data.map((t) => (
-              <Panel key={t.id} className="p-4" data-testid={`card-host-table-${t.id}`}>
-                <div className="flex items-start justify-between">
-                  <div><TypeBadge type={t.type} /><p className="font-display mt-2 text-lg">{t.neighbourhood}</p><p className="text-xs text-muted-foreground">{t.date} · iftar {t.iftarTime} · {t.status}</p></div>
-                  <div className="text-right"><p className="font-mono-ui text-2xl text-primary">{t.seatsLeft}<span className="text-sm text-muted-foreground">/{t.seatsTotal}</span></p><p className="text-[11px] text-muted-foreground">seats left</p></div>
-                </div>
-                <div className="mt-3 border-t border-border pt-3">
-                  {t.claims.length === 0 ? <p className="text-xs text-muted-foreground">No claims yet.</p> : (
-                    <ul className="space-y-1.5">{t.claims.map((c) => (
-                      <li key={c.id} className="flex justify-between text-sm" data-testid={`row-claim-${c.id}`}>
-                        <span>{c.guestFirstName}{c.allergyNote ? <span className="text-xs text-muted-foreground"> · {c.allergyNote}</span> : null}</span>
-                        <span className="text-muted-foreground">party of {c.partySize}{c.status !== 'confirmed' ? ` · ${c.status.replace('_', ' ')}` : ''}</span>
-                      </li>
-                    ))}</ul>
-                  )}
-                  <p className="mt-2 text-xs text-accent">Virtual seats: {t.virtualSeatsPledged} pledged · {t.virtualSeatsServed} served</p>
-                </div>
-              </Panel>
-            ))}
-          </>
+        ) : !isHost ? <div className="max-w-lg"><RedeemForm /></div> : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
+            <div className="lg:col-span-5">
+              {showForm ? <CreateTableForm allowed={status.data?.allowedTableTypes ?? []} onDone={() => setShowForm(false)} /> : (
+                <Panel className="lantern-glow space-y-3">
+                  <p className="font-display text-xl">Ready for tonight?</p>
+                  <p className="text-sm text-muted-foreground">Share how many spare seats you have and what's on the table. Your street address stays private until a seat is confirmed.</p>
+                  <button className={btnPrimary} onClick={() => setShowForm(true)} data-testid="button-post-table"><Plus className="h-4 w-4" />Post a table</button>
+                </Panel>
+              )}
+            </div>
+            <div className="space-y-3 lg:col-span-7">
+              <h2 className="font-display pt-1 text-xl lg:pt-0">Posted tables</h2>
+              {tables.isLoading ? <SkeletonBlock className="h-32" /> : !tables.data?.length ? (
+                <Panel className="text-center text-sm text-muted-foreground">Nothing posted yet. One table, even two seats, can change someone's Ramadan.</Panel>
+              ) : tables.data.map((t) => (
+                <Panel key={t.id} className="p-4" data-testid={`card-host-table-${t.id}`}>
+                  <div className="flex items-start justify-between">
+                    <div><TypeBadge type={t.type} /><p className="font-display mt-2 text-lg">{t.neighbourhood}</p><p className="text-xs text-muted-foreground">{t.date} · iftar {t.iftarTime} · {t.status}</p></div>
+                    <div className="text-right"><p className="font-mono-ui text-2xl text-primary">{t.seatsLeft}<span className="text-sm text-muted-foreground">/{t.seatsTotal}</span></p><p className="text-[11px] text-muted-foreground">seats left</p></div>
+                  </div>
+                  <div className="mt-3 border-t border-border pt-3">
+                    {t.claims.length === 0 ? <p className="text-xs text-muted-foreground">No claims yet.</p> : (
+                      <ul className="space-y-1.5">{t.claims.map((c) => (
+                        <li key={c.id} className="flex justify-between text-sm" data-testid={`row-claim-${c.id}`}>
+                          <span>{c.guestFirstName}{c.allergyNote ? <span className="text-xs text-muted-foreground"> · {c.allergyNote}</span> : null}</span>
+                          <span className="text-muted-foreground">party of {c.partySize}{c.status !== 'confirmed' ? ` · ${c.status.replace('_', ' ')}` : ''}</span>
+                        </li>
+                      ))}</ul>
+                    )}
+                    <p className="mt-2 text-xs text-accent">Virtual seats: {t.virtualSeatsPledged} pledged · {t.virtualSeatsServed} served</p>
+                  </div>
+                </Panel>
+              ))}
+            </div>
+          </div>
         )}
       </div>
     </div>

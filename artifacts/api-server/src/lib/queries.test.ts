@@ -28,6 +28,7 @@ describe("Open Seat three critical PostgreSQL queries", () => {
   };
 
   after(async () => {
+    await db.delete(tablesTable).where(eq(tablesTable.date, testDate));
     for (const pid of createdIds.partners) {
       await db.delete(partnerMasjidsTable).where(eq(partnerMasjidsTable.id, pid));
     }
@@ -41,6 +42,7 @@ describe("Open Seat three critical PostgreSQL queries", () => {
   });
 
   it("Query #2 (listPermittedTables) filters out Sisters tables for a brother and never returns address or contactValue", async () => {
+    await db.delete(tablesTable).where(eq(tablesTable.date, testDate));
     const [sisterUser] = await db
       .insert(usersTable)
       .values({ email: `test-sis-${Date.now()}@openseat.test`, firstName: "Maryam", gender: "sister", isAdult: true })

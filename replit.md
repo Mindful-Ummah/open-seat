@@ -32,6 +32,6 @@ A mobile-first web app for BuildGood (Dec 7–10, 2026) that shows tonight's spa
 
 ## Architecture decisions
 
-- **Custom email OTP auth with demo persona switcher:** Guests never need a Replit account. When `EMAIL_API_KEY` is unset, `/api/auth/request-code` returns `devCode` and `/api/auth/demo-login` lets judges and testers test Brother/Sister/Host/Masjid Admin/Admin isolation in one tap.
+- **Replit Auth (OIDC with PKCE) + PostgreSQL sessions:** Browser login redirects to `/api/login`, exchanges tokens at `/api/callback`, stores sessions in PostgreSQL (`sessions`), and routes first-time users through `/auth` onboarding (first name, Brother/Sister, 18+). Profile photos are never stored or displayed (Rule #1). Quick Demo Accounts (`/api/auth/demo-login`) also create real PostgreSQL sessions so judges and testers can verify Brother/Sister/Host/Masjid Admin/Admin isolation in one tap.
 - **Zero-leak list queries:** `listPermittedTables` projects only public columns and never selects `hosts.address` or `tables.contact_value`.
 - **Single source of permission truth:** Every route calls `can(user, action, table)`.

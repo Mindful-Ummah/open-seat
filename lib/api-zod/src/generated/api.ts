@@ -18,52 +18,105 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * @summary Get the currently signed-in user
+ * @summary Get the currently authenticated user
  */
-export const GetCurrentUserResponse = zod.object({
+export const GetCurrentAuthUserHeader = zod.object({
+  "Authorization": zod.string().optional().describe('Opaque session token — `Bearer <sid>`.')
+})
+
+export const GetCurrentAuthUserResponse = zod.object({
   "user": zod.union([zod.object({
   "id": zod.string(),
-  "firstName": zod.string(),
-  "email": zod.string(),
-  "gender": zod.union([zod.literal('brother'),zod.literal('sister'),zod.literal(null)]).nullable(),
-  "isAdult": zod.boolean(),
-  "isAdmin": zod.boolean(),
-  "blocked": zod.boolean(),
-  "masjidAdminForIds": zod.array(zod.string()),
-  "isVouchedHost": zod.boolean()
-}),zod.null()]),
-  "needsOnboarding": zod.boolean()
+  "email": zod.email().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "profileImageUrl": zod.string().nullable()
+}),zod.null()])
 })
 
 
 /**
- * @summary Request a one-time sign-in code by email
+ * @summary Start the browser OIDC login flow
  */
-export const RequestEmailCodeBody = zod.object({
-  "email": zod.email()
+export const BeginBrowserLoginQueryParams = zod.object({
+  "returnTo": zod.coerce.string().optional().describe('Relative path to redirect to after login (must start with `/`). Defaults to `/`.')
 })
 
-export const RequestEmailCodeResponse = zod.object({
-  "ok": zod.boolean(),
-  "message": zod.string(),
-  "devCode": zod.string().nullish()
+export const BeginBrowserLoginResponse = zod.void()
+
+
+/**
+ * @summary Complete the browser OIDC login flow
+ */
+export const HandleBrowserLoginCallbackQueryParams = zod.object({
+  "code": zod.coerce.string().optional(),
+  "state": zod.coerce.string().optional(),
+  "iss": zod.url().optional()
+})
+
+export const HandleBrowserLoginCallbackResponse = zod.void()
+
+
+/**
+ * @summary Clear the session and begin OIDC logout
+ */
+export const logoutBrowserSessionQueryReturnToDefault = `/`;
+
+export const LogoutBrowserSessionQueryParams = zod.object({
+  "returnTo": zod.coerce.string().default(logoutBrowserSessionQueryReturnToDefault)
+})
+
+export const LogoutBrowserSessionHeader = zod.object({
+  "Authorization": zod.string().optional().describe('Opaque session token — `Bearer <sid>`.')
+})
+
+export const LogoutBrowserSessionResponse = zod.void()
+
+
+/**
+ * @summary Exchange a mobile OIDC code for a session token
+ */
+export const exchangeMobileAuthorizationCodeBodyCodeMin = 1;
+
+export const exchangeMobileAuthorizationCodeBodyCodeVerifierMin = 1;
+
+export const exchangeMobileAuthorizationCodeBodyRedirectUriMin = 1;
+
+export const exchangeMobileAuthorizationCodeBodyStateMin = 1;
+
+export const exchangeMobileAuthorizationCodeBodyNonceMin = 1;
+
+
+
+export const ExchangeMobileAuthorizationCodeBody = zod.object({
+  "code": zod.string().min(exchangeMobileAuthorizationCodeBodyCodeMin),
+  "code_verifier": zod.string().min(exchangeMobileAuthorizationCodeBodyCodeVerifierMin),
+  "redirect_uri": zod.url().min(exchangeMobileAuthorizationCodeBodyRedirectUriMin),
+  "state": zod.string().min(exchangeMobileAuthorizationCodeBodyStateMin),
+  "nonce": zod.string().min(exchangeMobileAuthorizationCodeBodyNonceMin).optional()
+})
+
+export const ExchangeMobileAuthorizationCodeResponse = zod.object({
+  "token": zod.string()
 })
 
 
 /**
- * @summary Verify an email one-time code and sign in
+ * @summary Delete a mobile session token
  */
-export const verifyEmailCodeBodyCodeMin = 4;
-export const verifyEmailCodeBodyCodeMax = 8;
-
-
-
-export const VerifyEmailCodeBody = zod.object({
-  "email": zod.email(),
-  "code": zod.string().min(verifyEmailCodeBodyCodeMin).max(verifyEmailCodeBodyCodeMax)
+export const LogoutMobileSessionHeader = zod.object({
+  "Authorization": zod.string().optional().describe('Opaque session token — `Bearer <sid>`.')
 })
 
-export const VerifyEmailCodeResponse = zod.object({
+export const LogoutMobileSessionResponse = zod.object({
+  "success": zod.literal(true)
+})
+
+
+/**
+ * @summary Get the currently signed-in Open Seat user profile
+ */
+export const GetCurrentUserResponse = zod.object({
   "user": zod.union([zod.object({
   "id": zod.string(),
   "firstName": zod.string(),

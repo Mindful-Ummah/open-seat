@@ -6,6 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface EmailCodeInput {
-  email: string;
+export interface MobileTokenExchangeSuccess {
+  token: string;
 }

@@ -12,7 +12,9 @@ import {
 
 export const usersTable = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
+  replitSub: text("replit_sub").unique(),
   firstName: text("first_name").notNull().default(""),
+  lastName: text("last_name"),
   email: text("email").notNull().unique(),
   gender: text("gender"), // "brother" | "sister" (required on onboarding)
   isAdult: boolean("is_adult").notNull().default(false),
@@ -20,15 +22,10 @@ export const usersTable = pgTable("users", {
   blocked: boolean("blocked").notNull().default(false),
   noShowCount: integer("no_show_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
-
-export const emailCodesTable = pgTable("email_codes", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  email: text("email").notNull(),
-  code: text("code").notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  usedAt: timestamp("used_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
 });
 
 export const masjidsTable = pgTable("masjids", {

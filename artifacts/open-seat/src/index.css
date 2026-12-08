@@ -444,3 +444,40 @@ body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index
 .rise-1 { animation-delay:.08s } .rise-2 { animation-delay:.16s } .rise-3 { animation-delay:.24s } .rise-4 { animation-delay:.32s }
 @keyframes flicker { 0%,100%{opacity:.85} 50%{opacity:1} }
 .flicker { animation: flicker 3.2s ease-in-out infinite; }
+
+/* ---------- cinema layer (src/cinema): poster fallbacks + lantern glows ---------- */
+:root {
+  --lantern: 34 92% 60%;
+  --lantern-core: 40 100% 82%;
+  --dusk-ink: 238 45% 10%;
+}
+.cinema-poster { container-type: size; }
+.cinema-cover { position: absolute; left: 50%; top: 50%; width: max(100cqw, 100cqh); aspect-ratio: 1; transform: translate(-50%, -50%); }
+.cinema-cover-seat { width: max(100cqw, 100cqh); transform: translate(-50%, -50%) scale(1.6); transform-origin: 51.5% 64%; }
+.cinema-lamp {
+  position: absolute; width: 14%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 9999px; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle, hsl(var(--lantern-core) / .55) 0%, hsl(var(--lantern) / .28) 22%, hsl(var(--lantern) / .08) 48%, transparent 70%);
+}
+.cinema-lamp-sm { width: 9%; }
+@keyframes cinema-flicker { 0%,100% { opacity: .82 } 37% { opacity: .95 } 52% { opacity: .78 } 71% { opacity: 1 } }
+.cinema-flicker { animation: cinema-flicker 3.6s ease-in-out infinite; }
+@keyframes cinema-ignite { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.55) } 55% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) } 100% { opacity: .92; transform: translate(-50%, -50%) scale(1) } }
+.cinema-ignite { animation: cinema-ignite 1.3s cubic-bezier(.2,.7,.2,1) both; }
+.cinema-globe {
+  position: absolute; left: 50%; top: 46%; width: min(62%, 52vh); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 9999px;
+  background:
+    linear-gradient(112deg, transparent 47%, hsl(18 80% 60% / .55) 50%, transparent 53%),
+    radial-gradient(circle at 36% 34%, hsl(236 40% 22%) 0%, hsl(236 55% 9%) 62%, hsl(236 60% 5%) 100%);
+  box-shadow: 0 0 60px 6px hsl(232 60% 40% / .35), inset -18px -10px 40px hsl(236 70% 3% / .9);
+}
+.cinema-dot { width: 9px; height: 9px; flex: none; border-radius: 9999px; background: hsl(36 30% 40%); transition: background .6s, box-shadow .6s; }
+.cinema-dot-lit { background: hsl(var(--lantern)); box-shadow: 0 0 10px 2px hsl(var(--lantern) / .7); }
+@media (prefers-reduced-motion: reduce) {
+  .cinema-flicker, .cinema-ignite { animation: none; }
+}
+
+/* The served moment: the table rises into view with a warm glow, once. */
+@keyframes served-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); box-shadow: 0 0 0 rgba(244,169,64,0); } 60% { box-shadow: 0 0 60px rgba(244,169,64,0.45); } to { opacity: 1; transform: none; box-shadow: 0 0 0 rgba(244,169,64,0); } }
+.served-rise { animation: served-rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .served-rise { animation: none; } }

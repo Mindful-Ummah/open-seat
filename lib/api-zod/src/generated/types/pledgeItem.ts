@@ -5,6 +5,7 @@
  * Open Seat API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PledgeItemServedConfirmedBy } from './pledgeItemServedConfirmedBy';
 import type { PledgeItemStatus } from './pledgeItemStatus';
 
 export interface PledgeItem {
@@ -24,5 +25,21 @@ export interface PledgeItem {
   /** @nullable */
   checkoutUrl?: string | null;
   isTest: boolean;
+  verified?: boolean;
+  /** @nullable */
+  paidAt?: string | null;
+  /** @nullable */
+  receiptNumber?: string | null;
+  /** @nullable */
+  donorDisplayName?: string | null;
+  /** @nullable */
+  partnerTimeZone?: string | null;
+  /**
+     * When the partner (or an admin) last confirmed meals served for this pledge's meal date
+     * @nullable
+     */
+  servedConfirmedAt?: string | null;
+  /** @nullable */
+  servedConfirmedBy?: PledgeItemServedConfirmedBy;
   createdAt: string;
 }

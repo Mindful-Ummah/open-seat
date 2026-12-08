@@ -56,8 +56,8 @@ const familyTable: PermissionTable = {
   id: "t-family",
   type: "family",
   status: "open",
-  hostId: "h-brother",
-  hostUserId: "u-brother",
+  hostId: "h-family",
+  hostUserId: "u-family-host",
   masjidId: null,
   seatsLeft: 4,
 };
@@ -112,6 +112,18 @@ describe("Open Seat can(user, action, table) permission engine", () => {
     assert.equal(can(sisterUser, "post_table", null, { targetTableType: "sisters" }).allowed, true);
     assert.equal(can(sisterUser, "post_table", null, { targetTableType: "brothers" }).allowed, false);
     assert.deepEqual(allowedHostTableTypes("sister"), ["sisters", "family"]);
+  });
+
+  it("A host cannot claim a seat at their own table", () => {
+    const ownTable: PermissionTable = { ...familyTable, hostId: "h-brother", hostUserId: "u-brother" };
+    const r = can(brotherUser, "claim", ownTable, { partyKind: "family", partySize: 2 });
+    assert.equal(r.allowed, false);
+    assert.match(r.reason ?? "", /hosting this table/);
+    // Matching only by active host id (hostUserId unknown) is also refused
+    const byHostId: PermissionTable = { ...familyTable, hostId: brotherUser.activeHostId ?? "h-brother", hostUserId: null };
+    if (brotherUser.activeHostId) {
+      assert.equal(can(brotherUser, "claim", byHostId, { partyKind: "family", partySize: 2 }).allowed, false);
+    }
   });
 
   it("Rule 6 (Adults only): minors cannot claim or post tables", () => {

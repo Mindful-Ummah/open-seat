@@ -16,7 +16,25 @@ import {
   type TableType,
   type UserGender,
 } from "./permissions";
-import { haversineKm } from "./prayerTime";
+import { getLocalDateString, haversineKm } from "./prayerTime";
+
+
+/**
+ * "Tonight" is local: a table in Karachi is tonight's when its date is today's date in Karachi.
+ * When no explicit date is requested we fetch a three-day window and keep rows whose date equals
+ * the local date of their masjid's time zone.
+ */
+export function candidateDates(date: string | undefined): string[] | null {
+  if (date) return null;
+  const now = Date.now();
+  const fmt = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return [fmt(now - 86_400_000), fmt(now), fmt(now + 86_400_000)];
+}
+
+export function isTonightFor(rowDate: string, requested: string | undefined, timeZone: string | null | undefined): boolean {
+  if (requested) return rowDate === requested;
+  return rowDate === getLocalDateString(timeZone || "America/Toronto");
+}
 
 export interface PublicTableSummary {
   id: string;
@@ -41,7 +59,8 @@ export interface PublicTableSummary {
  * NEVER selects address or contactValue in this query.
  */
 export async function listPermittedTables(params: {
-  date: string;
+  /** Omit for each table's own local "tonight". */
+  date?: string;
   user: PermissionUser | null;
   guestGender?: UserGender | null;
   partyKind?: PartyKind;
@@ -79,13 +98,14 @@ export async function listPermittedTables(params: {
       directMasjidCity: masjidsTable.city,
       directMasjidLat: masjidsTable.latitude,
       directMasjidLng: masjidsTable.longitude,
+      directMasjidTz: masjidsTable.timeZone,
     })
     .from(tablesTable)
     .leftJoin(hostsTable, eq(tablesTable.hostId, hostsTable.id))
     .leftJoin(masjidsTable, eq(tablesTable.masjidId, masjidsTable.id))
     .where(
       and(
-        eq(tablesTable.date, params.date),
+        params.date ? eq(tablesTable.date, params.date) : inArray(tablesTable.date, candidateDates(undefined)!),
         eq(tablesTable.status, "open"),
         gt(tablesTable.seatsLeft, 0),
         inArray(tablesTable.type, permittedTypes),
@@ -96,14 +116,14 @@ export async function listPermittedTables(params: {
   const hostMasjidIds = Array.from(
     new Set(rows.map((r) => r.hostMasjidId).filter((v): v is string => Boolean(v))),
   );
-  const vouchingMap = new Map<string, { name: string; city: string }>();
+  const vouchingMap = new Map<string, { name: string; city: string; timeZone: string }>();
   if (hostMasjidIds.length > 0) {
     const mRows = await db
-      .select({ id: masjidsTable.id, name: masjidsTable.name, city: masjidsTable.city })
+      .select({ id: masjidsTable.id, name: masjidsTable.name, city: masjidsTable.city, timeZone: masjidsTable.timeZone })
       .from(masjidsTable)
       .where(inArray(masjidsTable.id, hostMasjidIds));
     for (const m of mRows) {
-      vouchingMap.set(m.id, { name: m.name, city: m.city });
+      vouchingMap.set(m.id, { name: m.name, city: m.city, timeZone: m.timeZone });
     }
   }
 
@@ -112,6 +132,12 @@ export async function listPermittedTables(params: {
     const isMasjidIftar = !row.hostId && Boolean(row.masjidId);
     if (params.masjidOnly && !isMasjidIftar) continue;
     if (row.hostId && row.hostStatus !== "active") continue;
+    const rowTz = isMasjidIftar
+      ? row.directMasjidTz
+      : row.hostMasjidId
+        ? vouchingMap.get(row.hostMasjidId)?.timeZone
+        : null;
+    if (!isTonightFor(row.date, params.date, rowTz)) continue;
 
     const vouching = isMasjidIftar
       ? { name: row.directMasjidName ?? "Verified Masjid", city: row.directMasjidCity ?? "" }
@@ -219,7 +245,8 @@ export function snapToGridCell(
  * - NEVER selects or returns street addresses, host names, or contact details.
  */
 export async function listMapMarkers(params: {
-  date: string;
+  /** Omit for each table's own local "tonight". */
+  date?: string;
   user: PermissionUser | null;
   guestGender?: UserGender | null;
   partyKind?: PartyKind;
@@ -259,13 +286,14 @@ export async function listMapMarkers(params: {
       directMasjidLat: masjidsTable.latitude,
       directMasjidLng: masjidsTable.longitude,
       directMasjidVerified: masjidsTable.verified,
+      directMasjidTz: masjidsTable.timeZone,
     })
     .from(tablesTable)
     .leftJoin(hostsTable, eq(tablesTable.hostId, hostsTable.id))
     .leftJoin(masjidsTable, eq(tablesTable.masjidId, masjidsTable.id))
     .where(
       and(
-        eq(tablesTable.date, params.date),
+        params.date ? eq(tablesTable.date, params.date) : inArray(tablesTable.date, candidateDates(undefined)!),
         inArray(tablesTable.status, ["open", "full"]),
         inArray(tablesTable.type, permittedTypes),
       ),
@@ -274,14 +302,14 @@ export async function listMapMarkers(params: {
   const hostMasjidIds = Array.from(
     new Set(rows.map((r) => r.hostMasjidId).filter((v): v is string => Boolean(v))),
   );
-  const vouchingMap = new Map<string, { name: string; city: string }>();
+  const vouchingMap = new Map<string, { name: string; city: string; timeZone: string }>();
   if (hostMasjidIds.length > 0) {
     const mRows = await db
-      .select({ id: masjidsTable.id, name: masjidsTable.name, city: masjidsTable.city })
+      .select({ id: masjidsTable.id, name: masjidsTable.name, city: masjidsTable.city, timeZone: masjidsTable.timeZone })
       .from(masjidsTable)
       .where(inArray(masjidsTable.id, hostMasjidIds));
     for (const m of mRows) {
-      vouchingMap.set(m.id, { name: m.name, city: m.city });
+      vouchingMap.set(m.id, { name: m.name, city: m.city, timeZone: m.timeZone });
     }
   }
 
@@ -292,6 +320,12 @@ export async function listMapMarkers(params: {
     const isMasjidIftar = !row.hostId && Boolean(row.masjidId);
     if (params.masjidOnly && !isMasjidIftar) continue;
     if (row.hostId && row.hostStatus !== "active") continue;
+    const rowTz = isMasjidIftar
+      ? row.directMasjidTz
+      : row.hostMasjidId
+        ? vouchingMap.get(row.hostMasjidId)?.timeZone
+        : null;
+    if (!isTonightFor(row.date, params.date, rowTz)) continue;
     if (isMasjidIftar && !row.directMasjidVerified) continue;
 
     const vouching = isMasjidIftar
@@ -410,11 +444,13 @@ export async function claimSeatTransactional(params: {
       host_id: string | null;
       masjid_id: string | null;
       seats_left: number;
+      host_user_id: string | null;
     }>(
-      sql`SELECT id, type, date, status, host_id, masjid_id, seats_left
-          FROM tables
-          WHERE id = ${params.tableId}
-          FOR UPDATE`,
+      sql`SELECT t.id, t.type, t.date, t.status, t.host_id, t.masjid_id, t.seats_left, h.user_id AS host_user_id
+          FROM tables t
+          LEFT JOIN hosts h ON h.id = t.host_id
+          WHERE t.id = ${params.tableId}
+          FOR UPDATE OF t`,
     );
 
     const tableRow = locked.rows[0];
@@ -433,6 +469,7 @@ export async function claimSeatTransactional(params: {
         hostId: tableRow.host_id,
         masjidId: tableRow.masjid_id,
         seatsLeft: tableRow.seats_left,
+        hostUserId: tableRow.host_user_id,
       },
       {
         partyKind: params.partyKind,
@@ -520,6 +557,7 @@ export async function confirmMealsTransactional(params: {
           mealsServed: params.mealsServed,
           photoUrl: params.photoUrl ?? null,
           confirmedByUserId: params.confirmedByUserId,
+          createdAt: new Date(), // the time of the latest confirmation
         },
       })
       .returning({ id: mealConfirmationsTable.id });
@@ -537,9 +575,13 @@ export async function confirmMealsTransactional(params: {
       .orderBy(asc(pledgesTable.createdAt));
 
     // Verified pledges first, preserving oldest-first within each group
+    // Only paid pledges can be served: a pending checkout, an unseen LaunchGood donation,
+    // a failed or an expired payment never holds a seat (Rule 5 / B5).
+    const PAID = new Set(["pledged", "partly_served", "served"]);
+    const eligible = datePledges.filter((p) => PAID.has(p.status));
     const ordered = [
-      ...datePledges.filter((p) => p.verified && p.status !== "failed"),
-      ...datePledges.filter((p) => !p.verified && p.status !== "failed"),
+      ...eligible.filter((p) => p.verified),
+      ...eligible.filter((p) => !p.verified),
     ];
 
     let remaining = Math.max(0, params.mealsServed);

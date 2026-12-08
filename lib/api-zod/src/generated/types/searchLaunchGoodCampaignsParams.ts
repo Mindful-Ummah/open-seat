@@ -5,6 +5,7 @@
  * Open Seat API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SearchLaunchGoodCampaignsSort } from './searchLaunchGoodCampaignsSort';
 
 export type SearchLaunchGoodCampaignsParams = {
   q?: string;
@@ -13,4 +14,5 @@ export type SearchLaunchGoodCampaignsParams = {
    * @maximum 25
    */
   limit?: number;
+  sort?: SearchLaunchGoodCampaignsSort;
 };

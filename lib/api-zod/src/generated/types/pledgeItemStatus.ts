@@ -10,8 +10,11 @@ export type PledgeItemStatus = typeof PledgeItemStatus[keyof typeof PledgeItemSt
 
 
 export const PledgeItemStatus = {
+  pending_payment: 'pending_payment',
+  awaiting_donation: 'awaiting_donation',
   pledged: 'pledged',
   partly_served: 'partly_served',
   served: 'served',
   failed: 'failed',
+  expired: 'expired',
 } as const;

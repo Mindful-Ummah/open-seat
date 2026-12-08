@@ -25,60 +25,80 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminSettings,
   AuthUserEnvelope,
   BeginBrowserLoginParams,
+  CityItem,
   ClaimInput,
   ClaimResponse,
   ConfirmMealsInput,
   ConfirmMealsResponse,
   DemoLoginInput,
+  DirectoryResponse,
   ErrorEnvelope,
   ErrorResponse,
+  GeocodePlaceParams,
+  GeocodeResult,
   GetHomeSummaryParams,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
   HomeSummary,
   HostStatus,
   HostTableItem,
+  IftarCalendarSummary,
   IntegrationsStatus,
   InviteCodeItem,
   LaunchGoodCampaignSearchResponse,
   LinkLaunchGoodPartnerInput,
+  ListCampaignsNearbyParams,
+  ListDirectoryMasjidsParams,
   ListMapTablesParams,
   ListTablesParams,
   LogoutBrowserSessionParams,
   LogoutSuccess,
   MapMarker,
   Masjid,
+  MasjidCalendar,
   MasjidInput,
   MasjidVerifyInput,
   MobileTokenExchangeRequest,
   MobileTokenExchangeSuccess,
+  MockPayInput,
   MyClaimItem,
+  NearbyCampaignsResponse,
+  NightGift,
+  NightGiftInput,
+  NightGiftTestOutcome,
   OkResponse,
   OnboardingInput,
+  PaymentsOverview,
+  PaymentsOverviewPaygood,
+  PlaceSuggestion,
   PledgeInput,
   PledgeItem,
   RedeemCodeInput,
+  RegisterWebhookInput,
   ReportInput,
   ReportItem,
   ResolveReportInput,
   SearchLaunchGoodCampaignsParams,
   SeedDemoResponse,
   SessionResponse,
+  SetCalendarInput,
+  SetCalendarResult,
+  SuggestPlacesParams,
+  SyncResult,
   TableDetail,
   TableInput,
   TableStatusInput,
   TableSummary,
+  TestWebhookInput,
+  TestWebhookResult,
   VirtualSeatPartner
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
 import type { ErrorType , BodyType } from '../custom-fetch';
-
-type AwaitedInput<T> = PromiseLike<T> | T;
-
-      type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -3403,6 +3423,881 @@ export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof s
 
 
 
+export const getListCampaignsNearbyUrl = (params: ListCampaignsNearbyParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/give/nearby?${stringifiedParams}` : `/api/give/nearby`
+}
+
+/**
+ * @summary LaunchGood campaigns near a point (nearMe). The point is not stored; campaign photos are omitted (Rule 1)
+ */
+export const listCampaignsNearby = async (params: ListCampaignsNearbyParams, options?: Parameters<typeof customFetch>[1]): Promise<NearbyCampaignsResponse> => {
+
+  return customFetch<NearbyCampaignsResponse>(getListCampaignsNearbyUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCampaignsNearbyQueryKey = (params?: ListCampaignsNearbyParams,) => {
+    return [
+    `/api/give/nearby`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCampaignsNearbyQueryOptions = <TData = Awaited<ReturnType<typeof listCampaignsNearby>>, TError = ErrorType<unknown>>(params: ListCampaignsNearbyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCampaignsNearby>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCampaignsNearbyQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCampaignsNearby>>> = ({ signal }) => listCampaignsNearby(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCampaignsNearby>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCampaignsNearbyQueryResult = NonNullable<Awaited<ReturnType<typeof listCampaignsNearby>>>
+export type ListCampaignsNearbyQueryError = ErrorType<unknown>
+
+
+/** @summary LaunchGood campaigns near a point (nearMe). The point is not stored; campaign photos are omitted (Rule 1) */
+export function useListCampaignsNearby<TData = Awaited<ReturnType<typeof listCampaignsNearby>>, TError = ErrorType<unknown>>(
+ params: ListCampaignsNearbyParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCampaignsNearby>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCampaignsNearby>>,
+          TError,
+          Awaited<ReturnType<typeof listCampaignsNearby>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary LaunchGood campaigns near a point (nearMe). The point is not stored; campaign photos are omitted (Rule 1) */
+export function useListCampaignsNearby<TData = Awaited<ReturnType<typeof listCampaignsNearby>>, TError = ErrorType<unknown>>(
+ params: ListCampaignsNearbyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCampaignsNearby>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCampaignsNearby>>,
+          TError,
+          Awaited<ReturnType<typeof listCampaignsNearby>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary LaunchGood campaigns near a point (nearMe). The point is not stored; campaign photos are omitted (Rule 1) */
+export function useListCampaignsNearby<TData = Awaited<ReturnType<typeof listCampaignsNearby>>, TError = ErrorType<unknown>>(
+ params: ListCampaignsNearbyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCampaignsNearby>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary LaunchGood campaigns near a point (nearMe). The point is not stored; campaign photos are omitted (Rule 1) */
+export function useListCampaignsNearby<TData = Awaited<ReturnType<typeof listCampaignsNearby>>, TError = ErrorType<unknown>>(
+ params: ListCampaignsNearbyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCampaignsNearby>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCampaignsNearbyQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListIftarCalendarsUrl = () => {
+
+
+
+
+  return `/api/iftar-calendars`
+}
+
+/**
+ * @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor
+ */
+export const listIftarCalendars = async ( options?: Parameters<typeof customFetch>[1]): Promise<IftarCalendarSummary[]> => {
+
+  return customFetch<IftarCalendarSummary[]>(getListIftarCalendarsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListIftarCalendarsQueryKey = () => {
+    return [
+    `/api/iftar-calendars`
+    ] as const;
+    }
+
+
+export const getListIftarCalendarsQueryOptions = <TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListIftarCalendarsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listIftarCalendars>>> = ({ signal }) => listIftarCalendars({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListIftarCalendarsQueryResult = NonNullable<Awaited<ReturnType<typeof listIftarCalendars>>>
+export type ListIftarCalendarsQueryError = ErrorType<unknown>
+
+
+/** @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor */
+export function useListIftarCalendars<TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listIftarCalendars>>,
+          TError,
+          Awaited<ReturnType<typeof listIftarCalendars>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor */
+export function useListIftarCalendars<TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listIftarCalendars>>,
+          TError,
+          Awaited<ReturnType<typeof listIftarCalendars>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor */
+export function useListIftarCalendars<TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor */
+export function useListIftarCalendars<TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListIftarCalendarsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMasjidCalendarUrl = (id: string,) => {
+
+
+
+
+  return `/api/masjids/${id}/calendar`
+}
+
+/**
+ * @summary A masjid's iftar nights with what is covered (confirmed payments only)
+ */
+export const getMasjidCalendar = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<MasjidCalendar> => {
+
+  return customFetch<MasjidCalendar>(getGetMasjidCalendarUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMasjidCalendarQueryKey = (id: string,) => {
+    return [
+    `/api/masjids/${id}/calendar`
+    ] as const;
+    }
+
+
+export const getGetMasjidCalendarQueryOptions = <TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMasjidCalendarQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMasjidCalendar>>> = ({ signal }) => getMasjidCalendar(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMasjidCalendarQueryResult = NonNullable<Awaited<ReturnType<typeof getMasjidCalendar>>>
+export type GetMasjidCalendarQueryError = ErrorType<unknown>
+
+
+/** @summary A masjid's iftar nights with what is covered (confirmed payments only) */
+export function useGetMasjidCalendar<TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMasjidCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getMasjidCalendar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A masjid's iftar nights with what is covered (confirmed payments only) */
+export function useGetMasjidCalendar<TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMasjidCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getMasjidCalendar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A masjid's iftar nights with what is covered (confirmed payments only) */
+export function useGetMasjidCalendar<TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A masjid's iftar nights with what is covered (confirmed payments only) */
+export function useGetMasjidCalendar<TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMasjidCalendarQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetMasjidCalendarUrl = (id: string,) => {
+
+
+
+
+  return `/api/masjids/${id}/calendar`
+}
+
+/**
+ * @summary Masjid admin adds or updates a run of iftar nights
+ */
+export const setMasjidCalendar = async (id: string,
+    setCalendarInput: SetCalendarInput, options?: Parameters<typeof customFetch>[1]): Promise<SetCalendarResult> => {
+
+  return customFetch<SetCalendarResult>(getSetMasjidCalendarUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setCalendarInput)
+  }
+);}
+
+
+
+
+
+export const getSetMasjidCalendarMutationKey = () => ['setMasjidCalendar'] as const;
+
+export const getSetMasjidCalendarMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMasjidCalendar>>, TError,SetMasjidCalendarMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMasjidCalendar>>, TError,SetMasjidCalendarMutationVariables, TContext> => {
+
+const mutationKey = getSetMasjidCalendarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMasjidCalendar>>, SetMasjidCalendarMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setMasjidCalendar(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMasjidCalendarMutationResult = NonNullable<Awaited<ReturnType<typeof setMasjidCalendar>>>
+    export type SetMasjidCalendarMutationBody = BodyType<SetCalendarInput>
+    export type SetMasjidCalendarMutationError = ErrorType<unknown>
+    export type SetMasjidCalendarMutationVariables = {id: string;data: BodyType<SetCalendarInput>}
+
+    /** @summary Masjid admin adds or updates a run of iftar nights */
+export const useSetMasjidCalendar = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMasjidCalendar>>, TError,SetMasjidCalendarMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMasjidCalendar>>,
+        TError,
+        SetMasjidCalendarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMasjidCalendarMutationOptions(options), queryClient);
+    }
+
+export const getConfirmNightServedUrl = (id: string,) => {
+
+
+
+
+  return `/api/iftar-nights/${id}/served`
+}
+
+/**
+ * @summary Masjid admin confirms the iftar was served
+ */
+export const confirmNightServed = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<MasjidCalendar> => {
+
+  return customFetch<MasjidCalendar>(getConfirmNightServedUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmNightServedMutationKey = () => ['confirmNightServed'] as const;
+
+export const getConfirmNightServedMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNightServed>>, TError,ConfirmNightServedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmNightServed>>, TError,ConfirmNightServedMutationVariables, TContext> => {
+
+const mutationKey = getConfirmNightServedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmNightServed>>, ConfirmNightServedMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  confirmNightServed(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmNightServedMutationResult = NonNullable<Awaited<ReturnType<typeof confirmNightServed>>>
+
+    export type ConfirmNightServedMutationError = ErrorType<unknown>
+    export type ConfirmNightServedMutationVariables = {id: string}
+
+    /** @summary Masjid admin confirms the iftar was served */
+export const useConfirmNightServed = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNightServed>>, TError,ConfirmNightServedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmNightServed>>,
+        TError,
+        ConfirmNightServedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmNightServedMutationOptions(options), queryClient);
+    }
+
+export const getCreateNightGiftUrl = (id: string,) => {
+
+
+
+
+  return `/api/iftar-nights/${id}/gifts`
+}
+
+/**
+ * @summary Take a whole iftar night or contribute a share (opens a PayGood checkout)
+ */
+export const createNightGift = async (id: string,
+    nightGiftInput: NightGiftInput, options?: Parameters<typeof customFetch>[1]): Promise<NightGift> => {
+
+  return customFetch<NightGift>(getCreateNightGiftUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nightGiftInput)
+  }
+);}
+
+
+
+
+
+export const getCreateNightGiftMutationKey = () => ['createNightGift'] as const;
+
+export const getCreateNightGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNightGift>>, TError,CreateNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createNightGift>>, TError,CreateNightGiftMutationVariables, TContext> => {
+
+const mutationKey = getCreateNightGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createNightGift>>, CreateNightGiftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createNightGift(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateNightGiftMutationResult = NonNullable<Awaited<ReturnType<typeof createNightGift>>>
+    export type CreateNightGiftMutationBody = BodyType<NightGiftInput>
+    export type CreateNightGiftMutationError = ErrorType<unknown>
+    export type CreateNightGiftMutationVariables = {id: string;data: BodyType<NightGiftInput>}
+
+    /** @summary Take a whole iftar night or contribute a share (opens a PayGood checkout) */
+export const useCreateNightGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNightGift>>, TError,CreateNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createNightGift>>,
+        TError,
+        CreateNightGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateNightGiftMutationOptions(options), queryClient);
+    }
+
+export const getListMyNightGiftsUrl = () => {
+
+
+
+
+  return `/api/night-gifts/mine`
+}
+
+/**
+ * @summary The signed-in person's iftar night gifts
+ */
+export const listMyNightGifts = async ( options?: Parameters<typeof customFetch>[1]): Promise<NightGift[]> => {
+
+  return customFetch<NightGift[]>(getListMyNightGiftsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyNightGiftsQueryKey = () => {
+    return [
+    `/api/night-gifts/mine`
+    ] as const;
+    }
+
+
+export const getListMyNightGiftsQueryOptions = <TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyNightGiftsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyNightGifts>>> = ({ signal }) => listMyNightGifts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyNightGiftsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyNightGifts>>>
+export type ListMyNightGiftsQueryError = ErrorType<unknown>
+
+
+/** @summary The signed-in person's iftar night gifts */
+export function useListMyNightGifts<TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyNightGifts>>,
+          TError,
+          Awaited<ReturnType<typeof listMyNightGifts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's iftar night gifts */
+export function useListMyNightGifts<TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyNightGifts>>,
+          TError,
+          Awaited<ReturnType<typeof listMyNightGifts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's iftar night gifts */
+export function useListMyNightGifts<TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's iftar night gifts */
+export function useListMyNightGifts<TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyNightGiftsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetNightGiftUrl = (id: string,) => {
+
+
+
+
+  return `/api/night-gifts/${id}`
+}
+
+/**
+ * @summary One gift (checks PayGood while pending)
+ */
+export const getNightGift = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<NightGift> => {
+
+  return customFetch<NightGift>(getGetNightGiftUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNightGiftQueryKey = (id: string,) => {
+    return [
+    `/api/night-gifts/${id}`
+    ] as const;
+    }
+
+
+export const getGetNightGiftQueryOptions = <TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNightGiftQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNightGift>>> = ({ signal }) => getNightGift(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNightGiftQueryResult = NonNullable<Awaited<ReturnType<typeof getNightGift>>>
+export type GetNightGiftQueryError = ErrorType<unknown>
+
+
+/** @summary One gift (checks PayGood while pending) */
+export function useGetNightGift<TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNightGift>>,
+          TError,
+          Awaited<ReturnType<typeof getNightGift>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One gift (checks PayGood while pending) */
+export function useGetNightGift<TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNightGift>>,
+          TError,
+          Awaited<ReturnType<typeof getNightGift>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One gift (checks PayGood while pending) */
+export function useGetNightGift<TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One gift (checks PayGood while pending) */
+export function useGetNightGift<TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetNightGiftQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCancelNightGiftUrl = (id: string,) => {
+
+
+
+
+  return `/api/night-gifts/${id}/cancel`
+}
+
+/**
+ * @summary Give up an unpaid checkout so the night is free for others
+ */
+export const cancelNightGift = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<NightGift> => {
+
+  return customFetch<NightGift>(getCancelNightGiftUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelNightGiftMutationKey = () => ['cancelNightGift'] as const;
+
+export const getCancelNightGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelNightGift>>, TError,CancelNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelNightGift>>, TError,CancelNightGiftMutationVariables, TContext> => {
+
+const mutationKey = getCancelNightGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelNightGift>>, CancelNightGiftMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelNightGift(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelNightGiftMutationResult = NonNullable<Awaited<ReturnType<typeof cancelNightGift>>>
+
+    export type CancelNightGiftMutationError = ErrorType<unknown>
+    export type CancelNightGiftMutationVariables = {id: string}
+
+    /** @summary Give up an unpaid checkout so the night is free for others */
+export const useCancelNightGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelNightGift>>, TError,CancelNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelNightGift>>,
+        TError,
+        CancelNightGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelNightGiftMutationOptions(options), queryClient);
+    }
+
+export const getTestPayNightGiftUrl = (id: string,) => {
+
+
+
+
+  return `/api/night-gifts/${id}/test-pay`
+}
+
+/**
+ * @summary Sandbox only. Complete or decline a test payment
+ */
+export const testPayNightGift = async (id: string,
+    nightGiftTestOutcome: NightGiftTestOutcome, options?: Parameters<typeof customFetch>[1]): Promise<NightGift> => {
+
+  return customFetch<NightGift>(getTestPayNightGiftUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nightGiftTestOutcome)
+  }
+);}
+
+
+
+
+
+export const getTestPayNightGiftMutationKey = () => ['testPayNightGift'] as const;
+
+export const getTestPayNightGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testPayNightGift>>, TError,TestPayNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testPayNightGift>>, TError,TestPayNightGiftMutationVariables, TContext> => {
+
+const mutationKey = getTestPayNightGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testPayNightGift>>, TestPayNightGiftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  testPayNightGift(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestPayNightGiftMutationResult = NonNullable<Awaited<ReturnType<typeof testPayNightGift>>>
+    export type TestPayNightGiftMutationBody = BodyType<NightGiftTestOutcome>
+    export type TestPayNightGiftMutationError = ErrorType<unknown>
+    export type TestPayNightGiftMutationVariables = {id: string;data: BodyType<NightGiftTestOutcome>}
+
+    /** @summary Sandbox only. Complete or decline a test payment */
+export const useTestPayNightGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testPayNightGift>>, TError,TestPayNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof testPayNightGift>>,
+        TError,
+        TestPayNightGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTestPayNightGiftMutationOptions(options), queryClient);
+    }
+
 export const getLinkLaunchGoodPartnerUrl = () => {
 
 
@@ -3718,5 +4613,1238 @@ export const useConfirmVirtualSeatMeals = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getConfirmVirtualSeatMealsMutationOptions(options), queryClient);
+    }
+
+export const getListDemoCitiesUrl = () => {
+
+
+
+
+  return `/api/places/cities`
+}
+
+/**
+ * @summary Cities that have tables tonight, with open seat counts (for the map's city jump)
+ */
+export const listDemoCities = async ( options?: Parameters<typeof customFetch>[1]): Promise<CityItem[]> => {
+
+  return customFetch<CityItem[]>(getListDemoCitiesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDemoCitiesQueryKey = () => {
+    return [
+    `/api/places/cities`
+    ] as const;
+    }
+
+
+export const getListDemoCitiesQueryOptions = <TData = Awaited<ReturnType<typeof listDemoCities>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDemoCities>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDemoCitiesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDemoCities>>> = ({ signal }) => listDemoCities({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDemoCities>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDemoCitiesQueryResult = NonNullable<Awaited<ReturnType<typeof listDemoCities>>>
+export type ListDemoCitiesQueryError = ErrorType<unknown>
+
+
+/** @summary Cities that have tables tonight, with open seat counts (for the map's city jump) */
+export function useListDemoCities<TData = Awaited<ReturnType<typeof listDemoCities>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDemoCities>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDemoCities>>,
+          TError,
+          Awaited<ReturnType<typeof listDemoCities>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Cities that have tables tonight, with open seat counts (for the map's city jump) */
+export function useListDemoCities<TData = Awaited<ReturnType<typeof listDemoCities>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDemoCities>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDemoCities>>,
+          TError,
+          Awaited<ReturnType<typeof listDemoCities>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Cities that have tables tonight, with open seat counts (for the map's city jump) */
+export function useListDemoCities<TData = Awaited<ReturnType<typeof listDemoCities>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDemoCities>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Cities that have tables tonight, with open seat counts (for the map's city jump) */
+export function useListDemoCities<TData = Awaited<ReturnType<typeof listDemoCities>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDemoCities>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDemoCitiesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGeocodePlaceUrl = (params: GeocodePlaceParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/places/geocode?${stringifiedParams}` : `/api/places/geocode`
+}
+
+/**
+ * @summary Turn a typed city, neighbourhood or postcode into coordinates (OpenStreetMap Nominatim, cached)
+ */
+export const geocodePlace = async (params: GeocodePlaceParams, options?: Parameters<typeof customFetch>[1]): Promise<GeocodeResult> => {
+
+  return customFetch<GeocodeResult>(getGeocodePlaceUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGeocodePlaceQueryKey = (params?: GeocodePlaceParams,) => {
+    return [
+    `/api/places/geocode`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGeocodePlaceQueryOptions = <TData = Awaited<ReturnType<typeof geocodePlace>>, TError = ErrorType<unknown>>(params: GeocodePlaceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof geocodePlace>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGeocodePlaceQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof geocodePlace>>> = ({ signal }) => geocodePlace(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof geocodePlace>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GeocodePlaceQueryResult = NonNullable<Awaited<ReturnType<typeof geocodePlace>>>
+export type GeocodePlaceQueryError = ErrorType<unknown>
+
+
+/** @summary Turn a typed city, neighbourhood or postcode into coordinates (OpenStreetMap Nominatim, cached) */
+export function useGeocodePlace<TData = Awaited<ReturnType<typeof geocodePlace>>, TError = ErrorType<unknown>>(
+ params: GeocodePlaceParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof geocodePlace>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof geocodePlace>>,
+          TError,
+          Awaited<ReturnType<typeof geocodePlace>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Turn a typed city, neighbourhood or postcode into coordinates (OpenStreetMap Nominatim, cached) */
+export function useGeocodePlace<TData = Awaited<ReturnType<typeof geocodePlace>>, TError = ErrorType<unknown>>(
+ params: GeocodePlaceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof geocodePlace>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof geocodePlace>>,
+          TError,
+          Awaited<ReturnType<typeof geocodePlace>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Turn a typed city, neighbourhood or postcode into coordinates (OpenStreetMap Nominatim, cached) */
+export function useGeocodePlace<TData = Awaited<ReturnType<typeof geocodePlace>>, TError = ErrorType<unknown>>(
+ params: GeocodePlaceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof geocodePlace>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Turn a typed city, neighbourhood or postcode into coordinates (OpenStreetMap Nominatim, cached) */
+export function useGeocodePlace<TData = Awaited<ReturnType<typeof geocodePlace>>, TError = ErrorType<unknown>>(
+ params: GeocodePlaceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof geocodePlace>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGeocodePlaceQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSuggestPlacesUrl = (params: SuggestPlacesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/places/suggest?${stringifiedParams}` : `/api/places/suggest`
+}
+
+/**
+ * @summary Area and city suggestions while typing (OpenStreetMap via Photon, cached). Never streets or buildings
+ */
+export const suggestPlaces = async (params: SuggestPlacesParams, options?: Parameters<typeof customFetch>[1]): Promise<PlaceSuggestion[]> => {
+
+  return customFetch<PlaceSuggestion[]>(getSuggestPlacesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSuggestPlacesQueryKey = (params?: SuggestPlacesParams,) => {
+    return [
+    `/api/places/suggest`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSuggestPlacesQueryOptions = <TData = Awaited<ReturnType<typeof suggestPlaces>>, TError = ErrorType<unknown>>(params: SuggestPlacesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suggestPlaces>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSuggestPlacesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof suggestPlaces>>> = ({ signal }) => suggestPlaces(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suggestPlaces>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SuggestPlacesQueryResult = NonNullable<Awaited<ReturnType<typeof suggestPlaces>>>
+export type SuggestPlacesQueryError = ErrorType<unknown>
+
+
+/** @summary Area and city suggestions while typing (OpenStreetMap via Photon, cached). Never streets or buildings */
+export function useSuggestPlaces<TData = Awaited<ReturnType<typeof suggestPlaces>>, TError = ErrorType<unknown>>(
+ params: SuggestPlacesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof suggestPlaces>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suggestPlaces>>,
+          TError,
+          Awaited<ReturnType<typeof suggestPlaces>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Area and city suggestions while typing (OpenStreetMap via Photon, cached). Never streets or buildings */
+export function useSuggestPlaces<TData = Awaited<ReturnType<typeof suggestPlaces>>, TError = ErrorType<unknown>>(
+ params: SuggestPlacesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suggestPlaces>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suggestPlaces>>,
+          TError,
+          Awaited<ReturnType<typeof suggestPlaces>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Area and city suggestions while typing (OpenStreetMap via Photon, cached). Never streets or buildings */
+export function useSuggestPlaces<TData = Awaited<ReturnType<typeof suggestPlaces>>, TError = ErrorType<unknown>>(
+ params: SuggestPlacesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suggestPlaces>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Area and city suggestions while typing (OpenStreetMap via Photon, cached). Never streets or buildings */
+export function useSuggestPlaces<TData = Awaited<ReturnType<typeof suggestPlaces>>, TError = ErrorType<unknown>>(
+ params: SuggestPlacesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suggestPlaces>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSuggestPlacesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListDirectoryMasjidsUrl = (params: ListDirectoryMasjidsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/places/masjid-directory?${stringifiedParams}` : `/api/places/masjid-directory`
+}
+
+/**
+ * @summary Public masjid directory from OpenStreetMap for a map viewport (not vouched by Open Seat)
+ */
+export const listDirectoryMasjids = async (params: ListDirectoryMasjidsParams, options?: Parameters<typeof customFetch>[1]): Promise<DirectoryResponse> => {
+
+  return customFetch<DirectoryResponse>(getListDirectoryMasjidsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDirectoryMasjidsQueryKey = (params?: ListDirectoryMasjidsParams,) => {
+    return [
+    `/api/places/masjid-directory`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListDirectoryMasjidsQueryOptions = <TData = Awaited<ReturnType<typeof listDirectoryMasjids>>, TError = ErrorType<unknown>>(params: ListDirectoryMasjidsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDirectoryMasjids>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDirectoryMasjidsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDirectoryMasjids>>> = ({ signal }) => listDirectoryMasjids(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDirectoryMasjids>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDirectoryMasjidsQueryResult = NonNullable<Awaited<ReturnType<typeof listDirectoryMasjids>>>
+export type ListDirectoryMasjidsQueryError = ErrorType<unknown>
+
+
+/** @summary Public masjid directory from OpenStreetMap for a map viewport (not vouched by Open Seat) */
+export function useListDirectoryMasjids<TData = Awaited<ReturnType<typeof listDirectoryMasjids>>, TError = ErrorType<unknown>>(
+ params: ListDirectoryMasjidsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDirectoryMasjids>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDirectoryMasjids>>,
+          TError,
+          Awaited<ReturnType<typeof listDirectoryMasjids>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public masjid directory from OpenStreetMap for a map viewport (not vouched by Open Seat) */
+export function useListDirectoryMasjids<TData = Awaited<ReturnType<typeof listDirectoryMasjids>>, TError = ErrorType<unknown>>(
+ params: ListDirectoryMasjidsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDirectoryMasjids>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDirectoryMasjids>>,
+          TError,
+          Awaited<ReturnType<typeof listDirectoryMasjids>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public masjid directory from OpenStreetMap for a map viewport (not vouched by Open Seat) */
+export function useListDirectoryMasjids<TData = Awaited<ReturnType<typeof listDirectoryMasjids>>, TError = ErrorType<unknown>>(
+ params: ListDirectoryMasjidsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDirectoryMasjids>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public masjid directory from OpenStreetMap for a map viewport (not vouched by Open Seat) */
+export function useListDirectoryMasjids<TData = Awaited<ReturnType<typeof listDirectoryMasjids>>, TError = ErrorType<unknown>>(
+ params: ListDirectoryMasjidsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDirectoryMasjids>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDirectoryMasjidsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPledgeUrl = (id: string,) => {
+
+
+
+
+  return `/api/virtual-seats/pledges/${id}`
+}
+
+/**
+ * @summary One of my pledges (used for the receipt and the checkout return page)
+ */
+export const getPledge = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<PledgeItem> => {
+
+  return customFetch<PledgeItem>(getGetPledgeUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPledgeQueryKey = (id: string,) => {
+    return [
+    `/api/virtual-seats/pledges/${id}`
+    ] as const;
+    }
+
+
+export const getGetPledgeQueryOptions = <TData = Awaited<ReturnType<typeof getPledge>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPledge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPledgeQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPledge>>> = ({ signal }) => getPledge(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPledge>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPledgeQueryResult = NonNullable<Awaited<ReturnType<typeof getPledge>>>
+export type GetPledgeQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary One of my pledges (used for the receipt and the checkout return page) */
+export function useGetPledge<TData = Awaited<ReturnType<typeof getPledge>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPledge>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPledge>>,
+          TError,
+          Awaited<ReturnType<typeof getPledge>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One of my pledges (used for the receipt and the checkout return page) */
+export function useGetPledge<TData = Awaited<ReturnType<typeof getPledge>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPledge>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPledge>>,
+          TError,
+          Awaited<ReturnType<typeof getPledge>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One of my pledges (used for the receipt and the checkout return page) */
+export function useGetPledge<TData = Awaited<ReturnType<typeof getPledge>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPledge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One of my pledges (used for the receipt and the checkout return page) */
+export function useGetPledge<TData = Awaited<ReturnType<typeof getPledge>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPledge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPledgeQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSyncPledgeUrl = (id: string,) => {
+
+
+
+
+  return `/api/virtual-seats/pledges/${id}/sync`
+}
+
+/**
+ * @summary Re-check a pending pledge with PayGood (invoice paid?) or LaunchGood (donor visible?)
+ */
+export const syncPledge = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<PledgeItem> => {
+
+  return customFetch<PledgeItem>(getSyncPledgeUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncPledgeMutationKey = () => ['syncPledge'] as const;
+
+export const getSyncPledgeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncPledge>>, TError,SyncPledgeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncPledge>>, TError,SyncPledgeMutationVariables, TContext> => {
+
+const mutationKey = getSyncPledgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncPledge>>, SyncPledgeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  syncPledge(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncPledgeMutationResult = NonNullable<Awaited<ReturnType<typeof syncPledge>>>
+
+    export type SyncPledgeMutationError = ErrorType<unknown>
+    export type SyncPledgeMutationVariables = {id: string}
+
+    /** @summary Re-check a pending pledge with PayGood (invoice paid?) or LaunchGood (donor visible?) */
+export const useSyncPledge = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncPledge>>, TError,SyncPledgeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof syncPledge>>,
+        TError,
+        SyncPledgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSyncPledgeMutationOptions(options), queryClient);
+    }
+
+export const getCompleteMockPaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/virtual-seats/pledges/${id}/mock-pay`
+}
+
+/**
+ * @summary Test checkout only (mock mode or PayGood not reachable) — succeed or fail the payment
+ */
+export const completeMockPayment = async (id: string,
+    mockPayInput: MockPayInput, options?: Parameters<typeof customFetch>[1]): Promise<PledgeItem> => {
+
+  return customFetch<PledgeItem>(getCompleteMockPaymentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mockPayInput)
+  }
+);}
+
+
+
+
+
+export const getCompleteMockPaymentMutationKey = () => ['completeMockPayment'] as const;
+
+export const getCompleteMockPaymentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeMockPayment>>, TError,CompleteMockPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeMockPayment>>, TError,CompleteMockPaymentMutationVariables, TContext> => {
+
+const mutationKey = getCompleteMockPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeMockPayment>>, CompleteMockPaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  completeMockPayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteMockPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof completeMockPayment>>>
+    export type CompleteMockPaymentMutationBody = BodyType<MockPayInput>
+    export type CompleteMockPaymentMutationError = ErrorType<unknown>
+    export type CompleteMockPaymentMutationVariables = {id: string;data: BodyType<MockPayInput>}
+
+    /** @summary Test checkout only (mock mode or PayGood not reachable) — succeed or fail the payment */
+export const useCompleteMockPayment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeMockPayment>>, TError,CompleteMockPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeMockPayment>>,
+        TError,
+        CompleteMockPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteMockPaymentMutationOptions(options), queryClient);
+    }
+
+export const getAttestLaunchGoodDonationUrl = (id: string,) => {
+
+
+
+
+  return `/api/virtual-seats/pledges/${id}/attest`
+}
+
+/**
+ * @summary LaunchGood link — the sponsor says "I've donated"; stored as pledged (unverified) until the donor is seen
+ */
+export const attestLaunchGoodDonation = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<PledgeItem> => {
+
+  return customFetch<PledgeItem>(getAttestLaunchGoodDonationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAttestLaunchGoodDonationMutationKey = () => ['attestLaunchGoodDonation'] as const;
+
+export const getAttestLaunchGoodDonationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof attestLaunchGoodDonation>>, TError,AttestLaunchGoodDonationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof attestLaunchGoodDonation>>, TError,AttestLaunchGoodDonationMutationVariables, TContext> => {
+
+const mutationKey = getAttestLaunchGoodDonationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof attestLaunchGoodDonation>>, AttestLaunchGoodDonationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  attestLaunchGoodDonation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AttestLaunchGoodDonationMutationResult = NonNullable<Awaited<ReturnType<typeof attestLaunchGoodDonation>>>
+
+    export type AttestLaunchGoodDonationMutationError = ErrorType<unknown>
+    export type AttestLaunchGoodDonationMutationVariables = {id: string}
+
+    /** @summary LaunchGood link — the sponsor says "I've donated"; stored as pledged (unverified) until the donor is seen */
+export const useAttestLaunchGoodDonation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof attestLaunchGoodDonation>>, TError,AttestLaunchGoodDonationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof attestLaunchGoodDonation>>,
+        TError,
+        AttestLaunchGoodDonationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAttestLaunchGoodDonationMutationOptions(options), queryClient);
+    }
+
+export const getCancelPendingPledgeUrl = (id: string,) => {
+
+
+
+
+  return `/api/virtual-seats/pledges/${id}/cancel`
+}
+
+/**
+ * @summary Abandon a pledge that has not been paid yet (no seats are held)
+ */
+export const cancelPendingPledge = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<PledgeItem> => {
+
+  return customFetch<PledgeItem>(getCancelPendingPledgeUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelPendingPledgeMutationKey = () => ['cancelPendingPledge'] as const;
+
+export const getCancelPendingPledgeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPendingPledge>>, TError,CancelPendingPledgeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelPendingPledge>>, TError,CancelPendingPledgeMutationVariables, TContext> => {
+
+const mutationKey = getCancelPendingPledgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelPendingPledge>>, CancelPendingPledgeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelPendingPledge(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelPendingPledgeMutationResult = NonNullable<Awaited<ReturnType<typeof cancelPendingPledge>>>
+
+    export type CancelPendingPledgeMutationError = ErrorType<unknown>
+    export type CancelPendingPledgeMutationVariables = {id: string}
+
+    /** @summary Abandon a pledge that has not been paid yet (no seats are held) */
+export const useCancelPendingPledge = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPendingPledge>>, TError,CancelPendingPledgeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelPendingPledge>>,
+        TError,
+        CancelPendingPledgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelPendingPledgeMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings`
+}
+
+/**
+ * @summary Admin settings — integration configuration (secrets never returned, only whether they are set)
+ */
+export const getAdminSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminSettings> => {
+
+  return customFetch<AdminSettings>(getGetAdminSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSettingsQueryKey = () => {
+    return [
+    `/api/admin/settings`
+    ] as const;
+    }
+
+
+export const getGetAdminSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSettings>>> = ({ signal }) => getAdminSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSettings>>>
+export type GetAdminSettingsQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary Admin settings — integration configuration (secrets never returned, only whether they are set) */
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Admin settings — integration configuration (secrets never returned, only whether they are set) */
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Admin settings — integration configuration (secrets never returned, only whether they are set) */
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Admin settings — integration configuration (secrets never returned, only whether they are set) */
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPaymentsOverviewUrl = () => {
+
+
+
+
+  return `/api/admin/payments`
+}
+
+/**
+ * @summary Admin payments console — every pledge, its receipt, and the webhook / reconciliation log
+ */
+export const getPaymentsOverview = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaymentsOverview> => {
+
+  return customFetch<PaymentsOverview>(getGetPaymentsOverviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPaymentsOverviewQueryKey = () => {
+    return [
+    `/api/admin/payments`
+    ] as const;
+    }
+
+
+export const getGetPaymentsOverviewQueryOptions = <TData = Awaited<ReturnType<typeof getPaymentsOverview>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentsOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPaymentsOverviewQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPaymentsOverview>>> = ({ signal }) => getPaymentsOverview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPaymentsOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPaymentsOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getPaymentsOverview>>>
+export type GetPaymentsOverviewQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary Admin payments console — every pledge, its receipt, and the webhook / reconciliation log */
+export function useGetPaymentsOverview<TData = Awaited<ReturnType<typeof getPaymentsOverview>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentsOverview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentsOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentsOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Admin payments console — every pledge, its receipt, and the webhook / reconciliation log */
+export function useGetPaymentsOverview<TData = Awaited<ReturnType<typeof getPaymentsOverview>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentsOverview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentsOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentsOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Admin payments console — every pledge, its receipt, and the webhook / reconciliation log */
+export function useGetPaymentsOverview<TData = Awaited<ReturnType<typeof getPaymentsOverview>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentsOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Admin payments console — every pledge, its receipt, and the webhook / reconciliation log */
+export function useGetPaymentsOverview<TData = Awaited<ReturnType<typeof getPaymentsOverview>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentsOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPaymentsOverviewQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSyncAllPaymentsUrl = () => {
+
+
+
+
+  return `/api/admin/payments/sync`
+}
+
+/**
+ * @summary Reconcile every pending pledge with PayGood and LaunchGood now
+ */
+export const syncAllPayments = async ( options?: Parameters<typeof customFetch>[1]): Promise<SyncResult> => {
+
+  return customFetch<SyncResult>(getSyncAllPaymentsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncAllPaymentsMutationKey = () => ['syncAllPayments'] as const;
+
+export const getSyncAllPaymentsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncAllPayments>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncAllPayments>>, TError,void, TContext> => {
+
+const mutationKey = getSyncAllPaymentsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncAllPayments>>, void> = () => {
+
+
+          return  syncAllPayments(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncAllPaymentsMutationResult = NonNullable<Awaited<ReturnType<typeof syncAllPayments>>>
+
+    export type SyncAllPaymentsMutationError = ErrorType<unknown>
+
+
+    /** @summary Reconcile every pending pledge with PayGood and LaunchGood now */
+export const useSyncAllPayments = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncAllPayments>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof syncAllPayments>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSyncAllPaymentsMutationOptions(options), queryClient);
+    }
+
+export const getRegisterPaygoodWebhookUrl = () => {
+
+
+
+
+  return `/api/admin/payments/paygood-webhook`
+}
+
+/**
+ * @summary Register (or re-register) this server's webhook endpoint with PayGood and store its signing secret
+ */
+export const registerPaygoodWebhook = async (registerWebhookInput?: RegisterWebhookInput, options?: Parameters<typeof customFetch>[1]): Promise<PaymentsOverviewPaygood> => {
+
+  return customFetch<PaymentsOverviewPaygood>(getRegisterPaygoodWebhookUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(registerWebhookInput)
+  }
+);}
+
+
+
+
+
+export const getRegisterPaygoodWebhookMutationKey = () => ['registerPaygoodWebhook'] as const;
+
+export const getRegisterPaygoodWebhookMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerPaygoodWebhook>>, TError,RegisterPaygoodWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerPaygoodWebhook>>, TError,RegisterPaygoodWebhookMutationVariables, TContext> => {
+
+const mutationKey = getRegisterPaygoodWebhookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerPaygoodWebhook>>, RegisterPaygoodWebhookMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerPaygoodWebhook(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterPaygoodWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof registerPaygoodWebhook>>>
+    export type RegisterPaygoodWebhookMutationBody = BodyType<RegisterWebhookInput> | undefined
+    export type RegisterPaygoodWebhookMutationError = ErrorType<unknown>
+    export type RegisterPaygoodWebhookMutationVariables = {data?: BodyType<RegisterWebhookInput>}
+
+    /** @summary Register (or re-register) this server's webhook endpoint with PayGood and store its signing secret */
+export const useRegisterPaygoodWebhook = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerPaygoodWebhook>>, TError,RegisterPaygoodWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerPaygoodWebhook>>,
+        TError,
+        RegisterPaygoodWebhookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterPaygoodWebhookMutationOptions(options), queryClient);
+    }
+
+export const getSendTestWebhookUrl = () => {
+
+
+
+
+  return `/api/admin/payments/test-webhook`
+}
+
+/**
+ * @summary Sandbox only — sign and deliver a sample invoices.InvoicePaid event for a pending pledge to our own webhook route
+ */
+export const sendTestWebhook = async (testWebhookInput: TestWebhookInput, options?: Parameters<typeof customFetch>[1]): Promise<TestWebhookResult> => {
+
+  return customFetch<TestWebhookResult>(getSendTestWebhookUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(testWebhookInput)
+  }
+);}
+
+
+
+
+
+export const getSendTestWebhookMutationKey = () => ['sendTestWebhook'] as const;
+
+export const getSendTestWebhookMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendTestWebhook>>, TError,SendTestWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendTestWebhook>>, TError,SendTestWebhookMutationVariables, TContext> => {
+
+const mutationKey = getSendTestWebhookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendTestWebhook>>, SendTestWebhookMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendTestWebhook(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendTestWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof sendTestWebhook>>>
+    export type SendTestWebhookMutationBody = BodyType<TestWebhookInput>
+    export type SendTestWebhookMutationError = ErrorType<unknown>
+    export type SendTestWebhookMutationVariables = {data: BodyType<TestWebhookInput>}
+
+    /** @summary Sandbox only — sign and deliver a sample invoices.InvoicePaid event for a pending pledge to our own webhook route */
+export const useSendTestWebhook = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendTestWebhook>>, TError,SendTestWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendTestWebhook>>,
+        TError,
+        SendTestWebhookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendTestWebhookMutationOptions(options), queryClient);
     }
 

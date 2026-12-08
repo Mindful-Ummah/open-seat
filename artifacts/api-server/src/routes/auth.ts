@@ -404,6 +404,16 @@ router.post("/auth/onboarding", async (req, res, next) => {
       return;
     }
 
+    // Rule 2: Brother/Sister is chosen once at first sign-in and cannot be switched afterwards,
+    // otherwise an account could flip to see the other side's tables and contacts.
+    if (req.currentUser.gender && req.currentUser.gender !== parsed.data.gender) {
+      res.status(409).json({
+        error:
+          "Brother or Sister is set once at sign-up and can't be changed here. Contact an Open Seat admin if it was chosen by mistake.",
+      });
+      return;
+    }
+
     await db
       .update(usersTable)
       .set({
@@ -421,8 +431,20 @@ router.post("/auth/onboarding", async (req, res, next) => {
   }
 });
 
+/**
+ * Quick Demo Accounts let judges try every role without an inbox. They are on by default for the
+ * hackathon deployment; set DEMO_LOGIN=off in Secrets to switch them off after the event.
+ */
+export function isDemoLoginEnabled(): boolean {
+  return (process.env["DEMO_LOGIN"] ?? "on").toLowerCase() !== "off";
+}
+
 router.post("/auth/demo-login", async (req, res, next) => {
   try {
+    if (!isDemoLoginEnabled()) {
+      res.status(403).json({ error: "Demo accounts are switched off on this deployment." });
+      return;
+    }
     const parsed = DemoLoginBody.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: "Invalid demo persona." });

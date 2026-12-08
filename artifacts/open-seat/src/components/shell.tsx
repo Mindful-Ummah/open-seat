@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Home, UtensilsCrossed, DoorOpen, HeartHandshake, KeyRound, ShieldCheck, LogIn } from 'lucide-react';
+import { Home, UtensilsCrossed, DoorOpen, HeartHandshake, KeyRound, ShieldCheck, LogIn, Settings } from 'lucide-react';
 import { useGetCurrentUser } from '@workspace/api-client-react';
 import { cn } from '@/lib/utils';
 
@@ -32,7 +32,7 @@ export function TypeBadge({ type }: { type: string }) {
   );
 }
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+export function PageHeader({ eyebrow, title, children }: { eyebrow?: ReactNode; title: string; children?: ReactNode }) {
   return (
     <header className="rise px-5 pt-6 pb-4 md:px-0 md:pt-8 md:pb-6">
       {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>}
@@ -57,7 +57,7 @@ export function Shell({ children }: { children: ReactNode }) {
     { href: '/host', label: 'Host', icon: DoorOpen, show: true },
     { href: '/masjid-admin', label: 'Masjid', icon: KeyRound, show: !!user && (user.masjidAdminForIds.length > 0 || user.isAdmin) },
     { href: '/admin', label: 'Admin', icon: ShieldCheck, show: !!user?.isAdmin },
-    { href: '/auth', label: user ? user.firstName || 'Account' : 'Sign in', icon: LogIn, show: true },
+    { href: user ? '/settings' : '/auth', label: user ? user.firstName || 'Settings' : 'Sign in', icon: user ? Settings : LogIn, show: true },
   ].filter((i) => i.show);
   const isActive = (h: string) => (h === '/' ? loc === '/' : loc.startsWith(h));
   return (

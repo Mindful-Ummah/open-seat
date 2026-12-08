@@ -32,7 +32,17 @@ router.post("/tables/:id/claim", async (req, res, next) => {
     const p = ClaimSeatParams.safeParse(req.params);
     const b = ClaimSeatBody.safeParse(req.body);
     if (!p.success || !b.success) {
-      res.status(400).json({ error: "Please choose a valid number of seats (1 to 4)." });
+      const issue = !b.success ? b.error.issues[0] : undefined;
+      const field = issue?.path?.[0];
+      const message =
+        field === "partyKind"
+          ? 'Choose who the seat is for: "group" (just me or my group) or "family".'
+          : field === "allergyNote"
+            ? "Keep the allergy note under 200 characters."
+            : !p.success
+              ? "That table link is not valid."
+              : "Please choose a valid number of seats (1 to 4).";
+      res.status(400).json({ error: message });
       return;
     }
 
@@ -50,7 +60,8 @@ router.post("/tables/:id/claim", async (req, res, next) => {
         result.error.includes("only be claimed") ||
         result.error.includes("18 or older") ||
         result.error.includes("complete your profile") ||
-        result.error.includes("single person")
+        result.error.includes("single person") ||
+        result.error.includes("You are hosting")
           ? 403
           : 400;
       res.status(statusCode).json({ error: result.error });

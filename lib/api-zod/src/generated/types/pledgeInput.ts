@@ -5,6 +5,7 @@
  * Open Seat API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PledgeInputMethod } from './pledgeInputMethod';
 
 export interface PledgeInput {
   partnerMasjidId: string;
@@ -14,4 +15,11 @@ export interface PledgeInput {
      */
   seats: number;
   mealDate?: string;
+  /** paygood = in-app PayGood checkout (sandbox), launchgood = donate on the campaign page and we match the public donor */
+  method?: PledgeInputMethod;
+  /**
+     * LaunchGood only — the name you will give on LaunchGood, so we can match your donation
+     * @maxLength 60
+     */
+  donorDisplayName?: string;
 }

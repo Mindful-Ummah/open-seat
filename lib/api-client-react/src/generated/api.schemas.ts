@@ -746,6 +746,17 @@ export interface VirtualSeatPartner {
   recentDonors: LaunchGoodDonor[];
 }
 
+/**
+ * paygood = in-app PayGood checkout (sandbox), launchgood = donate on the campaign page and we match the public donor
+ */
+export type PledgeInputMethod = typeof PledgeInputMethod[keyof typeof PledgeInputMethod];
+
+
+export const PledgeInputMethod = {
+  paygood: 'paygood',
+  launchgood: 'launchgood',
+} as const;
+
 export interface PledgeInput {
   partnerMasjidId: string;
   /**
@@ -754,16 +765,493 @@ export interface PledgeInput {
      */
   seats: number;
   mealDate?: string;
+  /** paygood = in-app PayGood checkout (sandbox), launchgood = donate on the campaign page and we match the public donor */
+  method?: PledgeInputMethod;
+  /**
+     * LaunchGood only — the name you will give on LaunchGood, so we can match your donation
+     * @maxLength 60
+     */
+  donorDisplayName?: string;
+}
+
+export interface CityItem {
+  key: string;
+  city: string;
+  country: string;
+  /** @nullable */
+  region?: string | null;
+  lat: number;
+  lng: number;
+  timeZone: string;
+  openSeats: number;
+  tableCount: number;
+}
+
+export interface NearbyCampaign {
+  id: string;
+  title: string;
+  organisation: string;
+  url: string;
+  categories: string[];
+  /** @nullable */
+  location?: string | null;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
+  /** @nullable */
+  distanceKm?: number | null;
+  raisedMinor: number;
+  goalMinor: number;
+  currency: string;
+  donationCount: number;
+  /** @nullable */
+  daysLeft?: number | null;
+  zakatVerified: boolean;
+}
+
+export interface NearbyCampaignsResponse {
+  /** false = clearly labelled sample data (no LaunchGood credentials) */
+  live: boolean;
+  truncated: boolean;
+  campaigns: NearbyCampaign[];
+}
+
+export interface IftarCalendarSummary {
+  masjidId: string;
+  name: string;
+  city: string;
+  country: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
+  currency: string;
+  nightsTotal: number;
+  nightsOpen: number;
+  nightsSponsored: number;
+  /** @nullable */
+  nextOpenDate?: string | null;
+  costMinor: number;
+}
+
+export interface NightSponsor {
+  /**
+     * The display name the sponsor chose; null = anonymous
+     * @nullable
+     */
+  name?: string | null;
+  amountMinor: number;
+  wholeNight: boolean;
+}
+
+export type IftarNightStatus = typeof IftarNightStatus[keyof typeof IftarNightStatus];
+
+
+export const IftarNightStatus = {
+  open: 'open',
+  partly: 'partly',
+  sponsored: 'sponsored',
+  served: 'served',
+} as const;
+
+export interface IftarNight {
+  id: string;
+  date: string;
+  costMinor: number;
+  currency: string;
+  paidMinor: number;
+  /** At checkout right now (held 30 minutes); never shown as sponsored */
+  heldMinor: number;
+  remainingMinor: number;
+  status: IftarNightStatus;
+  /** @nullable */
+  mealsPlanned?: number | null;
+  /** @nullable */
+  note?: string | null;
+  /** @nullable */
+  servedAt?: string | null;
+  sponsors: NightSponsor[];
+  /** @nullable */
+  seatsLeft?: number | null;
+  /** @nullable */
+  tableId?: string | null;
+}
+
+export type MasjidCalendarMasjid = {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  timeZone: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
+  verified: boolean;
+};
+
+export type MasjidCalendarPaymentMode = typeof MasjidCalendarPaymentMode[keyof typeof MasjidCalendarPaymentMode];
+
+
+export const MasjidCalendarPaymentMode = {
+  paygood: 'paygood',
+  test: 'test',
+} as const;
+
+export interface MasjidCalendar {
+  masjid: MasjidCalendarMasjid;
+  today: string;
+  canManage: boolean;
+  isTest: boolean;
+  paymentMode: MasjidCalendarPaymentMode;
+  nights: IftarNight[];
+}
+
+export interface SetCalendarInput {
+  startDate?: string;
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  nights: number;
+  costMinor: number;
+  /** @nullable */
+  mealsPlanned?: number | null;
+}
+
+export interface SetCalendarResult {
+  added: number;
+  updated: number;
+  kept: number;
+  calendar: MasjidCalendar;
+}
+
+export type NightGiftTestOutcomeOutcome = typeof NightGiftTestOutcomeOutcome[keyof typeof NightGiftTestOutcomeOutcome];
+
+
+export const NightGiftTestOutcomeOutcome = {
+  succeed: 'succeed',
+  fail: 'fail',
+} as const;
+
+export interface NightGiftTestOutcome {
+  outcome: NightGiftTestOutcomeOutcome;
+}
+
+export interface NightGiftInput {
+  amountMinor?: number;
+  wholeNight?: boolean;
+  /** @nullable */
+  displayName?: string | null;
+}
+
+export type NightGiftStatus = typeof NightGiftStatus[keyof typeof NightGiftStatus];
+
+
+export const NightGiftStatus = {
+  pending_payment: 'pending_payment',
+  paid: 'paid',
+  failed: 'failed',
+  expired: 'expired',
+} as const;
+
+export type NightGiftPaymentProvider = typeof NightGiftPaymentProvider[keyof typeof NightGiftPaymentProvider];
+
+
+export const NightGiftPaymentProvider = {
+  paygood: 'paygood',
+  mock: 'mock',
+} as const;
+
+export interface NightGift {
+  id: string;
+  nightId: string;
+  masjidId: string;
+  masjidName: string;
+  masjidCity: string;
+  date: string;
+  amountMinor: number;
+  currency: string;
+  wholeNight: boolean;
+  /** @nullable */
+  displayName?: string | null;
+  status: NightGiftStatus;
+  paymentProvider: NightGiftPaymentProvider;
+  /** @nullable */
+  checkoutUrl?: string | null;
+  /** @nullable */
+  receiptNumber?: string | null;
+  isTest: boolean;
+  served: boolean;
+  /** @nullable */
+  paidAt?: string | null;
+  createdAt: string;
+}
+
+export type PlaceSuggestionKind = typeof PlaceSuggestionKind[keyof typeof PlaceSuggestionKind];
+
+
+export const PlaceSuggestionKind = {
+  area: 'area',
+  city: 'city',
+} as const;
+
+export interface PlaceSuggestion {
+  name: string;
+  context: string;
+  kind: PlaceSuggestionKind;
+  lat: number;
+  lng: number;
+}
+
+export interface GeocodeResult {
+  found: boolean;
+  label?: string;
+  lat?: number;
+  lng?: number;
+  source?: string;
+}
+
+export interface DirectoryMasjid {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  website?: string | null;
+  source: string;
+  osmUrl: string;
+  /** True when an Open Seat masjid sits within ~150 m (likely the same place) */
+  onOpenSeat: boolean;
+}
+
+export interface DirectoryResponse {
+  live: boolean;
+  tooWide?: boolean;
+  masjids: DirectoryMasjid[];
+  attribution: string;
+}
+
+export type MockPayInputOutcome = typeof MockPayInputOutcome[keyof typeof MockPayInputOutcome];
+
+
+export const MockPayInputOutcome = {
+  succeed: 'succeed',
+  fail: 'fail',
+} as const;
+
+export interface MockPayInput {
+  outcome: MockPayInputOutcome;
+}
+
+export interface AdminPledgeItem {
+  id: string;
+  /** @nullable */
+  sponsorFirstName?: string | null;
+  partnerMasjidName: string;
+  seats: number;
+  seatsServed: number;
+  amountMinor: number;
+  currency: string;
+  mealDate: string;
+  status: string;
+  paymentProvider: string;
+  /** @nullable */
+  paymentReference?: string | null;
+  /** @nullable */
+  receiptNumber?: string | null;
+  /** @nullable */
+  donorDisplayName?: string | null;
+  /** @nullable */
+  checkoutUrl?: string | null;
+  isTest: boolean;
+  verified: boolean;
+  /** @nullable */
+  paidAt?: string | null;
+  createdAt: string;
+}
+
+export type PaymentEventItemPayload = { [key: string]: unknown };
+
+export interface PaymentEventItem {
+  id: string;
+  provider: string;
+  eventType: string;
+  externalId: string;
+  /** @nullable */
+  signatureValid?: boolean | null;
+  status: string;
+  /** @nullable */
+  pledgeId?: string | null;
+  /** @nullable */
+  amountMinor?: number | null;
+  /** @nullable */
+  currency?: string | null;
+  /** @nullable */
+  message?: string | null;
+  payload?: PaymentEventItemPayload;
+  createdAt: string;
+}
+
+export interface PaymentsOverviewPaygood {
+  configured: boolean;
+  merchantIdSet: boolean;
+  mode: string;
+  apiBase?: string;
+  /** @nullable */
+  webhookUrl?: string | null;
+  /** @nullable */
+  webhookEndpointId?: string | null;
+  webhookEvents?: string[];
+  webhookSecretSet: boolean;
+  /** @nullable */
+  message?: string | null;
+}
+
+export type AdminSettingsPaygood = {
+  mode: string;
+  apiKeySet: boolean;
+  merchantIdSet: boolean;
+  /**
+     * First and last characters only
+     * @nullable
+     */
+  merchantIdHint?: string | null;
+  apiBase: string;
+  webhookUrl: string;
+  webhookRegistered: boolean;
+  /** @nullable */
+  webhookRegisteredAt?: string | null;
+  webhookSecretSet: boolean;
+  webhookEvents: string[];
+  currencies: string[];
+  /** @nullable */
+  lastEventAt?: string | null;
+};
+
+export type AdminSettingsLaunchgoodPartnersItem = {
+  id: string;
+  name: string;
+  city: string;
+  campaignId: string;
+  campaignUrl: string;
+  live: boolean;
+  active: boolean;
+};
+
+export type AdminSettingsLaunchgood = {
+  configured: boolean;
+  /** @nullable */
+  lastCheckedAt: string | null;
+  partners: AdminSettingsLaunchgoodPartnersItem[];
+};
+
+export type AdminSettingsOpenstreetmap = {
+  cachedLookups: number;
+  /** @nullable */
+  lastFetchedAt?: string | null;
+  attribution: string;
+};
+
+export type AdminSettingsEnvironment = {
+  nodeEnv: string;
+  demoMasjids: number;
+  demoTablesTonight: number;
+};
+
+export interface AdminSettings {
+  donationMode: string;
+  demoLogin: boolean;
+  paygood: AdminSettingsPaygood;
+  launchgood: AdminSettingsLaunchgood;
+  openstreetmap: AdminSettingsOpenstreetmap;
+  environment: AdminSettingsEnvironment;
+}
+
+export type PaymentsOverviewTotalsPaidAmountByCurrency = {[key: string]: number};
+
+export type PaymentsOverviewTotals = {
+  paidCount: number;
+  pendingCount: number;
+  failedCount: number;
+  paidAmountByCurrency: PaymentsOverviewTotalsPaidAmountByCurrency;
+};
+
+export type PaymentsOverviewLaunchgood = {
+  configured: boolean;
+  awaitingCount: number;
+  /** @nullable */
+  lastCheckedAt?: string | null;
+};
+
+export interface PaymentsOverview {
+  totals: PaymentsOverviewTotals;
+  pledges: AdminPledgeItem[];
+  events: PaymentEventItem[];
+  paygood: PaymentsOverviewPaygood;
+  launchgood: PaymentsOverviewLaunchgood;
+}
+
+export interface SyncResult {
+  checked: number;
+  paid: number;
+  failed: number;
+  stillPending: number;
+  messages: string[];
+}
+
+export interface RegisterWebhookInput {
+  /** Public https URL; defaults to this server's /api/webhooks/paygood */
+  url?: string;
+}
+
+export type TestWebhookInputEventType = typeof TestWebhookInputEventType[keyof typeof TestWebhookInputEventType];
+
+
+export const TestWebhookInputEventType = {
+  invoicesInvoicePaid: 'invoices.InvoicePaid',
+  paymentsPaymentDeclined: 'payments.PaymentDeclined',
+  launchgoodSampleDonation: 'launchgood.SampleDonation',
+} as const;
+
+export interface TestWebhookInput {
+  pledgeId: string;
+  eventType?: TestWebhookInputEventType;
+}
+
+export interface TestWebhookResult {
+  delivered: boolean;
+  statusCode: number;
+  pledgeStatus: string;
+  /** @nullable */
+  message?: string | null;
 }
 
 export type PledgeItemStatus = typeof PledgeItemStatus[keyof typeof PledgeItemStatus];
 
 
 export const PledgeItemStatus = {
+  pending_payment: 'pending_payment',
+  awaiting_donation: 'awaiting_donation',
   pledged: 'pledged',
   partly_served: 'partly_served',
   served: 'served',
   failed: 'failed',
+  expired: 'expired',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PledgeItemServedConfirmedBy = typeof PledgeItemServedConfirmedBy[keyof typeof PledgeItemServedConfirmedBy] | null;
+
+
+export const PledgeItemServedConfirmedBy = {
+  partner: 'partner',
+  admin: 'admin',
 } as const;
 
 export interface PledgeItem {
@@ -783,6 +1271,22 @@ export interface PledgeItem {
   /** @nullable */
   checkoutUrl?: string | null;
   isTest: boolean;
+  verified?: boolean;
+  /** @nullable */
+  paidAt?: string | null;
+  /** @nullable */
+  receiptNumber?: string | null;
+  /** @nullable */
+  donorDisplayName?: string | null;
+  /** @nullable */
+  partnerTimeZone?: string | null;
+  /**
+     * When the partner (or an admin) last confirmed meals served for this pledge's meal date
+     * @nullable
+     */
+  servedConfirmedAt?: string | null;
+  /** @nullable */
+  servedConfirmedBy?: PledgeItemServedConfirmedBy;
   createdAt: string;
 }
 
@@ -878,6 +1382,8 @@ export type GetHomeSummaryParams = {
   lng?: number;
   city?: string;
   guestGender?: GetHomeSummaryGuestGender;
+  /** IANA time zone of the viewer (e.g. America/Detroit) for a correct local maghrib. */
+  tz?: string;
 };
 
 export type GetHomeSummaryGuestGender = typeof GetHomeSummaryGuestGender[keyof typeof GetHomeSummaryGuestGender];
@@ -948,5 +1454,69 @@ export type SearchLaunchGoodCampaignsParams = {
    * @maximum 25
    */
   limit?: number;
+  sort?: SearchLaunchGoodCampaignsSort;
+};
+
+export type SearchLaunchGoodCampaignsSort = typeof SearchLaunchGoodCampaignsSort[keyof typeof SearchLaunchGoodCampaignsSort];
+
+
+export const SearchLaunchGoodCampaignsSort = {
+  almost_funded: 'almost_funded',
+  newest: 'newest',
+  needs_love: 'needs_love',
+  ending_soon: 'ending_soon',
+} as const;
+
+export type ListCampaignsNearbyParams = {
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  lat: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  lng: number;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
+  km?: number;
+};
+
+export type GeocodePlaceParams = {
+  /**
+   * @minLength 2
+   * @maxLength 120
+   */
+  q: string;
+};
+
+export type SuggestPlacesParams = {
+  /**
+   * @minLength 2
+   * @maxLength 80
+   */
+  q: string;
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  lat?: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  lng?: number;
+  /** Rank places near the signed-in host's vouching masjid first, and only return places within reach of it */
+  forHost?: boolean;
+};
+
+export type ListDirectoryMasjidsParams = {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
 };
 

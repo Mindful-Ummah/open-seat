@@ -25,8 +25,9 @@ import {
   type TableType,
   type UserGender,
 } from "../lib/permissions";
-import { calculateMaghrib, getTodayDateString } from "../lib/prayerTime";
+import { calculateMaghrib, calculateMaghribInZone, getLocalDateString, getTodayDateString, haversineKm } from "../lib/prayerTime";
 import { listPermittedTables, listMapMarkers } from "../lib/queries";
+import { geocode } from "../integrations/osm";
 import { paygood } from "../integrations";
 
 const router: IRouter = Router();
@@ -39,17 +40,18 @@ router.get("/summary", async (req, res, next) => {
     const city = (parsed.success && parsed.data.city) || "Toronto";
     const guestGender = (parsed.success ? parsed.data.guestGender : undefined) as UserGender | undefined;
 
-    const today = getTodayDateString();
-    const { maghribTime, fractionUntilMaghrib } = calculateMaghrib(today, lat, lng);
+    const tzRaw = typeof req.query["tz"] === "string" ? req.query["tz"] : "America/Toronto";
+    let tz = "America/Toronto";
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: tzRaw });
+      tz = tzRaw;
+    } catch {
+      /* keep default */
+    }
+    const today = getLocalDateString(tz);
+    const { maghribTime, fractionUntilMaghrib } = calculateMaghribInZone(today, lat, lng, tz);
 
-    const [openStats, masjidCount, verseRows] = await Promise.all([
-      db
-        .select({
-          totalSeats: sql<number>`coalesce(sum(${tablesTable.seatsLeft}), 0)::int`,
-          totalTables: sql<number>`count(*)::int`,
-        })
-        .from(tablesTable)
-        .where(and(eq(tablesTable.date, today), eq(tablesTable.status, "open"))),
+    const [masjidCount, verseRows] = await Promise.all([
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(masjidsTable)
@@ -61,21 +63,20 @@ router.get("/summary", async (req, res, next) => {
         .limit(1),
     ]);
 
-    // If user or guestGender is known, count only permitted seats for them; otherwise show community total
-    let openSeatsNearby = openStats[0]?.totalSeats ?? 0;
-    let openTablesCount = openStats[0]?.totalTables ?? 0;
-
-    if (req.currentUser?.gender || guestGender) {
-      const permitted = await listPermittedTables({
-        date: today,
-        user: req.currentUser,
-        guestGender: guestGender ?? null,
-        lat,
-        lng,
-      });
-      openSeatsNearby = permitted.reduce((acc, t) => acc + t.seatsLeft, 0);
-      openTablesCount = permitted.length;
-    }
+    // Seats open tonight (each table's own local tonight). With a known gender, only seats this
+    // person may claim; otherwise the whole community (brothers ∪ sisters ∪ families).
+    const genderKnown = (req.currentUser?.gender ?? guestGender) as UserGender | undefined;
+    const lists = genderKnown
+      ? [await listPermittedTables({ user: req.currentUser, guestGender: genderKnown, lat, lng })]
+      : await Promise.all(
+          (["brother", "sister"] as const).map((g) => listPermittedTables({ user: null, guestGender: g, lat, lng })),
+        );
+    const byId = new Map(lists.flat().map((t) => [t.id, t]));
+    const all = Array.from(byId.values());
+    const nearby = all.filter((t) => t.distanceKm !== null && t.distanceKm <= 50);
+    const scope = nearby.length > 0 ? nearby : all;
+    const openSeatsNearby = scope.reduce((acc, t) => acc + t.seatsLeft, 0);
+    const openTablesCount = scope.length;
 
     const v = verseRows[0];
     res.json({
@@ -113,7 +114,7 @@ router.get("/tables", async (req, res, next) => {
       return;
     }
     const q = parsed.data;
-    const date = q.date || getTodayDateString();
+    const date = q.date || undefined;
     const tables = await listPermittedTables({
       date,
       user: req.currentUser,
@@ -138,7 +139,7 @@ router.get("/tables/map", async (req, res, next) => {
       return;
     }
     const q = parsed.data;
-    const date = q.date || getTodayDateString();
+    const date = q.date || undefined;
     const markers = await listMapMarkers({
       date,
       user: req.currentUser,
@@ -147,7 +148,7 @@ router.get("/tables/map", async (req, res, next) => {
       masjidOnly: q.masjidOnly,
       lat: q.lat,
       lng: q.lng,
-      radiusKm: q.radius ?? 10,
+      radiusKm: q.radius ?? 25,
       city: q.city,
     });
     res.setHeader("Cache-Control", "private, max-age=60");
@@ -485,8 +486,22 @@ router.post("/tables", async (req, res, next) => {
     }
 
     // Update host address/neighbourhood/note if provided
-    const lat = input.latitude ?? hostRow.host.latitude ?? hostRow.masjid.latitude ?? 43.6532;
-    const lng = input.longitude ?? hostRow.host.longitude ?? hostRow.masjid.longitude ?? -79.3832;
+    // Locate the home privately on the server (never sent to browsers; the map snaps it to ~1 km).
+    // The map pin is the centre of the public neighbourhood the host picked, never the home itself.
+    // The street address stays on this server and is not sent to any map service.
+    const m = hostRow.masjid;
+    const nearMasjid = (p: { lat: number; lng: number }) =>
+      m.latitude == null || m.longitude == null || haversineKm(m.latitude, m.longitude, p.lat, p.lng) <= 60;
+    let picked = input.latitude != null && input.longitude != null ? { lat: input.latitude, lng: input.longitude } : null;
+    if (picked && !nearMasjid(picked)) picked = null;
+    let geo: { lat: number; lng: number } | null = null;
+    const areaChanged = input.neighbourhood.trim() !== hostRow.host.neighbourhood;
+    if (!picked && (areaChanged || hostRow.host.latitude == null)) {
+      geo = await geocode(`${input.neighbourhood.trim()}, ${m.city}, ${m.country}`).catch(() => null);
+      if (geo && !nearMasjid(geo)) geo = null;
+    }
+    const lat = picked?.lat ?? geo?.lat ?? (areaChanged ? null : hostRow.host.latitude) ?? m.latitude ?? 43.6532;
+    const lng = picked?.lng ?? geo?.lng ?? (areaChanged ? null : hostRow.host.longitude) ?? m.longitude ?? -79.3832;
     await db
       .update(hostsTable)
       .set({
@@ -498,7 +513,7 @@ router.post("/tables", async (req, res, next) => {
       })
       .where(eq(hostsTable.id, hostRow.host.id));
 
-    const iftarTime = input.iftarTime?.trim() || calculateMaghrib(input.date, lat, lng).maghribTime;
+    const iftarTime = input.iftarTime?.trim() || calculateMaghribInZone(input.date, lat, lng, hostRow.masjid.timeZone).maghribTime;
 
     const [created] = await db
       .insert(tablesTable)

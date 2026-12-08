@@ -817,6 +817,178 @@ export interface NearbyCampaignsResponse {
   campaigns: NearbyCampaign[];
 }
 
+export interface IftarCalendarSummary {
+  masjidId: string;
+  name: string;
+  city: string;
+  country: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
+  currency: string;
+  nightsTotal: number;
+  nightsOpen: number;
+  nightsSponsored: number;
+  /** @nullable */
+  nextOpenDate?: string | null;
+  costMinor: number;
+}
+
+export interface NightSponsor {
+  /**
+     * The display name the sponsor chose; null = anonymous
+     * @nullable
+     */
+  name?: string | null;
+  amountMinor: number;
+  wholeNight: boolean;
+}
+
+export type IftarNightStatus = typeof IftarNightStatus[keyof typeof IftarNightStatus];
+
+
+export const IftarNightStatus = {
+  open: 'open',
+  partly: 'partly',
+  sponsored: 'sponsored',
+  served: 'served',
+} as const;
+
+export interface IftarNight {
+  id: string;
+  date: string;
+  costMinor: number;
+  currency: string;
+  paidMinor: number;
+  /** At checkout right now (held 30 minutes); never shown as sponsored */
+  heldMinor: number;
+  remainingMinor: number;
+  status: IftarNightStatus;
+  /** @nullable */
+  mealsPlanned?: number | null;
+  /** @nullable */
+  note?: string | null;
+  /** @nullable */
+  servedAt?: string | null;
+  sponsors: NightSponsor[];
+  /** @nullable */
+  seatsLeft?: number | null;
+  /** @nullable */
+  tableId?: string | null;
+}
+
+export type MasjidCalendarMasjid = {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  timeZone: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
+  verified: boolean;
+};
+
+export type MasjidCalendarPaymentMode = typeof MasjidCalendarPaymentMode[keyof typeof MasjidCalendarPaymentMode];
+
+
+export const MasjidCalendarPaymentMode = {
+  paygood: 'paygood',
+  test: 'test',
+} as const;
+
+export interface MasjidCalendar {
+  masjid: MasjidCalendarMasjid;
+  today: string;
+  canManage: boolean;
+  isTest: boolean;
+  paymentMode: MasjidCalendarPaymentMode;
+  nights: IftarNight[];
+}
+
+export interface SetCalendarInput {
+  startDate?: string;
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  nights: number;
+  costMinor: number;
+  /** @nullable */
+  mealsPlanned?: number | null;
+}
+
+export interface SetCalendarResult {
+  added: number;
+  updated: number;
+  kept: number;
+  calendar: MasjidCalendar;
+}
+
+export type NightGiftTestOutcomeOutcome = typeof NightGiftTestOutcomeOutcome[keyof typeof NightGiftTestOutcomeOutcome];
+
+
+export const NightGiftTestOutcomeOutcome = {
+  succeed: 'succeed',
+  fail: 'fail',
+} as const;
+
+export interface NightGiftTestOutcome {
+  outcome: NightGiftTestOutcomeOutcome;
+}
+
+export interface NightGiftInput {
+  amountMinor?: number;
+  wholeNight?: boolean;
+  /** @nullable */
+  displayName?: string | null;
+}
+
+export type NightGiftStatus = typeof NightGiftStatus[keyof typeof NightGiftStatus];
+
+
+export const NightGiftStatus = {
+  pending_payment: 'pending_payment',
+  paid: 'paid',
+  failed: 'failed',
+  expired: 'expired',
+} as const;
+
+export type NightGiftPaymentProvider = typeof NightGiftPaymentProvider[keyof typeof NightGiftPaymentProvider];
+
+
+export const NightGiftPaymentProvider = {
+  paygood: 'paygood',
+  mock: 'mock',
+} as const;
+
+export interface NightGift {
+  id: string;
+  nightId: string;
+  masjidId: string;
+  masjidName: string;
+  masjidCity: string;
+  date: string;
+  amountMinor: number;
+  currency: string;
+  wholeNight: boolean;
+  /** @nullable */
+  displayName?: string | null;
+  status: NightGiftStatus;
+  paymentProvider: NightGiftPaymentProvider;
+  /** @nullable */
+  checkoutUrl?: string | null;
+  /** @nullable */
+  receiptNumber?: string | null;
+  isTest: boolean;
+  served: boolean;
+  /** @nullable */
+  paidAt?: string | null;
+  createdAt: string;
+}
+
 export type PlaceSuggestionKind = typeof PlaceSuggestionKind[keyof typeof PlaceSuggestionKind];
 
 

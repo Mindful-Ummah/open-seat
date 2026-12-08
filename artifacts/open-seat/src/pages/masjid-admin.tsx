@@ -67,6 +67,12 @@ function Codes({ masjid }: { masjid: Masjid }) {
             onClick={() => create.mutate({ id: masjid.id }, { onSuccess: (c) => { refresh(); copy(c.code); toast({ title: 'New code ready', description: `${c.code} copied.` }); }, onError: (e) => toast({ title: 'Could not create code', description: errorText(e), variant: 'destructive' }) })}
             data-testid="button-generate-code"><Plus className="h-4 w-4" />{create.isPending ? 'Generating...' : 'Generate invite code'}</button>
         </Panel>
+        <Panel className="mt-4">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Ramadan calendar</p>
+          <p className="font-display mt-1 text-xl">Ask the community to sponsor your iftars</p>
+          <p className="mt-1 text-sm text-muted-foreground">List your iftar nights and what one costs. People take a whole night or contribute a share, paid through PayGood.</p>
+          <Link href={`/masjids/${masjid.id}`} className={btnPrimary + ' mt-3 w-full'} data-testid="link-masjid-calendar">Open your calendar</Link>
+        </Panel>
       </div>
       <div className="lg:col-span-7">
         {codes.isLoading ? <SkeletonBlock className="h-32" /> : !codes.data?.length ? <Panel className="text-center text-sm text-muted-foreground">No codes yet. Generate one when a family offers to host.</Panel> : (

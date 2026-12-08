@@ -124,6 +124,10 @@ export async function createInvoiceCheckout(params: {
   mealDate: string;
   sponsorFirstName: string;
   customerEmail: string;
+  /** Overrides for things other than virtual seats (e.g. sponsoring a masjid's iftar night). */
+  description?: string;
+  notes?: string;
+  metadata?: Record<string, string>;
 }): Promise<InvoiceCheckout> {
   const merchantId = getPayGoodMerchantId();
   if (!merchantId) throw new PayGoodError("PAYGOOD_MERCHANT_ID (mer_…) is not set.");
@@ -159,7 +163,7 @@ export async function createInvoiceCheckout(params: {
       lineItems: [
         {
           kind: "manual_adjustment",
-          description: `Open Seat virtual seats · ${seatsLabel} at ${params.partnerName}, ${params.partnerCity} (${params.mealDate}) · sadaqah`,
+          description: params.description ?? `Open Seat virtual seats · ${seatsLabel} at ${params.partnerName}, ${params.partnerCity} (${params.mealDate}) · sadaqah`,
           amount: params.amountMinor,
           quantity: 1,
         },
@@ -167,8 +171,8 @@ export async function createInvoiceCheckout(params: {
       // Card only: bank debits (ACH/EFT) settle in days and can be returned, and a US bank can't pay a CAD invoice.
       // A seat for tonight's iftar should be confirmed in seconds.
       acceptedPaymentMethods: ["card"],
-      notes: "Each virtual seat is one iftar meal. It shows as served only after the partner masjid confirms meals served.",
-      metadata: { openSeatPledgeId: params.pledgeId, seats: String(params.seats) },
+      notes: params.notes ?? "Each virtual seat is one iftar meal. It shows as served only after the partner masjid confirms meals served.",
+      metadata: params.metadata ?? { openSeatPledgeId: params.pledgeId, seats: String(params.seats) },
     },
   });
 

@@ -326,6 +326,9 @@ export async function reconcileAllPending(): Promise<{ checked: number; paid: nu
 export function startPaymentReconciler() {
   const timer = setInterval(() => {
     reconcileAllPending().catch((err) => logger.warn({ err: String(err) }, "payment reconcile failed"));
+    import("./nights")
+      .then((m) => m.reconcilePendingGifts())
+      .catch((err) => logger.warn({ err: String(err) }, "night gift reconcile failed"));
   }, 90_000);
   timer.unref();
 }

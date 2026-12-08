@@ -13,6 +13,7 @@ import VirtualSeatsPage from '@/pages/virtual-seats';
 import AuthPage from '@/pages/auth';
 import HostPage from '@/pages/host';
 import MasjidAdminPage from '@/pages/masjid-admin';
+import MasjidCalendarPage from '@/pages/masjid-calendar';
 import AdminPage from '@/pages/admin';
 import PledgePage from '@/pages/pledge';
 import AdminPaymentsPage from '@/pages/admin-payments';
@@ -41,6 +42,7 @@ function Router() {
         <Route path="/auth" component={AuthPage} />
         <Route path="/host" component={HostPage} />
         <Route path="/masjid-admin" component={MasjidAdminPage} />
+        <Route path="/masjids/:id" component={MasjidCalendarPage} />
         <Route path="/admin" component={AdminPage} />
         <Route path="/admin/payments">{() => <AdminPaymentsPage />}</Route>
         <Route path="/settings" component={SettingsPage} />

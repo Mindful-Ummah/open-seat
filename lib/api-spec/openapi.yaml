@@ -998,6 +998,157 @@ paths:
               schema:
                 $ref: "#/components/schemas/NearbyCampaignsResponse"
 
+  /iftar-calendars:
+    get:
+      operationId: listIftarCalendars
+      tags: [iftar-nights]
+      summary: Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor
+      responses:
+        "200":
+          description: Calendars
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IftarCalendarSummary"
+
+  /masjids/{id}/calendar:
+    get:
+      operationId: getMasjidCalendar
+      tags: [iftar-nights]
+      summary: A masjid's iftar nights with what is covered (confirmed payments only)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MasjidCalendar"
+    post:
+      operationId: setMasjidCalendar
+      tags: [iftar-nights]
+      summary: Masjid admin adds or updates a run of iftar nights
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetCalendarInput"
+      responses:
+        "201":
+          description: Updated calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetCalendarResult"
+
+  /iftar-nights/{id}/served:
+    post:
+      operationId: confirmNightServed
+      tags: [iftar-nights]
+      summary: Masjid admin confirms the iftar was served
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MasjidCalendar"
+
+  /iftar-nights/{id}/gifts:
+    post:
+      operationId: createNightGift
+      tags: [iftar-nights]
+      summary: Take a whole iftar night or contribute a share (opens a PayGood checkout)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NightGiftInput"
+      responses:
+        "201":
+          description: Gift awaiting payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NightGift"
+
+  /night-gifts/mine:
+    get:
+      operationId: listMyNightGifts
+      tags: [iftar-nights]
+      summary: The signed-in person's iftar night gifts
+      responses:
+        "200":
+          description: Gifts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NightGift"
+
+  /night-gifts/{id}:
+    get:
+      operationId: getNightGift
+      tags: [iftar-nights]
+      summary: One gift (checks PayGood while pending)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Gift
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NightGift"
+
+  /night-gifts/{id}/cancel:
+    post:
+      operationId: cancelNightGift
+      tags: [iftar-nights]
+      summary: Give up an unpaid checkout so the night is free for others
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Gift
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NightGift"
+
+  /night-gifts/{id}/test-pay:
+    post:
+      operationId: testPayNightGift
+      tags: [iftar-nights]
+      summary: Sandbox only. Complete or decline a test payment
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NightGiftTestOutcome"
+      responses:
+        "200":
+          description: Gift
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NightGift"
+
   /virtual-seats/partners/from-launchgood:
     post:
       operationId: linkLaunchGoodPartner
@@ -2277,6 +2428,133 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/NearbyCampaign"
+
+    IftarCalendarSummary:
+      type: object
+      required: [masjidId, name, city, country, currency, nightsTotal, nightsOpen, nightsSponsored, costMinor]
+      properties:
+        masjidId: { type: string }
+        name: { type: string }
+        city: { type: string }
+        country: { type: string }
+        lat: { type: ["number", "null"] }
+        lng: { type: ["number", "null"] }
+        currency: { type: string }
+        nightsTotal: { type: integer }
+        nightsOpen: { type: integer }
+        nightsSponsored: { type: integer }
+        nextOpenDate: { type: ["string", "null"] }
+        costMinor: { type: integer }
+
+    NightSponsor:
+      type: object
+      required: [amountMinor, wholeNight]
+      properties:
+        name: { type: ["string", "null"], description: "The display name the sponsor chose; null = anonymous" }
+        amountMinor: { type: integer }
+        wholeNight: { type: boolean }
+
+    IftarNight:
+      type: object
+      required: [id, date, costMinor, currency, paidMinor, heldMinor, remainingMinor, status, sponsors]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        costMinor: { type: integer }
+        currency: { type: string }
+        paidMinor: { type: integer }
+        heldMinor: { type: integer, description: "At checkout right now (held 30 minutes); never shown as sponsored" }
+        remainingMinor: { type: integer }
+        status: { type: string, enum: [open, partly, sponsored, served] }
+        mealsPlanned: { type: ["integer", "null"] }
+        note: { type: ["string", "null"] }
+        servedAt: { type: ["string", "null"] }
+        sponsors:
+          type: array
+          items:
+            $ref: "#/components/schemas/NightSponsor"
+        seatsLeft: { type: ["integer", "null"] }
+        tableId: { type: ["string", "null"] }
+
+    MasjidCalendar:
+      type: object
+      required: [masjid, today, canManage, isTest, paymentMode, nights]
+      properties:
+        masjid:
+          type: object
+          required: [id, name, city, country, timeZone, verified]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            city: { type: string }
+            country: { type: string }
+            timeZone: { type: string }
+            lat: { type: ["number", "null"] }
+            lng: { type: ["number", "null"] }
+            verified: { type: boolean }
+        today: { type: string }
+        canManage: { type: boolean }
+        isTest: { type: boolean }
+        paymentMode: { type: string, enum: [paygood, test] }
+        nights:
+          type: array
+          items:
+            $ref: "#/components/schemas/IftarNight"
+
+    SetCalendarInput:
+      type: object
+      required: [nights, costMinor]
+      properties:
+        startDate: { type: string }
+        nights: { type: integer, minimum: 1, maximum: 30 }
+        costMinor: { type: integer }
+        mealsPlanned: { type: ["integer", "null"] }
+
+    SetCalendarResult:
+      type: object
+      required: [added, updated, kept, calendar]
+      properties:
+        added: { type: integer }
+        updated: { type: integer }
+        kept: { type: integer }
+        calendar:
+          $ref: "#/components/schemas/MasjidCalendar"
+
+    NightGiftTestOutcome:
+      type: object
+      required: [outcome]
+      properties:
+        outcome: { type: string, enum: [succeed, fail] }
+
+    NightGiftInput:
+      type: object
+      properties:
+        amountMinor: { type: integer }
+        wholeNight: { type: boolean }
+        displayName: { type: ["string", "null"] }
+
+    NightGift:
+      type: object
+      required: [id, nightId, masjidId, masjidName, masjidCity, date, amountMinor, currency, wholeNight, status, paymentProvider, isTest, served, createdAt]
+      properties:
+        id: { type: string }
+        nightId: { type: string }
+        masjidId: { type: string }
+        masjidName: { type: string }
+        masjidCity: { type: string }
+        date: { type: string }
+        amountMinor: { type: integer }
+        currency: { type: string }
+        wholeNight: { type: boolean }
+        displayName: { type: ["string", "null"] }
+        status: { type: string, enum: [pending_payment, paid, failed, expired] }
+        paymentProvider: { type: string, enum: [paygood, mock] }
+        checkoutUrl: { type: ["string", "null"] }
+        receiptNumber: { type: ["string", "null"] }
+        isTest: { type: boolean }
+        served: { type: boolean }
+        paidAt: { type: ["string", "null"] }
+        createdAt: { type: string }
 
     PlaceSuggestion:
       type: object

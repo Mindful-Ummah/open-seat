@@ -45,6 +45,7 @@ import type {
   HomeSummary,
   HostStatus,
   HostTableItem,
+  IftarCalendarSummary,
   IntegrationsStatus,
   InviteCodeItem,
   LaunchGoodCampaignSearchResponse,
@@ -57,6 +58,7 @@ import type {
   LogoutSuccess,
   MapMarker,
   Masjid,
+  MasjidCalendar,
   MasjidInput,
   MasjidVerifyInput,
   MobileTokenExchangeRequest,
@@ -64,6 +66,9 @@ import type {
   MockPayInput,
   MyClaimItem,
   NearbyCampaignsResponse,
+  NightGift,
+  NightGiftInput,
+  NightGiftTestOutcome,
   OkResponse,
   OnboardingInput,
   PaymentsOverview,
@@ -79,6 +84,8 @@ import type {
   SearchLaunchGoodCampaignsParams,
   SeedDemoResponse,
   SessionResponse,
+  SetCalendarInput,
+  SetCalendarResult,
   SuggestPlacesParams,
   SyncResult,
   TableDetail,
@@ -3523,6 +3530,773 @@ export function useListCampaignsNearby<TData = Awaited<ReturnType<typeof listCam
 
 
 
+
+export const getListIftarCalendarsUrl = () => {
+
+
+
+
+  return `/api/iftar-calendars`
+}
+
+/**
+ * @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor
+ */
+export const listIftarCalendars = async ( options?: Parameters<typeof customFetch>[1]): Promise<IftarCalendarSummary[]> => {
+
+  return customFetch<IftarCalendarSummary[]>(getListIftarCalendarsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListIftarCalendarsQueryKey = () => {
+    return [
+    `/api/iftar-calendars`
+    ] as const;
+    }
+
+
+export const getListIftarCalendarsQueryOptions = <TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListIftarCalendarsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listIftarCalendars>>> = ({ signal }) => listIftarCalendars({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListIftarCalendarsQueryResult = NonNullable<Awaited<ReturnType<typeof listIftarCalendars>>>
+export type ListIftarCalendarsQueryError = ErrorType<unknown>
+
+
+/** @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor */
+export function useListIftarCalendars<TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listIftarCalendars>>,
+          TError,
+          Awaited<ReturnType<typeof listIftarCalendars>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor */
+export function useListIftarCalendars<TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listIftarCalendars>>,
+          TError,
+          Awaited<ReturnType<typeof listIftarCalendars>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor */
+export function useListIftarCalendars<TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor */
+export function useListIftarCalendars<TData = Awaited<ReturnType<typeof listIftarCalendars>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIftarCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListIftarCalendarsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMasjidCalendarUrl = (id: string,) => {
+
+
+
+
+  return `/api/masjids/${id}/calendar`
+}
+
+/**
+ * @summary A masjid's iftar nights with what is covered (confirmed payments only)
+ */
+export const getMasjidCalendar = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<MasjidCalendar> => {
+
+  return customFetch<MasjidCalendar>(getGetMasjidCalendarUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMasjidCalendarQueryKey = (id: string,) => {
+    return [
+    `/api/masjids/${id}/calendar`
+    ] as const;
+    }
+
+
+export const getGetMasjidCalendarQueryOptions = <TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMasjidCalendarQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMasjidCalendar>>> = ({ signal }) => getMasjidCalendar(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMasjidCalendarQueryResult = NonNullable<Awaited<ReturnType<typeof getMasjidCalendar>>>
+export type GetMasjidCalendarQueryError = ErrorType<unknown>
+
+
+/** @summary A masjid's iftar nights with what is covered (confirmed payments only) */
+export function useGetMasjidCalendar<TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMasjidCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getMasjidCalendar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A masjid's iftar nights with what is covered (confirmed payments only) */
+export function useGetMasjidCalendar<TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMasjidCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getMasjidCalendar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A masjid's iftar nights with what is covered (confirmed payments only) */
+export function useGetMasjidCalendar<TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A masjid's iftar nights with what is covered (confirmed payments only) */
+export function useGetMasjidCalendar<TData = Awaited<ReturnType<typeof getMasjidCalendar>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMasjidCalendarQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetMasjidCalendarUrl = (id: string,) => {
+
+
+
+
+  return `/api/masjids/${id}/calendar`
+}
+
+/**
+ * @summary Masjid admin adds or updates a run of iftar nights
+ */
+export const setMasjidCalendar = async (id: string,
+    setCalendarInput: SetCalendarInput, options?: Parameters<typeof customFetch>[1]): Promise<SetCalendarResult> => {
+
+  return customFetch<SetCalendarResult>(getSetMasjidCalendarUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setCalendarInput)
+  }
+);}
+
+
+
+
+
+export const getSetMasjidCalendarMutationKey = () => ['setMasjidCalendar'] as const;
+
+export const getSetMasjidCalendarMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMasjidCalendar>>, TError,SetMasjidCalendarMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMasjidCalendar>>, TError,SetMasjidCalendarMutationVariables, TContext> => {
+
+const mutationKey = getSetMasjidCalendarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMasjidCalendar>>, SetMasjidCalendarMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setMasjidCalendar(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMasjidCalendarMutationResult = NonNullable<Awaited<ReturnType<typeof setMasjidCalendar>>>
+    export type SetMasjidCalendarMutationBody = BodyType<SetCalendarInput>
+    export type SetMasjidCalendarMutationError = ErrorType<unknown>
+    export type SetMasjidCalendarMutationVariables = {id: string;data: BodyType<SetCalendarInput>}
+
+    /** @summary Masjid admin adds or updates a run of iftar nights */
+export const useSetMasjidCalendar = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMasjidCalendar>>, TError,SetMasjidCalendarMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMasjidCalendar>>,
+        TError,
+        SetMasjidCalendarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMasjidCalendarMutationOptions(options), queryClient);
+    }
+
+export const getConfirmNightServedUrl = (id: string,) => {
+
+
+
+
+  return `/api/iftar-nights/${id}/served`
+}
+
+/**
+ * @summary Masjid admin confirms the iftar was served
+ */
+export const confirmNightServed = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<MasjidCalendar> => {
+
+  return customFetch<MasjidCalendar>(getConfirmNightServedUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmNightServedMutationKey = () => ['confirmNightServed'] as const;
+
+export const getConfirmNightServedMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNightServed>>, TError,ConfirmNightServedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmNightServed>>, TError,ConfirmNightServedMutationVariables, TContext> => {
+
+const mutationKey = getConfirmNightServedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmNightServed>>, ConfirmNightServedMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  confirmNightServed(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmNightServedMutationResult = NonNullable<Awaited<ReturnType<typeof confirmNightServed>>>
+
+    export type ConfirmNightServedMutationError = ErrorType<unknown>
+    export type ConfirmNightServedMutationVariables = {id: string}
+
+    /** @summary Masjid admin confirms the iftar was served */
+export const useConfirmNightServed = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNightServed>>, TError,ConfirmNightServedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmNightServed>>,
+        TError,
+        ConfirmNightServedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmNightServedMutationOptions(options), queryClient);
+    }
+
+export const getCreateNightGiftUrl = (id: string,) => {
+
+
+
+
+  return `/api/iftar-nights/${id}/gifts`
+}
+
+/**
+ * @summary Take a whole iftar night or contribute a share (opens a PayGood checkout)
+ */
+export const createNightGift = async (id: string,
+    nightGiftInput: NightGiftInput, options?: Parameters<typeof customFetch>[1]): Promise<NightGift> => {
+
+  return customFetch<NightGift>(getCreateNightGiftUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nightGiftInput)
+  }
+);}
+
+
+
+
+
+export const getCreateNightGiftMutationKey = () => ['createNightGift'] as const;
+
+export const getCreateNightGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNightGift>>, TError,CreateNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createNightGift>>, TError,CreateNightGiftMutationVariables, TContext> => {
+
+const mutationKey = getCreateNightGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createNightGift>>, CreateNightGiftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createNightGift(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateNightGiftMutationResult = NonNullable<Awaited<ReturnType<typeof createNightGift>>>
+    export type CreateNightGiftMutationBody = BodyType<NightGiftInput>
+    export type CreateNightGiftMutationError = ErrorType<unknown>
+    export type CreateNightGiftMutationVariables = {id: string;data: BodyType<NightGiftInput>}
+
+    /** @summary Take a whole iftar night or contribute a share (opens a PayGood checkout) */
+export const useCreateNightGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNightGift>>, TError,CreateNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createNightGift>>,
+        TError,
+        CreateNightGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateNightGiftMutationOptions(options), queryClient);
+    }
+
+export const getListMyNightGiftsUrl = () => {
+
+
+
+
+  return `/api/night-gifts/mine`
+}
+
+/**
+ * @summary The signed-in person's iftar night gifts
+ */
+export const listMyNightGifts = async ( options?: Parameters<typeof customFetch>[1]): Promise<NightGift[]> => {
+
+  return customFetch<NightGift[]>(getListMyNightGiftsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyNightGiftsQueryKey = () => {
+    return [
+    `/api/night-gifts/mine`
+    ] as const;
+    }
+
+
+export const getListMyNightGiftsQueryOptions = <TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyNightGiftsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyNightGifts>>> = ({ signal }) => listMyNightGifts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyNightGiftsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyNightGifts>>>
+export type ListMyNightGiftsQueryError = ErrorType<unknown>
+
+
+/** @summary The signed-in person's iftar night gifts */
+export function useListMyNightGifts<TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyNightGifts>>,
+          TError,
+          Awaited<ReturnType<typeof listMyNightGifts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's iftar night gifts */
+export function useListMyNightGifts<TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyNightGifts>>,
+          TError,
+          Awaited<ReturnType<typeof listMyNightGifts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's iftar night gifts */
+export function useListMyNightGifts<TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's iftar night gifts */
+export function useListMyNightGifts<TData = Awaited<ReturnType<typeof listMyNightGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyNightGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyNightGiftsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetNightGiftUrl = (id: string,) => {
+
+
+
+
+  return `/api/night-gifts/${id}`
+}
+
+/**
+ * @summary One gift (checks PayGood while pending)
+ */
+export const getNightGift = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<NightGift> => {
+
+  return customFetch<NightGift>(getGetNightGiftUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNightGiftQueryKey = (id: string,) => {
+    return [
+    `/api/night-gifts/${id}`
+    ] as const;
+    }
+
+
+export const getGetNightGiftQueryOptions = <TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNightGiftQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNightGift>>> = ({ signal }) => getNightGift(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNightGiftQueryResult = NonNullable<Awaited<ReturnType<typeof getNightGift>>>
+export type GetNightGiftQueryError = ErrorType<unknown>
+
+
+/** @summary One gift (checks PayGood while pending) */
+export function useGetNightGift<TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNightGift>>,
+          TError,
+          Awaited<ReturnType<typeof getNightGift>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One gift (checks PayGood while pending) */
+export function useGetNightGift<TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNightGift>>,
+          TError,
+          Awaited<ReturnType<typeof getNightGift>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One gift (checks PayGood while pending) */
+export function useGetNightGift<TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One gift (checks PayGood while pending) */
+export function useGetNightGift<TData = Awaited<ReturnType<typeof getNightGift>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNightGift>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetNightGiftQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCancelNightGiftUrl = (id: string,) => {
+
+
+
+
+  return `/api/night-gifts/${id}/cancel`
+}
+
+/**
+ * @summary Give up an unpaid checkout so the night is free for others
+ */
+export const cancelNightGift = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<NightGift> => {
+
+  return customFetch<NightGift>(getCancelNightGiftUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelNightGiftMutationKey = () => ['cancelNightGift'] as const;
+
+export const getCancelNightGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelNightGift>>, TError,CancelNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelNightGift>>, TError,CancelNightGiftMutationVariables, TContext> => {
+
+const mutationKey = getCancelNightGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelNightGift>>, CancelNightGiftMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelNightGift(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelNightGiftMutationResult = NonNullable<Awaited<ReturnType<typeof cancelNightGift>>>
+
+    export type CancelNightGiftMutationError = ErrorType<unknown>
+    export type CancelNightGiftMutationVariables = {id: string}
+
+    /** @summary Give up an unpaid checkout so the night is free for others */
+export const useCancelNightGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelNightGift>>, TError,CancelNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelNightGift>>,
+        TError,
+        CancelNightGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelNightGiftMutationOptions(options), queryClient);
+    }
+
+export const getTestPayNightGiftUrl = (id: string,) => {
+
+
+
+
+  return `/api/night-gifts/${id}/test-pay`
+}
+
+/**
+ * @summary Sandbox only. Complete or decline a test payment
+ */
+export const testPayNightGift = async (id: string,
+    nightGiftTestOutcome: NightGiftTestOutcome, options?: Parameters<typeof customFetch>[1]): Promise<NightGift> => {
+
+  return customFetch<NightGift>(getTestPayNightGiftUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nightGiftTestOutcome)
+  }
+);}
+
+
+
+
+
+export const getTestPayNightGiftMutationKey = () => ['testPayNightGift'] as const;
+
+export const getTestPayNightGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testPayNightGift>>, TError,TestPayNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testPayNightGift>>, TError,TestPayNightGiftMutationVariables, TContext> => {
+
+const mutationKey = getTestPayNightGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testPayNightGift>>, TestPayNightGiftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  testPayNightGift(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestPayNightGiftMutationResult = NonNullable<Awaited<ReturnType<typeof testPayNightGift>>>
+    export type TestPayNightGiftMutationBody = BodyType<NightGiftTestOutcome>
+    export type TestPayNightGiftMutationError = ErrorType<unknown>
+    export type TestPayNightGiftMutationVariables = {id: string;data: BodyType<NightGiftTestOutcome>}
+
+    /** @summary Sandbox only. Complete or decline a test payment */
+export const useTestPayNightGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testPayNightGift>>, TError,TestPayNightGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof testPayNightGift>>,
+        TError,
+        TestPayNightGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTestPayNightGiftMutationOptions(options), queryClient);
+    }
 
 export const getLinkLaunchGoodPartnerUrl = () => {
 

@@ -949,6 +949,330 @@ export const ListCampaignsNearbyResponse = zod.object({
 
 
 /**
+ * @summary Verified masjids with a Ramadan calendar, and how many upcoming nights still need a sponsor
+ */
+export const ListIftarCalendarsResponseItem = zod.object({
+  "masjidId": zod.string(),
+  "name": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "lat": zod.number().nullish(),
+  "lng": zod.number().nullish(),
+  "currency": zod.string(),
+  "nightsTotal": zod.int(),
+  "nightsOpen": zod.int(),
+  "nightsSponsored": zod.int(),
+  "nextOpenDate": zod.string().nullish(),
+  "costMinor": zod.int()
+})
+export const ListIftarCalendarsResponse = zod.array(ListIftarCalendarsResponseItem)
+
+
+/**
+ * @summary A masjid's iftar nights with what is covered (confirmed payments only)
+ */
+export const GetMasjidCalendarParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetMasjidCalendarResponse = zod.object({
+  "masjid": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "timeZone": zod.string(),
+  "lat": zod.number().nullish(),
+  "lng": zod.number().nullish(),
+  "verified": zod.boolean()
+}),
+  "today": zod.string(),
+  "canManage": zod.boolean(),
+  "isTest": zod.boolean(),
+  "paymentMode": zod.enum(['paygood', 'test']),
+  "nights": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "costMinor": zod.int(),
+  "currency": zod.string(),
+  "paidMinor": zod.int(),
+  "heldMinor": zod.int().describe('At checkout right now (held 30 minutes); never shown as sponsored'),
+  "remainingMinor": zod.int(),
+  "status": zod.enum(['open', 'partly', 'sponsored', 'served']),
+  "mealsPlanned": zod.int().nullish(),
+  "note": zod.string().nullish(),
+  "servedAt": zod.string().nullish(),
+  "sponsors": zod.array(zod.object({
+  "name": zod.string().nullish().describe('The display name the sponsor chose; null = anonymous'),
+  "amountMinor": zod.int(),
+  "wholeNight": zod.boolean()
+})),
+  "seatsLeft": zod.int().nullish(),
+  "tableId": zod.string().nullish()
+}))
+})
+
+
+/**
+ * @summary Masjid admin adds or updates a run of iftar nights
+ */
+export const SetMasjidCalendarParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const setMasjidCalendarBodyNightsMin = 1;
+export const setMasjidCalendarBodyNightsMax = 30;
+
+
+
+export const SetMasjidCalendarBody = zod.object({
+  "startDate": zod.string().optional(),
+  "nights": zod.int().min(setMasjidCalendarBodyNightsMin).max(setMasjidCalendarBodyNightsMax),
+  "costMinor": zod.int(),
+  "mealsPlanned": zod.int().nullish()
+})
+
+export const SetMasjidCalendarResponse = zod.object({
+  "added": zod.int(),
+  "updated": zod.int(),
+  "kept": zod.int(),
+  "calendar": zod.object({
+  "masjid": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "timeZone": zod.string(),
+  "lat": zod.number().nullish(),
+  "lng": zod.number().nullish(),
+  "verified": zod.boolean()
+}),
+  "today": zod.string(),
+  "canManage": zod.boolean(),
+  "isTest": zod.boolean(),
+  "paymentMode": zod.enum(['paygood', 'test']),
+  "nights": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "costMinor": zod.int(),
+  "currency": zod.string(),
+  "paidMinor": zod.int(),
+  "heldMinor": zod.int().describe('At checkout right now (held 30 minutes); never shown as sponsored'),
+  "remainingMinor": zod.int(),
+  "status": zod.enum(['open', 'partly', 'sponsored', 'served']),
+  "mealsPlanned": zod.int().nullish(),
+  "note": zod.string().nullish(),
+  "servedAt": zod.string().nullish(),
+  "sponsors": zod.array(zod.object({
+  "name": zod.string().nullish().describe('The display name the sponsor chose; null = anonymous'),
+  "amountMinor": zod.int(),
+  "wholeNight": zod.boolean()
+})),
+  "seatsLeft": zod.int().nullish(),
+  "tableId": zod.string().nullish()
+}))
+})
+})
+
+
+/**
+ * @summary Masjid admin confirms the iftar was served
+ */
+export const ConfirmNightServedParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ConfirmNightServedResponse = zod.object({
+  "masjid": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "timeZone": zod.string(),
+  "lat": zod.number().nullish(),
+  "lng": zod.number().nullish(),
+  "verified": zod.boolean()
+}),
+  "today": zod.string(),
+  "canManage": zod.boolean(),
+  "isTest": zod.boolean(),
+  "paymentMode": zod.enum(['paygood', 'test']),
+  "nights": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "costMinor": zod.int(),
+  "currency": zod.string(),
+  "paidMinor": zod.int(),
+  "heldMinor": zod.int().describe('At checkout right now (held 30 minutes); never shown as sponsored'),
+  "remainingMinor": zod.int(),
+  "status": zod.enum(['open', 'partly', 'sponsored', 'served']),
+  "mealsPlanned": zod.int().nullish(),
+  "note": zod.string().nullish(),
+  "servedAt": zod.string().nullish(),
+  "sponsors": zod.array(zod.object({
+  "name": zod.string().nullish().describe('The display name the sponsor chose; null = anonymous'),
+  "amountMinor": zod.int(),
+  "wholeNight": zod.boolean()
+})),
+  "seatsLeft": zod.int().nullish(),
+  "tableId": zod.string().nullish()
+}))
+})
+
+
+/**
+ * @summary Take a whole iftar night or contribute a share (opens a PayGood checkout)
+ */
+export const CreateNightGiftParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CreateNightGiftBody = zod.object({
+  "amountMinor": zod.int().optional(),
+  "wholeNight": zod.boolean().optional(),
+  "displayName": zod.string().nullish()
+})
+
+export const CreateNightGiftResponse = zod.object({
+  "id": zod.string(),
+  "nightId": zod.string(),
+  "masjidId": zod.string(),
+  "masjidName": zod.string(),
+  "masjidCity": zod.string(),
+  "date": zod.string(),
+  "amountMinor": zod.int(),
+  "currency": zod.string(),
+  "wholeNight": zod.boolean(),
+  "displayName": zod.string().nullish(),
+  "status": zod.enum(['pending_payment', 'paid', 'failed', 'expired']),
+  "paymentProvider": zod.enum(['paygood', 'mock']),
+  "checkoutUrl": zod.string().nullish(),
+  "receiptNumber": zod.string().nullish(),
+  "isTest": zod.boolean(),
+  "served": zod.boolean(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary The signed-in person's iftar night gifts
+ */
+export const ListMyNightGiftsResponseItem = zod.object({
+  "id": zod.string(),
+  "nightId": zod.string(),
+  "masjidId": zod.string(),
+  "masjidName": zod.string(),
+  "masjidCity": zod.string(),
+  "date": zod.string(),
+  "amountMinor": zod.int(),
+  "currency": zod.string(),
+  "wholeNight": zod.boolean(),
+  "displayName": zod.string().nullish(),
+  "status": zod.enum(['pending_payment', 'paid', 'failed', 'expired']),
+  "paymentProvider": zod.enum(['paygood', 'mock']),
+  "checkoutUrl": zod.string().nullish(),
+  "receiptNumber": zod.string().nullish(),
+  "isTest": zod.boolean(),
+  "served": zod.boolean(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListMyNightGiftsResponse = zod.array(ListMyNightGiftsResponseItem)
+
+
+/**
+ * @summary One gift (checks PayGood while pending)
+ */
+export const GetNightGiftParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetNightGiftResponse = zod.object({
+  "id": zod.string(),
+  "nightId": zod.string(),
+  "masjidId": zod.string(),
+  "masjidName": zod.string(),
+  "masjidCity": zod.string(),
+  "date": zod.string(),
+  "amountMinor": zod.int(),
+  "currency": zod.string(),
+  "wholeNight": zod.boolean(),
+  "displayName": zod.string().nullish(),
+  "status": zod.enum(['pending_payment', 'paid', 'failed', 'expired']),
+  "paymentProvider": zod.enum(['paygood', 'mock']),
+  "checkoutUrl": zod.string().nullish(),
+  "receiptNumber": zod.string().nullish(),
+  "isTest": zod.boolean(),
+  "served": zod.boolean(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Give up an unpaid checkout so the night is free for others
+ */
+export const CancelNightGiftParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CancelNightGiftResponse = zod.object({
+  "id": zod.string(),
+  "nightId": zod.string(),
+  "masjidId": zod.string(),
+  "masjidName": zod.string(),
+  "masjidCity": zod.string(),
+  "date": zod.string(),
+  "amountMinor": zod.int(),
+  "currency": zod.string(),
+  "wholeNight": zod.boolean(),
+  "displayName": zod.string().nullish(),
+  "status": zod.enum(['pending_payment', 'paid', 'failed', 'expired']),
+  "paymentProvider": zod.enum(['paygood', 'mock']),
+  "checkoutUrl": zod.string().nullish(),
+  "receiptNumber": zod.string().nullish(),
+  "isTest": zod.boolean(),
+  "served": zod.boolean(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Sandbox only. Complete or decline a test payment
+ */
+export const TestPayNightGiftParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const TestPayNightGiftBody = zod.object({
+  "outcome": zod.enum(['succeed', 'fail'])
+})
+
+export const TestPayNightGiftResponse = zod.object({
+  "id": zod.string(),
+  "nightId": zod.string(),
+  "masjidId": zod.string(),
+  "masjidName": zod.string(),
+  "masjidCity": zod.string(),
+  "date": zod.string(),
+  "amountMinor": zod.int(),
+  "currency": zod.string(),
+  "wholeNight": zod.boolean(),
+  "displayName": zod.string().nullish(),
+  "status": zod.enum(['pending_payment', 'paid', 'failed', 'expired']),
+  "paymentProvider": zod.enum(['paygood', 'mock']),
+  "checkoutUrl": zod.string().nullish(),
+  "receiptNumber": zod.string().nullish(),
+  "isTest": zod.boolean(),
+  "served": zod.boolean(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
  * @summary Link a live LaunchGood campaign as an active Open Seat partner masjid (Admin only)
  */
 export const linkLaunchGoodPartnerBodyLaunchgoodCampaignIdMin = 1;

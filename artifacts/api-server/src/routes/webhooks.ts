@@ -10,6 +10,7 @@ import {
   updatePaymentEvent,
 } from "../lib/payments";
 import { logger } from "../lib/logger";
+import { findGiftByInvoice, markGiftFailed, markGiftPaid } from "../lib/nights";
 
 /**
  * POST /api/webhooks/paygood — PayGood merchant webhooks (https://docs.paygood.com/guides/webhooks).
@@ -85,7 +86,21 @@ router.post("/webhooks/paygood", async (req: RawRequest, res, next) => {
 
     if (invoiceId && (eventType === "invoices.InvoicePaid" || eventType === "invoices.InvoiceSent")) {
       const [pledge] = await db.select().from(pledgesTable).where(eq(pledgesTable.paymentReference, invoiceId)).limit(1);
-      if (!pledge) {
+      const gift = pledge ? null : await findGiftByInvoice(invoiceId);
+      if (gift) {
+        // Sponsoring a masjid's iftar night
+        if (eventType === "invoices.InvoicePaid") {
+          const updated = await markGiftPaid(gift.id, {
+            reference: invoiceId,
+            receiptNumber: body.data?.invoiceNumber ? `PG-${body.data.invoiceNumber}` : gift.receiptNumber,
+            paidAt: body.data?.paidAt ? new Date(body.data.paidAt) : new Date(),
+          });
+          message = updated ? `Iftar night gift ${gift.id.slice(0, 8)} marked paid.` : "Iftar night gift was already paid.";
+        } else {
+          message = `Invoice ${body.data?.invoiceNumber ?? invoiceId} sent to the sponsor (iftar night gift).`;
+        }
+        status = "processed";
+      } else if (!pledge) {
         message = `No Open Seat pledge for invoice ${invoiceId}.`;
       } else {
         pledgeId = pledge.id;
@@ -106,6 +121,12 @@ router.post("/webhooks/paygood", async (req: RawRequest, res, next) => {
       }
     } else if (eventType === "payments.PaymentDeclined" && invoiceId) {
       const [pledge] = await db.select().from(pledgesTable).where(eq(pledgesTable.paymentReference, invoiceId)).limit(1);
+      const gift = pledge ? null : await findGiftByInvoice(invoiceId);
+      if (gift) {
+        await markGiftFailed(gift.id);
+        status = "processed";
+        message = `Payment declined${body.data?.declineMessage ? `: ${body.data.declineMessage}` : ""}. The night was not marked sponsored.`;
+      }
       if (pledge) {
         pledgeId = pledge.id;
         await markPledgeFailed(pledge.id);

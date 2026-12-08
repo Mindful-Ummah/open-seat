@@ -3,6 +3,7 @@ import {
   db,
   usersTable,
   masjidsTable,
+  iftarNightsTable,
   inviteCodesTable,
   hostsTable,
   tablesTable,
@@ -109,6 +110,17 @@ export async function seedDemoData(): Promise<{ masjidsCreated: number; tablesCr
       })
       .returning();
     masjidsCreated++;
+  }
+
+  // 1b. Masjid Al-Noor's Ramadan calendar: 30 iftar nights open for sponsorship.
+  // Only the nights are seeded. No gifts or sponsor names are ever invented.
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(`${today}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + i);
+    await db
+      .insert(iftarNightsTable)
+      .values({ masjidId: masjidNoor!.id, date: d.toISOString().slice(0, 10), costMinor: 45000, currency: "CAD", mealsPlanned: 150 })
+      .onConflictDoNothing();
   }
 
   // 2. Seed invite codes (unused ones ready for Day 1 walkthrough)

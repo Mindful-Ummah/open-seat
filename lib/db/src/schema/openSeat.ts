@@ -188,6 +188,51 @@ export const mealConfirmationsTable = pgTable(
   ],
 );
 
+/**
+ * A masjid's Ramadan calendar: one row per iftar night it asks the community to sponsor.
+ * How much is covered is never stored here; it is always the sum of confirmed-paid gifts.
+ */
+export const iftarNightsTable = pgTable(
+  "iftar_nights",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    masjidId: uuid("masjid_id")
+      .notNull()
+      .references(() => masjidsTable.id, { onDelete: "cascade" }),
+    date: text("date").notNull(), // YYYY-MM-DD in the masjid's time zone
+    costMinor: integer("cost_minor").notNull(),
+    currency: text("currency").notNull().default("CAD"),
+    mealsPlanned: integer("meals_planned"),
+    note: text("note"),
+    servedAt: timestamp("served_at", { withTimezone: true }),
+    servedByUserId: uuid("served_by_user_id").references(() => usersTable.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("iftar_nights_masjid_date_idx").on(table.masjidId, table.date)],
+);
+
+/** A contribution towards one iftar night. Counts only once its status is "paid". */
+export const nightGiftsTable = pgTable("night_gifts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  nightId: uuid("night_id")
+    .notNull()
+    .references(() => iftarNightsTable.id, { onDelete: "cascade" }),
+  sponsorUserId: uuid("sponsor_user_id").references(() => usersTable.id, { onDelete: "set null" }),
+  amountMinor: integer("amount_minor").notNull(),
+  currency: text("currency").notNull(),
+  wholeNight: boolean("whole_night").notNull().default(false),
+  // The name the sponsor chose to show on the calendar; null = anonymous
+  displayName: text("display_name"),
+  status: text("status").notNull().default("pending_payment"), // "pending_payment" | "paid" | "failed" | "expired"
+  paymentProvider: text("payment_provider").notNull().default("mock"), // "paygood" | "mock"
+  paymentReference: text("payment_reference"),
+  checkoutUrl: text("checkout_url"),
+  receiptNumber: text("receipt_number"),
+  isTest: boolean("is_test").notNull().default(true),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const reportsTable = pgTable("reports", {
   id: uuid("id").defaultRandom().primaryKey(),
   reporterUserId: uuid("reporter_user_id")
@@ -280,4 +325,6 @@ export type ReportRecord = typeof reportsTable.$inferSelect;
 export type CampaignCacheRecord = typeof campaignCacheTable.$inferSelect;
 export type SponsorshipPlanRecord = typeof sponsorshipPlansTable.$inferSelect;
 export type ContentCardRecord = typeof contentCardsTable.$inferSelect;
+export type IftarNightRecord = typeof iftarNightsTable.$inferSelect;
+export type NightGiftRecord = typeof nightGiftsTable.$inferSelect;
 export type PaymentEventRecord = typeof paymentEventsTable.$inferSelect;

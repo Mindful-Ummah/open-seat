@@ -1,4 +1,5 @@
 import { GiveNearby } from '@/components/give-nearby';
+import { IftarCalendars } from '@/components/iftar-calendars';
 import { LaunchGoodLogo } from '@/components/launchgood-logo';
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -88,7 +89,7 @@ export default function VirtualSeatsPage() {
       </PageHeader>
 
       <nav aria-label="On this page" className="sticky top-0 z-30 -mt-2 mb-4 flex gap-1.5 overflow-x-auto bg-background/90 px-4 py-2 backdrop-blur md:top-[53px] md:px-0" data-testid="nav-give-sections">
-        {[['give-near', 'Near you'], ['give-abroad', 'Set a place abroad'], ['give-pledges', 'Your pledges'], ['give-directory', 'Campaign directory']].map(([id, label]) => (
+        {[['give-near', 'Near you'], ['give-nights', 'Sponsor an iftar night'], ['give-abroad', 'Set a place abroad'], ['give-pledges', 'Your pledges'], ['give-directory', 'Campaign directory']].map(([id, label]) => (
           <button key={id} type="button" data-testid={`jump-${id}`}
             onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
             className="shrink-0 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-semibold text-foreground transition hover:border-accent hover:bg-accent/10">
@@ -98,6 +99,8 @@ export default function VirtualSeatsPage() {
       </nav>
 
       <div id="give-near" className="scroll-mt-28"><GiveNearby /></div>
+
+      <IftarCalendars />
 
       <div id="give-abroad" className="mb-4 mt-10 scroll-mt-28 px-4 md:px-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">And further away</p>

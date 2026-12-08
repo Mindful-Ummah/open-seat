@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Shell } from '@/components/shell';
+import { JudgeTour } from '@/components/judge-tour';
 import HomePage from '@/pages/home';
 import TablesPage from '@/pages/tables';
 import TableDetailPage from '@/pages/table-detail';
@@ -13,6 +14,10 @@ import AuthPage from '@/pages/auth';
 import HostPage from '@/pages/host';
 import MasjidAdminPage from '@/pages/masjid-admin';
 import AdminPage from '@/pages/admin';
+import PledgePage from '@/pages/pledge';
+import AdminPaymentsPage from '@/pages/admin-payments';
+import SettingsPage from '@/pages/settings';
+import TestCheckoutPage from '@/pages/test-checkout';
 import {
   Route,
   Switch,
@@ -37,6 +42,10 @@ function Router() {
         <Route path="/host" component={HostPage} />
         <Route path="/masjid-admin" component={MasjidAdminPage} />
         <Route path="/admin" component={AdminPage} />
+        <Route path="/admin/payments">{() => <AdminPaymentsPage />}</Route>
+        <Route path="/settings" component={SettingsPage} />
+        <Route path="/pledges/:id" component={PledgePage} />
+        <Route path="/checkout/test/:id" component={TestCheckoutPage} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>
@@ -55,6 +64,7 @@ function App() {
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <Router />
+          <JudgeTour />
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

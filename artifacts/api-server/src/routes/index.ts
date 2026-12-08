@@ -7,6 +7,10 @@ import reportsRouter from "./reports";
 import virtualSeatsRouter from "./virtualSeats";
 import masjidsRouter from "./masjids";
 import adminRouter from "./admin";
+import placesRouter from "./places";
+import paymentsRouter from "./payments";
+import webhooksRouter from "./webhooks";
+import shareRouter from "./share";
 
 const router: IRouter = Router();
 
@@ -18,5 +22,9 @@ router.use(reportsRouter);
 router.use(virtualSeatsRouter);
 router.use(masjidsRouter);
 router.use(adminRouter);
+router.use(placesRouter);
+router.use(paymentsRouter);
+router.use(webhooksRouter);
+router.use(shareRouter);
 
 export default router;

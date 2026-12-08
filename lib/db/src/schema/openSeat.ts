@@ -39,6 +39,11 @@ export const masjidsTable = pgTable("masjids", {
   verified: boolean("verified").notNull().default(false),
   adminUserId: uuid("admin_user_id").references(() => usersTable.id, { onDelete: "set null" }),
   publicContact: text("public_contact").notNull(),
+  timeZone: text("time_zone").notNull().default("America/Toronto"),
+  // "open_seat" (added by an admin) | "osm" (imported from the OpenStreetMap masjid directory)
+  source: text("source").notNull().default("open_seat"),
+  osmRef: text("osm_ref"),
+  isDemo: boolean("is_demo").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -148,12 +153,19 @@ export const pledgesTable = pgTable("pledges", {
   launchgoodReference: text("launchgood_reference"),
   verified: boolean("verified").notNull().default(false),
   seatsServed: integer("seats_served").notNull().default(0),
-  status: text("status").notNull().default("pledged"), // "pledged" | "served" | "partly_served" | "failed"
+  // "pending_payment" (PayGood checkout open) | "awaiting_donation" (LaunchGood link, waiting to see the donor)
+  // | "pledged" | "partly_served" | "served" | "failed" | "expired"
+  status: text("status").notNull().default("pledged"),
   paymentProvider: text("payment_provider").notNull().default("mock"), // "paygood" | "launchgood_link" | "mock"
   paymentReference: text("payment_reference"),
   sponsorshipPlanId: uuid("sponsorship_plan_id").references(() => sponsorshipPlansTable.id, { onDelete: "set null" }),
   isTest: boolean("is_test").notNull().default(true),
   matchedSeats: integer("matched_seats").notNull().default(0),
+  checkoutUrl: text("checkout_url"),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  // LaunchGood link mode: the display name the sponsor said they would give on LaunchGood
+  donorDisplayName: text("donor_display_name"),
+  receiptNumber: text("receipt_number"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -218,6 +230,43 @@ export const contentCardsTable = pgTable("content_cards", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/**
+ * Every inbound webhook delivery and every reconciliation event, kept for the admin
+ * Payments screen (receipts, webhook logs). Payloads never contain card data.
+ */
+export const paymentEventsTable = pgTable(
+  "payment_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    provider: text("provider").notNull(), // "paygood" | "launchgood" | "mock"
+    eventType: text("event_type").notNull(),
+    externalId: text("external_id").notNull(),
+    signatureValid: boolean("signature_valid"),
+    status: text("status").notNull().default("received"), // "processed" | "ignored" | "rejected" | "error" | "received"
+    pledgeId: uuid("pledge_id").references(() => pledgesTable.id, { onDelete: "set null" }),
+    amountMinor: integer("amount_minor"),
+    currency: text("currency"),
+    message: text("message"),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("payment_events_provider_external_idx").on(table.provider, table.externalId)],
+);
+
+/** Small key/value store for integration state (e.g. the PayGood webhook endpoint id and signing secret). */
+export const integrationSettingsTable = pgTable("integration_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Cache for free public lookups: OpenStreetMap masjid directory tiles and Nominatim geocoding. */
+export const lookupCacheTable = pgTable("lookup_cache", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export type UserRecord = typeof usersTable.$inferSelect;
 export type MasjidRecord = typeof masjidsTable.$inferSelect;
 export type InviteCodeRecord = typeof inviteCodesTable.$inferSelect;
@@ -231,3 +280,4 @@ export type ReportRecord = typeof reportsTable.$inferSelect;
 export type CampaignCacheRecord = typeof campaignCacheTable.$inferSelect;
 export type SponsorshipPlanRecord = typeof sponsorshipPlansTable.$inferSelect;
 export type ContentCardRecord = typeof contentCardsTable.$inferSelect;
+export type PaymentEventRecord = typeof paymentEventsTable.$inferSelect;

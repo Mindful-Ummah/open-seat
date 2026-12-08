@@ -12,4 +12,6 @@ export type GetHomeSummaryParams = {
   lng?: number;
   city?: string;
   guestGender?: GetHomeSummaryGuestGender;
+  /** IANA time zone of the viewer (e.g. America/Detroit) for a correct local maghrib. */
+  tz?: string;
 };

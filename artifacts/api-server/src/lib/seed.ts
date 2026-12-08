@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import {
   db,
   usersTable,
@@ -9,7 +9,9 @@ import {
   partnerMasjidsTable,
   contentCardsTable,
 } from "@workspace/db";
-import { calculateMaghrib, getTodayDateString } from "./prayerTime";
+import { calculateMaghribInZone, getLocalDateString } from "./prayerTime";
+import { seedWorldDemoData } from "./seedWorld";
+import { ensureFeaturedCampaign } from "./partners";
 
 export const DEMO_USERS = {
   admin: { email: "admin@openseat.app", firstName: "Hussein", gender: "brother" as const, isAdmin: true },
@@ -47,8 +49,8 @@ async function upsertUser(u: {
 }
 
 export async function seedDemoData(): Promise<{ masjidsCreated: number; tablesCreated: number }> {
-  const today = getTodayDateString();
-  const { maghribTime } = calculateMaghrib(today, 43.6532, -79.3832);
+  const today = getLocalDateString("America/Toronto");
+  const { maghribTime } = calculateMaghribInZone(today, 43.6532, -79.3832, "America/Toronto");
 
   const adminUser = await upsertUser(DEMO_USERS.admin);
   const masjidAdminUser = await upsertUser(DEMO_USERS.masjid_admin);
@@ -176,7 +178,16 @@ export async function seedDemoData(): Promise<{ masjidsCreated: number; tablesCr
   const existingTodayTables = await db
     .select({ id: tablesTable.id })
     .from(tablesTable)
-    .where(eq(tablesTable.date, today));
+    .where(
+      and(
+        eq(tablesTable.date, today),
+        or(
+          eq(tablesTable.hostId, sisterHost!.id),
+          eq(tablesTable.hostId, brotherHost!.id),
+          eq(tablesTable.masjidId, masjidNoor!.id),
+        ),
+      ),
+    );
 
   if (existingTodayTables.length === 0) {
     await db.insert(tablesTable).values([
@@ -313,6 +324,12 @@ export async function seedDemoData(): Promise<{ masjidsCreated: number; tablesCr
       },
     ]);
   }
+
+  // 7. World demo data for the map (Canada, USA, Middle East, Africa, India, Pakistan, Asia)
+  const world = await seedWorldDemoData();
+  await ensureFeaturedCampaign();
+  masjidsCreated += world.masjidsCreated;
+  tablesCreated += world.tablesCreated;
 
   return { masjidsCreated, tablesCreated };
 }

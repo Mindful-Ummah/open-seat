@@ -1,14 +1,15 @@
+import { GiveNearby } from '@/components/give-nearby';
+import { LaunchGoodLogo } from '@/components/launchgood-logo';
 import { useState } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { HeartHandshake, ExternalLink, CheckCircle2, Clock, Sparkles, ShieldCheck, Search, Plus, Radio } from 'lucide-react';
+import { HeartHandshake, ExternalLink, Sparkles, ShieldCheck, Search, Plus, Radio, ChevronRight } from 'lucide-react';
 import {
   useGetCurrentUser,
   useListVirtualSeatPartners,
   getListVirtualSeatPartnersQueryKey,
   useListMyPledges,
   getListMyPledgesQueryKey,
-  useCreateVirtualSeatPledge,
   useConfirmVirtualSeatMeals,
   useSearchLaunchGoodCampaigns,
   getSearchLaunchGoodCampaignsQueryKey,
@@ -16,10 +17,18 @@ import {
 } from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, btnAmber, btnPrimary, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
+import { PledgeStatusBadge, TestPaymentLabel, formatMoney, isSampleCampaign } from '@/components/payments';
+import { PledgeDialog, type PledgePartner } from '@/components/pledge-dialog';
+import { GrowingTable } from '@/cinema';
 import { cn } from '@/lib/utils';
 
-function formatMoney(minor: number, currency: string) {
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'CAD', maximumFractionDigits: 0 }).format(minor / 100);
+/** The date a partner masjid is serving iftar "today" in its own timezone (for meal confirmations). */
+function localDate(timeZone: string) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
 }
 
 export default function VirtualSeatsPage() {
@@ -31,50 +40,34 @@ export default function VirtualSeatsPage() {
 
   const partners = useListVirtualSeatPartners({ query: { queryKey: getListVirtualSeatPartnersQueryKey() } });
   const myPledges = useListMyPledges({ query: { enabled: !!user, queryKey: getListMyPledgesQueryKey() } });
-  const pledgeMutation = useCreateVirtualSeatPledge();
   const confirmMutation = useConfirmVirtualSeatMeals();
   const linkPartnerMutation = useLinkLaunchGoodPartner();
 
   const [selectedSeats, setSelectedSeats] = useState<Record<string, number>>({});
   const [confirmCounts, setConfirmCounts] = useState<Record<string, string>>({});
+  const [pledgeFor, setPledgeFor] = useState<PledgePartner | null>(null);
+  const [, navigate] = useLocation();
   const [lgInput, setLgInput] = useState('iftar');
   const [lgQuery, setLgQuery] = useState('iftar');
 
-  const lgSearchParams = { q: lgQuery, limit: 8 };
+  const [lgSort, setLgSort] = useState<'' | 'needs_love' | 'almost_funded' | 'ending_soon' | 'newest'>('');
+  const lgSearchParams = { q: lgQuery, limit: 8, ...(lgSort ? { sort: lgSort } : {}) };
   const lgCampaigns = useSearchLaunchGoodCampaigns(lgSearchParams, {
     query: { queryKey: getSearchLaunchGoodCampaignsQueryKey(lgSearchParams) },
   });
   const linkedCampaignIds = new Set((partners.data ?? []).map((p) => p.launchgoodCampaignId));
 
-  const today = new Date().toISOString().slice(0, 10);
 
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: getListVirtualSeatPartnersQueryKey() });
     qc.invalidateQueries({ queryKey: getListMyPledgesQueryKey() });
   };
 
-  const handlePledge = (partnerId: string) => {
-    const seats = selectedSeats[partnerId] ?? 2;
-    pledgeMutation.mutate(
-      { data: { partnerMasjidId: partnerId, seats, mealDate: today } },
-      {
-        onSuccess: (p) => {
-          refreshAll();
-          toast({
-            title: `${p.seats} virtual seat${p.seats === 1 ? '' : 's'} pledged`,
-            description: 'Status starts as Pledged and moves to Served once the partner masjid confirms meals served.',
-          });
-        },
-        onError: (e) => toast({ title: 'Could not pledge seats', description: errorText(e), variant: 'destructive' }),
-      },
-    );
-  };
-
-  const handleConfirm = (partnerId: string) => {
+  const handleConfirm = (partnerId: string, timeZone: string) => {
     const count = Number(confirmCounts[partnerId] ?? '0');
     if (Number.isNaN(count) || count < 0) return;
     confirmMutation.mutate(
-      { data: { partnerMasjidId: partnerId, mealDate: today, mealsServed: count } },
+      { data: { partnerMasjidId: partnerId, mealDate: localDate(timeZone), mealsServed: count } },
       {
         onSuccess: (r) => {
           refreshAll();
@@ -90,9 +83,27 @@ export default function VirtualSeatsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="LaunchGood · Virtual Seats" title="Set a place abroad">
-        Sponsor iftar seats at verified partner masjids. Every seat stays marked as pledged until the partner confirms meals were served.
+      <PageHeader eyebrow={<span className="inline-flex items-center gap-2">Virtual seats · with <LaunchGoodLogo className="h-3.5 text-foreground" /></span>} title="Give, near and far">
+        See what’s needed close to home first, then set a place at an iftar table abroad.
       </PageHeader>
+
+      <nav aria-label="On this page" className="sticky top-0 z-30 -mt-2 mb-4 flex gap-1.5 overflow-x-auto bg-background/90 px-4 py-2 backdrop-blur md:top-[53px] md:px-0" data-testid="nav-give-sections">
+        {[['give-near', 'Near you'], ['give-abroad', 'Set a place abroad'], ['give-pledges', 'Your pledges'], ['give-directory', 'Campaign directory']].map(([id, label]) => (
+          <button key={id} type="button" data-testid={`jump-${id}`}
+            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
+            className="shrink-0 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-semibold text-foreground transition hover:border-accent hover:bg-accent/10">
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div id="give-near" className="scroll-mt-28"><GiveNearby /></div>
+
+      <div id="give-abroad" className="mb-4 mt-10 scroll-mt-28 px-4 md:px-0">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">And further away</p>
+        <h2 className="font-display mt-1 text-2xl md:text-3xl">Set a place abroad</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Sponsor iftar seats at partner masjids. Every seat stays marked as pledged until the partner confirms meals were served.</p>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 px-4 md:px-0 lg:grid-cols-12 lg:gap-6">
         <div className="space-y-4 lg:col-span-7">
@@ -115,7 +126,12 @@ export default function VirtualSeatsPage() {
                 <Panel key={p.id} className="space-y-4" data-testid={`card-partner-${p.id}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">{p.city}, {p.country}</p>
+                      <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+                        {p.city}, {p.country}
+                        {isSampleCampaign(p.launchgoodCampaignId)
+                          ? <TestPaymentLabel>Sample campaign</TestPaymentLabel>
+                          : <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/10 px-2 py-0.5 text-[10px] tracking-[0.12em] text-emerald-700" data-testid={`badge-live-${p.id}`}><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Live on <LaunchGoodLogo className="h-2.5" /></span>}
+                      </p>
                       <h2 className="font-display mt-1 text-2xl">{p.name}</h2>
                       <p className="text-xs text-muted-foreground">{p.campaignTitle} · {p.campaignOrganisation}</p>
                     </div>
@@ -125,7 +141,7 @@ export default function VirtualSeatsPage() {
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
                     >
-                      LaunchGood <ExternalLink className="h-3.5 w-3.5" />
+                      <LaunchGoodLogo className="h-3.5" /> <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   </div>
 
@@ -138,6 +154,16 @@ export default function VirtualSeatsPage() {
                       <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
+
+                  <GrowingTable
+                    seats={p.pledgedTonight}
+                    litCount={p.servedTonight}
+                    caption={
+                      p.pledgedTonight === 0
+                        ? 'No paid seats at this table yet tonight. Be the first place set.'
+                        : `${p.pledgedTonight} paid place${p.pledgedTonight === 1 ? '' : 's'} set · ${p.servedTonight} confirmed served`
+                    }
+                  />
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-2xl bg-secondary/70 p-3">
@@ -172,15 +198,12 @@ export default function VirtualSeatsPage() {
                     {user ? (
                       <button
                         type="button"
-                        onClick={() => handlePledge(p.id)}
-                        disabled={pledgeMutation.isPending}
+                        onClick={() => setPledgeFor({ ...p, initialSeats: seats })}
                         className={cn(btnAmber, 'mt-3')}
                         data-testid={`button-pledge-${p.id}`}
                       >
                         <HeartHandshake className="h-4 w-4" />
-                        {pledgeMutation.isPending
-                          ? 'Pledging...'
-                          : `Pledge ${seats} seat${seats === 1 ? '' : 's'} · ${formatMoney(totalMinor, p.currency)}`}
+                        {`Sponsor ${seats} seat${seats === 1 ? '' : 's'} · ${formatMoney(totalMinor, p.currency)}`}
                       </button>
                     ) : (
                       <Link href="/auth" className={cn(btnPrimary, 'mt-3')} data-testid="link-pledge-signin">
@@ -188,17 +211,24 @@ export default function VirtualSeatsPage() {
                       </Link>
                     )}
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Donation mode: {p.donationMode}. {p.donationMode !== 'paygood_live' ? 'Test/sandbox pledge — no real card charged.' : 'Processed securely via PayGood / LaunchGood.'}
+                      {isSampleCampaign(p.launchgoodCampaignId) || p.donationMode === 'paygood_live'
+                        ? <>Sadaqah, paid with PayGood{p.donationMode !== 'paygood_live' ? ' (test payment, no real card charged)' : ''} or given directly on LaunchGood. Seats count only once payment clears.</>
+                        : <>Sadaqah, given on this campaign’s own LaunchGood page (real money, straight to {p.campaignOrganisation}). Seats count once your name shows on its public supporter list.</>}
                     </p>
                   </div>
 
-                  {canConfirm && (
+                  {!isSampleCampaign(p.launchgoodCampaignId) && (
+                    <p className="text-xs text-muted-foreground" data-testid={`note-live-campaign-${p.id}`}>
+                      Linked from LaunchGood: the amount raised and supporter list above are live. {p.campaignOrganisation} does not report meals to Open Seat, so nothing here is marked served.
+                    </p>
+                  )}
+                  {canConfirm && isSampleCampaign(p.launchgoodCampaignId) && (
                     <div className="rounded-2xl border border-accent/40 bg-accent/5 p-4 space-y-2.5">
                       <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent">
                         <ShieldCheck className="h-4 w-4" />Partner meal confirmation
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Confirm how many meals {p.name} served tonight ({today}). Pledges move from Pledged to Served in oldest-first order.
+                        Confirm how many meals {p.name} served tonight ({localDate(p.timeZone)}, local time). Pledges move from Pledged to Served in oldest-first order.
                       </p>
                       <div className="flex gap-2">
                         <input
@@ -213,7 +243,7 @@ export default function VirtualSeatsPage() {
                         />
                         <button
                           type="button"
-                          onClick={() => handleConfirm(p.id)}
+                          onClick={() => handleConfirm(p.id, p.timeZone)}
                           disabled={confirmMutation.isPending || !confirmCounts[p.id]}
                           className="h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                           data-testid={`button-confirm-meals-${p.id}`}
@@ -229,7 +259,7 @@ export default function VirtualSeatsPage() {
           )}
         </div>
 
-        <div className="space-y-4 lg:col-span-5">
+        <div id="give-pledges" className="scroll-mt-28 space-y-4 lg:col-span-5">
           <Panel className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl">Your pledges</h2>
@@ -242,59 +272,66 @@ export default function VirtualSeatsPage() {
             ) : !myPledges.data?.length ? (
               <p className="text-sm text-muted-foreground">You haven't pledged any virtual seats yet.</p>
             ) : (
-              <ul className="divide-y divide-border" data-testid="list-my-pledges">
+              <ul className="-mx-2 divide-y divide-border" data-testid="list-my-pledges">
                 {myPledges.data.map((pl) => (
-                  <li key={pl.id} className="py-3 first:pt-0 last:pb-0" data-testid={`row-pledge-${pl.id}`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold">{pl.partnerMasjidName}</p>
-                        <p className="text-xs text-muted-foreground">{pl.mealDate} · {pl.seats} seat{pl.seats === 1 ? '' : 's'} ({formatMoney(pl.amountMinor, pl.currency)})</p>
+                  <li key={pl.id} data-testid={`row-pledge-${pl.id}`}>
+                    <Link href={`/pledges/${pl.id}`} className="flex items-center gap-3 rounded-2xl px-2 py-3 transition hover:bg-secondary/60">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="truncate text-sm font-semibold">{pl.partnerMasjidName}</p>
+                          <PledgeStatusBadge pledge={pl} className="shrink-0" />
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {pl.mealDate} · {pl.seats} seat{pl.seats === 1 ? '' : 's'} · {formatMoney(pl.amountMinor, pl.currency)}
+                          {pl.receiptNumber ? ` · ${pl.receiptNumber}` : ''}{pl.isTest ? ' · test' : ''}
+                        </p>
                       </div>
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider',
-                          pl.status === 'served'
-                            ? 'bg-primary text-primary-foreground'
-                            : pl.status === 'partly_served'
-                              ? 'bg-accent/25 text-foreground'
-                              : 'bg-secondary text-muted-foreground',
-                        )}
-                        data-testid={`status-pledge-${pl.id}`}
-                      >
-                        {pl.status === 'served' ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                        {pl.status.replace('_', ' ')}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {pl.seatsServed} of {pl.seats} served{pl.isTest ? ' · test mode' : ''}
-                    </p>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </Link>
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
 
-          {partners.data?.[0]?.recentDonors?.length ? (
-            <Panel className="bg-secondary/60 space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Recent LaunchGood supporters</p>
+          {(partners.data ?? []).filter((sp) => sp.recentDonors?.length).map((sp) => (
+            <Panel key={sp.id} className="bg-secondary/60 space-y-2.5" data-testid={`panel-supporters-${sp.id}`}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+                  {isSampleCampaign(sp.launchgoodCampaignId) ? 'Sample supporter list' : 'Live supporters'}
+                </p>
+                {!isSampleCampaign(sp.launchgoodCampaignId) && <LaunchGoodLogo className="h-3.5 text-foreground" />}
+              </div>
+              <p className="text-xs text-muted-foreground">{sp.campaignTitle}{isSampleCampaign(sp.launchgoodCampaignId) ? '' : ' · public supporters, as LaunchGood shows them'}</p>
               <ul className="space-y-2">
-                {partners.data[0].recentDonors.map((d, idx) => (
-                  <li key={idx} className="flex items-center justify-between text-sm">
-                    <span>{d.name}</span>
-                    {d.amountMinor != null && <span className="font-mono-ui text-xs text-muted-foreground">{formatMoney(d.amountMinor, partners.data![0]!.currency)}</span>}
+                {sp.recentDonors.map((d, idx) => (
+                  <li key={idx} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="truncate">{d.name}</span>
+                    {d.amountMinor != null && <span className="font-mono-ui shrink-0 text-xs text-muted-foreground">{formatMoney(d.amountMinor, sp.currency)}</span>}
                   </li>
                 ))}
               </ul>
             </Panel>
-          ) : null}
+          ))}
         </div>
       </div>
 
-      <section className="mt-8 px-4 md:px-0 space-y-4" data-testid="section-live-launchgood">
+      <PledgeDialog
+        partner={pledgeFor}
+        onClose={() => setPledgeFor(null)}
+        onCreated={(pl) => {
+          refreshAll();
+          setPledgeFor(null);
+          navigate(pl.checkoutUrl?.startsWith('/') ? pl.checkoutUrl : `/pledges/${pl.id}`);
+        }}
+      />
+
+      <section id="give-directory" className="mt-8 scroll-mt-28 px-4 md:px-0 space-y-4" data-testid="section-live-launchgood">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">LaunchGood Directory</p>
+              <LaunchGoodLogo className="mb-2 h-5 text-foreground" />
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Campaign directory</p>
               {lgCampaigns.data?.live && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                   <Radio className="h-3 w-3" />Live from LaunchGood
@@ -328,7 +365,15 @@ export default function VirtualSeatsPage() {
           </form>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={lgSort} onChange={(e) => setLgSort(e.target.value as typeof lgSort)} aria-label="Sort campaigns" data-testid="select-lg-sort"
+            className="h-8 rounded-full border border-border bg-card px-3 text-xs font-medium">
+            <option value="">Best match</option>
+            <option value="needs_love">Needs love</option>
+            <option value="almost_funded">Almost funded</option>
+            <option value="ending_soon">Ending soon</option>
+            <option value="newest">Newest</option>
+          </select>
           {['iftar', 'ramadan', 'masjid', 'food'].map((topic) => (
             <button
               key={topic}
@@ -370,11 +415,6 @@ export default function VirtualSeatsPage() {
                 <Panel key={c.launchgoodCampaignId} className="flex flex-col justify-between gap-4" data-testid={`card-lg-campaign-${c.launchgoodCampaignId}`}>
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {c.zakatVerified && (
-                        <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-foreground">
-                          Zakat verified
-                        </span>
-                      )}
                       {c.location && (
                         <span className="text-[11px] font-medium text-muted-foreground">{c.location}</span>
                       )}
@@ -406,7 +446,7 @@ export default function VirtualSeatsPage() {
                         rel="noreferrer"
                         className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-95"
                       >
-                        Give on LaunchGood <ExternalLink className="h-3.5 w-3.5" />
+                        Give on <LaunchGoodLogo className="h-3.5" /> <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                       {user?.isAdmin && (
                         <button

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock, MapPin, Phone, Clock, Landmark, Users, CheckCircle2, Flag, MoonStar, XCircle } from 'lucide-react';
+import { ArrowLeft, Lock, MapPin, Phone, Clock, Landmark, Users, CheckCircle2, Flag, MoonStar, XCircle, Share2 } from 'lucide-react';
 import {
   useGetCurrentUser,
   useGetTableDetail,
@@ -16,6 +16,7 @@ import {
 import { Panel, SkeletonBlock, TypeBadge, btnPrimary, btnAmber, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { SeatLitMoment, preloadCinema } from '@/cinema';
 
 const REPORT_REASONS = [
   'Safety concern',
@@ -115,7 +116,37 @@ export default function TableDetailPage() {
     );
   };
 
+  const handleShare = async () => {
+    // The /api/share page carries the link-preview tags, then sends people on to this table.
+    const url = `${window.location.origin}/api/share/t/${id}`;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'Open Seat',
+          text: 'A seat is open at iftar. Have a look at this table on Open Seat.',
+          url,
+        });
+        return;
+      } catch (e) {
+        if ((e as Error)?.name === 'AbortError') return; // share sheet dismissed
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'Link copied', description: 'Paste it into a message to share this table.' });
+    } catch {
+      toast({ title: 'Could not copy the link', description: url, variant: 'destructive' });
+    }
+  };
+
   const hasConfirmedClaim = t?.myClaim?.status === 'confirmed';
+  // Warm the 3D chunk while the user reads, so the "seat is taken" moment is instant.
+  const canClaimNow = !!user && t?.status === 'open';
+  useEffect(() => {
+    if (!canClaimNow) return;
+    const id = setTimeout(() => preloadCinema().catch(() => undefined), 1500);
+    return () => clearTimeout(id);
+  }, [canClaimNow]);
 
   return (
     <div className="px-4 pt-5 md:px-0 md:pt-8">
@@ -172,6 +203,15 @@ export default function TableDetailPage() {
           </div>
 
           <div className="space-y-3 lg:col-span-5">
+            {hasConfirmedClaim && (
+              <SeatLitMoment
+                playKey={t.myClaim!.id}
+                seatCount={t.seatsTotal}
+                litCount={t.seatsTotal - t.seatsLeft}
+                partySize={t.myClaim!.partySize}
+                caption={`Your lantern is lit: seat confirmed for a party of ${t.myClaim!.partySize}. ${t.seatsLeft} of ${t.seatsTotal} seats still open.`}
+              />
+            )}
             {t.canRevealPrivateDetails && t.address ? (
               <Panel className="border-accent/50 space-y-4" data-testid="panel-private-details">
                 <div className="flex items-center gap-2 text-accent">
@@ -265,6 +305,10 @@ export default function TableDetailPage() {
                 )}
               </Panel>
             )}
+
+            <button type="button" onClick={handleShare} className={cn(btnGhost, 'w-full')} data-testid="button-share">
+              <Share2 className="h-4 w-4" />Share this table
+            </button>
 
             {user && (
               <div className="pt-1">

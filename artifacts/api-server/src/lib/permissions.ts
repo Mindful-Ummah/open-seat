@@ -156,6 +156,13 @@ export function can(
       if (table.status !== "open") {
         return { allowed: false, reason: "This table is no longer open." };
       }
+      // A host never claims a seat at their own table (it would hide real open seats).
+      if (
+        (table.hostUserId && table.hostUserId === user.id) ||
+        (table.hostId && user.activeHostId && table.hostId === user.activeHostId)
+      ) {
+        return { allowed: false, reason: "You are hosting this table, so you can't claim a seat at it." };
+      }
       const size = ctx.partySize ?? 1;
       if (size < 1 || size > 4) {
         return { allowed: false, reason: "You can claim between 1 and 4 seats." };

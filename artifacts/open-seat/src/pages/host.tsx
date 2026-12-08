@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Landmark, Plus, X } from 'lucide-react';
+import { Landmark, Plus, X, MapPin } from 'lucide-react';
 import {
   useGetCurrentUser, useGetHostStatus, getGetHostStatusQueryKey, useRedeemInviteCode,
   useListHostTables, getListHostTablesQueryKey, useCreateTable, getListTablesQueryKey,
@@ -10,6 +10,7 @@ import {
 } from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, TypeBadge, TYPE_LABEL, btnPrimary, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
+import { PlaceSuggest } from '@/components/place-suggest';
 import { cn } from '@/lib/utils';
 
 export default function HostPage() {
@@ -188,6 +189,8 @@ function CreateTableForm({ allowed, onDone }: { allowed: string[]; onDone: () =>
   const today = new Date().toISOString().slice(0, 10);
   const [f, setF] = useState({ type: (allowed[0] ?? '') as TableInputType | '', date: today, iftarTime: '', seatsTotal: '4', foodNote: '', rulesNote: '', householdNote: '', neighbourhood: '', address: '', contactName: '', contactValue: '' });
   const [err, setErr] = useState('');
+  // Centre of the area picked from the suggestions: this, not the home, is what the public map pin uses.
+  const [area, setArea] = useState<{ name: string; context: string; lat: number; lng: number } | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   return (
@@ -199,7 +202,8 @@ function CreateTableForm({ allowed, onDone }: { allowed: string[]; onDone: () =>
         create.mutate({ data: {
           type: f.type, date: f.date, iftarTime: f.iftarTime || undefined, seatsTotal: Number(f.seatsTotal),
           foodNote: f.foodNote, rulesNote: f.rulesNote || undefined, householdNote: f.householdNote || undefined,
-          neighbourhood: f.neighbourhood, address: f.address, contactName: f.contactName, contactValue: f.contactValue,
+          neighbourhood: f.neighbourhood, address: f.address,
+          ...(area && area.name === f.neighbourhood ? { latitude: area.lat, longitude: area.lng } : {}), contactName: f.contactName, contactValue: f.contactValue,
         } }, {
           onSuccess: () => {
             qc.invalidateQueries({ queryKey: getListHostTablesQueryKey() });
@@ -220,10 +224,30 @@ function CreateTableForm({ allowed, onDone }: { allowed: string[]; onDone: () =>
         <div className="grid grid-cols-2 gap-3">
           <div><label className={labelCls}>Date</label><input type="date" required className={inputCls} value={f.date} onChange={set('date')} data-testid="input-date" /></div>
           <div><label className={labelCls}>Iftar time</label><input type="time" className={inputCls} value={f.iftarTime} onChange={set('iftarTime')} data-testid="input-iftar-time" /></div>
+          <p className="col-span-2 -mt-1.5 text-[11px] text-muted-foreground">Leave the time empty to use maghrib for your area on that date.</p>
         </div>
         <div><label className={labelCls}>Seats</label><input type="number" min={1} max={200} required className={inputCls} value={f.seatsTotal} onChange={set('seatsTotal')} data-testid="input-seats" /></div>
         <div><label className={labelCls}>What's on the table</label><textarea required maxLength={300} rows={2} className={cn(inputCls, 'h-auto py-3')} value={f.foodNote} onChange={set('foodNote')} placeholder="Lentil soup, rice, dates, chai" data-testid="input-food" /></div>
-        <div><label className={labelCls}>Neighbourhood (public)</label><input required maxLength={120} className={inputCls} value={f.neighbourhood} onChange={set('neighbourhood')} data-testid="input-neighbourhood" /></div>
+        <div>
+          <label className={labelCls}>Neighbourhood (public)</label>
+          <PlaceSuggest
+            forHost
+            required
+            maxLength={120}
+            value={f.neighbourhood}
+            onChange={(text) => { setF({ ...f, neighbourhood: text }); if (area && text !== area.name) setArea(null); }}
+            onPick={(p) => { setArea(p); setF({ ...f, neighbourhood: p.name }); }}
+            inputClassName={inputCls}
+            placeholder="Start typing your area, e.g. Scarborough"
+            testId="input-neighbourhood"
+          />
+          <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground" data-testid="text-area-hint">
+            <MapPin className={cn('mt-0.5 h-3 w-3 shrink-0', area ? 'text-accent' : '')} />
+            {area
+              ? <span><span className="font-semibold text-foreground">{area.name}{area.context ? `, ${area.context}` : ''}.</span> Guests see this area on the map, about 1 km wide. Never your home.</span>
+              : <span>Pick your area from the list. Guests see the area on the map, never your home.</span>}
+          </p>
+        </div>
         <div><label className={labelCls}>Street address (private)</label><input required minLength={3} maxLength={250} className={inputCls} value={f.address} onChange={set('address')} data-testid="input-address" /></div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className={labelCls}>Contact name</label><input required maxLength={80} className={inputCls} value={f.contactName} onChange={set('contactName')} data-testid="input-contact-name" /></div>

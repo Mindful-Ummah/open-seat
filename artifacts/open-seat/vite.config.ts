@@ -69,6 +69,11 @@ export default defineConfig({
     strictPort: true,
     host: '0.0.0.0',
     allowedHosts: true,
+    // Local dev only: Replit's path router sends /api to the API server.
+    // Off Replit, set API_PROXY_TARGET (e.g. http://localhost:8080) to do the same.
+    ...(process.env.API_PROXY_TARGET
+      ? { proxy: { '/api': { target: process.env.API_PROXY_TARGET, changeOrigin: false } } }
+      : {}),
     fs: {
       strict: true,
     },

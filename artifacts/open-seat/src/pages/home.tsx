@@ -1,14 +1,15 @@
+import { startJudgeTour } from '@/components/judge-tour';
 import { Link } from 'wouter';
-import { ArrowRight, MoonStar } from 'lucide-react';
+import { Compass, ArrowRight, MoonStar } from 'lucide-react';
 import { useGetCurrentUser, useGetHomeSummary, getGetHomeSummaryQueryKey } from '@workspace/api-client-react';
 import { Panel, SkeletonBlock, btnAmber } from '@/components/shell';
+import { DuskTableHero } from '@/cinema';
 
 export default function HomePage() {
   const { data: session } = useGetCurrentUser();
   const user = session?.user ?? null;
   const params = user?.gender ? { guestGender: user.gender } : undefined;
   const { data, isLoading, isError, refetch } = useGetHomeSummary(params, { query: { queryKey: getGetHomeSummaryQueryKey(params) } });
-  const img = import.meta.env.BASE_URL + 'images/table-at-dusk.png';
   const dateLabel = data?.date
     ? new Date(data.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
     : '';
@@ -16,8 +17,12 @@ export default function HomePage() {
   return (
     <div>
       <section className="relative overflow-hidden md:mt-6 md:rounded-[2rem]">
-        <img src={img} alt="A low wooden iftar table set at dusk in a courtyard, lit by brass lanterns" className="absolute inset-0 h-full w-full object-cover" data-testid="img-hero" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[hsl(238_50%_10%/0.55)] via-[hsl(238_45%_12%/0.18)] to-[hsl(238_50%_8%/0.92)]" />
+        <DuskTableHero
+          className="absolute inset-0"
+          openSeats={data?.openSeatsNearby}
+          maghribFraction={data?.fractionUntilMaghrib}
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[hsl(238_50%_8%/0.5)] via-[hsl(238_45%_12%/0.0)] to-[hsl(238_50%_7%/0.9)] md:via-[hsl(238_45%_12%/0.05)]" data-testid="img-hero" />
         <div className="relative flex min-h-[78dvh] flex-col justify-between px-5 pb-6 pt-8 text-[hsl(40_50%_95%)] md:min-h-[540px] md:px-10 md:py-10 lg:min-h-[580px] lg:px-12">
           <div className="rise flex items-center justify-between md:hidden">
             <span className="font-display text-xl">Open Seat</span>
@@ -68,6 +73,9 @@ export default function HomePage() {
               <Link href="/host" className="inline-flex h-12 items-center justify-center rounded-2xl border border-white/30 text-[15px] font-semibold backdrop-blur-sm transition-colors hover:bg-white/10" data-testid="button-set-table">
                 Set a table
               </Link>
+              <button type="button" onClick={startJudgeTour} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-white/85 underline-offset-4 transition hover:text-white hover:underline sm:col-span-2 lg:col-span-1" data-testid="button-start-tour">
+                <Compass className="h-4 w-4 text-[hsl(36_90%_62%)]" />New here? Take the 2-minute tour
+              </button>
             </div>
           </div>
         </div>
@@ -98,10 +106,14 @@ export default function HomePage() {
           <Panel className="bg-secondary/60">
             <p className="font-display text-lg">Every host is vouched for.</p>
             <p className="mt-1 text-sm text-muted-foreground">A host can only set a table with a single-use code from their masjid. Addresses stay private until a seat is confirmed.</p>
-            {data?.donationMode && <p className="mt-3 text-xs text-muted-foreground">Virtual seats for fasting people abroad are funded through LaunchGood ({data.donationMode}).</p>}
-            <Link href="/virtual-seats" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid="link-home-virtual-seats">
-              Sponsor a virtual seat <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+              <Link href="/virtual-seats" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid="link-home-give-near">
+                See what’s needed near you <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link href="/virtual-seats" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid="link-home-virtual-seats">
+                Sponsor a seat abroad <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </Panel>
           {user && (user.masjidAdminForIds.length > 0 || user.isAdmin) && (
             <div className="flex gap-2">

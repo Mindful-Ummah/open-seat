@@ -47,6 +47,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "catalog:",
     "@workspace/api-client-react": "workspace:*",
     "@workspace/replit-auth-web": "workspace:*",
@@ -76,6 +77,11 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "maplibre-gl": "^6.21.0"
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "maplibre-gl": "^6.21.0",
+    "postprocessing": "^6.39.6",
+    "three": "^0.187.0"
   }
 }

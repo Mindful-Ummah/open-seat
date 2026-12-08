@@ -21,12 +21,29 @@ export interface LaunchGoodCampaign {
   zakatEligible?: boolean;
   zakatVerified?: boolean;
   status?: string;
+  /** LaunchGood category slugs, e.g. "food-water", "mosque-community". */
+  categories?: string[];
+  latitude?: number | null;
+  longitude?: number | null;
+  daysLeft?: number | null;
 }
+
+/** LaunchGood asked us to slow down (HTTP 429). */
+export class LaunchGoodRateLimited extends Error {
+  constructor(public retryAfterSeconds: number) {
+    super(`LaunchGood rate limit reached; retry in ${retryAfterSeconds}s`);
+  }
+}
+
+export const CAMPAIGN_SORTS = ["almost_funded", "newest", "needs_love", "ending_soon"] as const;
+export type CampaignSort = (typeof CAMPAIGN_SORTS)[number];
 
 export interface LaunchGoodDonor {
   name: string;
   amountMinor?: number;
+  currency?: string;
   createdAt?: string;
+  isAnonymous?: boolean;
 }
 
 const MOCK_CAMPAIGNS: LaunchGoodCampaign[] = [
@@ -64,12 +81,20 @@ const MOCK_CAMPAIGNS: LaunchGoodCampaign[] = [
   },
 ];
 
+// Mock mode only: clearly labelled sample rows, never presented as real people (Rule 5).
 const MOCK_DONORS: LaunchGoodDonor[] = [
-  { name: "Amina K.", amountMinor: 2000, createdAt: "2026-12-07T15:10:00Z" },
-  { name: "Tariq M.", amountMinor: 4000, createdAt: "2026-12-07T14:25:00Z" },
-  { name: "Supporter", amountMinor: 1000, createdAt: "2026-12-07T12:40:00Z" },
-  { name: "Yusuf H.", amountMinor: 2500, createdAt: "2026-12-07T10:15:00Z" },
+  { name: "Sample donor (mock data)", amountMinor: 2000, createdAt: "2026-12-07T15:10:00Z" },
+  { name: "Sample donor (mock data)", amountMinor: 4000, createdAt: "2026-12-07T14:25:00Z" },
+  { name: "An Anonymous kind soul", amountMinor: null as unknown as number, createdAt: "2026-12-07T12:40:00Z" },
 ];
+
+// Sample campaigns only: gifts simulated from the admin console, so the matching flow can be shown
+// without real money. Kept in memory and always listed under the sample campaign, never a live one.
+const simulatedDonors = new Map<string, LaunchGoodDonor[]>();
+export function addSampleDonor(campaignId: string, donor: LaunchGoodDonor): void {
+  if (!isMockCampaign(campaignId)) throw new Error("Sample donations can only be added to a sample campaign.");
+  simulatedDonors.set(campaignId, [donor, ...(simulatedDonors.get(campaignId) ?? [])].slice(0, 20));
+}
 
 let cachedToken: { accessToken: string; expiresAtMs: number } | null = null;
 const searchCache = new Map<string, { expiresAtMs: number; campaigns: LaunchGoodCampaign[] }>();
@@ -136,6 +161,10 @@ interface RawLaunchGoodCampaign {
   country?: string | null;
   location?: string | null;
   creatorName?: string | null;
+  categories?: string[];
+  latitude?: number | null;
+  longitude?: number | null;
+  daysLeft?: number | null;
   organization?: { name?: string | null } | string | null;
 }
 
@@ -162,10 +191,88 @@ function mapApiCampaign(raw: RawLaunchGoodCampaign): LaunchGoodCampaign {
     zakatEligible: Boolean(raw.zakatEligible),
     zakatVerified: Boolean(raw.zakatVerified),
     status: raw.status || "active",
+    categories: Array.isArray(raw.categories) ? raw.categories : [],
+    latitude: raw.latitude ?? null,
+    longitude: raw.longitude ?? null,
+    daysLeft: raw.daysLeft ?? null,
   };
 }
 
-export async function searchCampaigns(query: string, limit = 12): Promise<LaunchGoodCampaign[]> {
+// --- Campaigns near a point (GET /campaigns?nearMe=lat,lng,km) ---
+const nearCache = new Map<string, { expiresAtMs: number; value: { campaigns: LaunchGoodCampaign[]; truncated: boolean } }>();
+const NEAR_CACHE_TTL_MS = 5 * 60 * 1000;
+const NEAR_MAX_PAGES = 2; // 200 campaigns is plenty for a "near you" list and keeps within the hourly limit
+
+/** Sample rows for when no LaunchGood credentials are set. Every title says it is sample data. */
+function sampleNear(lat: number, lng: number): LaunchGoodCampaign[] {
+  const mk = (i: number, title: string, cats: string[], dLat: number, dLng: number, raised: number, goal: number): LaunchGoodCampaign => ({
+    launchgoodCampaignId: `sample-near-${i}`,
+    title: `${title} (sample data)`,
+    organisation: "Sample organisation",
+    currency: "USD",
+    raisedMinor: raised,
+    goalMinor: goal,
+    url: "https://www.launchgood.com",
+    location: "Near you",
+    country: null,
+    donationCount: 0,
+    fundedPercentage: Math.round((raised / goal) * 100),
+    zakatEligible: false,
+    zakatVerified: false,
+    status: "active",
+    categories: cats,
+    latitude: lat + dLat,
+    longitude: lng + dLng,
+    daysLeft: 20,
+  });
+  return [
+    mk(1, "Community iftar nights", ["food-water"], 0.02, 0.03, 420000, 900000),
+    mk(2, "Masjid roof repair", ["mosque-community"], -0.04, 0.01, 1250000, 4000000),
+    mk(3, "Rent support for a local family", ["emergency-relief"], 0.03, -0.05, 180000, 350000),
+  ];
+}
+
+/**
+ * Public campaigns within `km` of a point, nearest data LaunchGood has. The point is rounded to
+ * about 1 km before it leaves this server, and is never written to the database or the logs.
+ */
+export async function campaignsNear(lat: number, lng: number, km: number): Promise<{ live: boolean; campaigns: LaunchGoodCampaign[]; truncated: boolean }> {
+  const rLat = Number(lat.toFixed(2));
+  const rLng = Number(lng.toFixed(2));
+  const rKm = Math.min(500, Math.max(1, Math.round(km)));
+  if (!isLaunchGoodConfigured()) return { live: false, campaigns: sampleNear(rLat, rLng), truncated: false };
+
+  const key = `${rLat},${rLng},${rKm}`;
+  const cached = nearCache.get(key);
+  if (cached && Date.now() < cached.expiresAtMs) return { live: true, ...cached.value };
+
+  const token = await getAccessToken();
+  const campaigns: LaunchGoodCampaign[] = [];
+  let offset = 0;
+  let hasMore = true;
+  for (let page = 0; page < NEAR_MAX_PAGES && hasMore; page++) {
+    const params = new URLSearchParams({ nearMe: key, limit: "100", offset: String(offset) });
+    const res = await fetch(`${LAUNCHGOOD_API_BASE}/campaigns?${params}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (res.status === 429) throw new LaunchGoodRateLimited(Number(res.headers.get("Retry-After")) || 60);
+    if (!res.ok) throw new Error(`LaunchGood nearby search failed (${res.status})`);
+    const json = (await res.json()) as { data?: RawLaunchGoodCampaign[]; meta?: { hasMore?: boolean; limit?: number } };
+    for (const raw of json.data ?? []) {
+      if (raw.status && raw.status !== "active") continue; // only campaigns that can still be given to
+      campaigns.push(mapApiCampaign(raw));
+    }
+    hasMore = Boolean(json.meta?.hasMore);
+    offset += json.meta?.limit ?? 100;
+  }
+  const value = { campaigns, truncated: hasMore };
+  nearCache.set(key, { expiresAtMs: Date.now() + NEAR_CACHE_TTL_MS, value });
+  if (nearCache.size > 200) nearCache.delete(nearCache.keys().next().value!);
+  return { live: true, ...value };
+}
+
+export async function searchCampaigns(query: string, limit = 12, sort?: CampaignSort): Promise<LaunchGoodCampaign[]> {
   const trimmed = query.trim();
 
   if (!isLaunchGoodConfigured()) {
@@ -179,7 +286,7 @@ export async function searchCampaigns(query: string, limit = 12): Promise<Launch
     );
   }
 
-  const cacheKey = `${trimmed.toLowerCase()}::${limit}`;
+  const cacheKey = `${trimmed.toLowerCase()}::${limit}::${sort ?? ''}`;
   const cached = searchCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAtMs) {
     return cached.campaigns;
@@ -188,11 +295,13 @@ export async function searchCampaigns(query: string, limit = 12): Promise<Launch
   const token = await getAccessToken();
   const params = new URLSearchParams({ limit: String(Math.min(Math.max(limit, 1), 25)) });
   if (trimmed) params.set("q", trimmed);
+  if (sort) params.set("sort", sort);
 
   const res = await fetch(`${LAUNCHGOOD_API_BASE}/campaigns?${params.toString()}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
   });
 
+  if (res.status === 429) throw new LaunchGoodRateLimited(Number(res.headers.get("Retry-After")) || 60);
   if (!res.ok) {
     throw new Error(`LaunchGood campaigns search failed (${res.status})`);
   }
@@ -296,9 +405,45 @@ export async function getCampaign(campaignId: string): Promise<LaunchGoodCampaig
   }
 }
 
-export async function getPublicDonors(campaignId: string): Promise<LaunchGoodDonor[]> {
-  if (/^\d+$/.test(campaignId) && isLaunchGoodConfigured()) {
-    return [];
+const donorCache = new Map<string, { expiresAtMs: number; donors: LaunchGoodDonor[] }>();
+const DONOR_CACHE_TTL_MS = 60 * 1000; // short: also used to spot a sponsor's donation after they give
+
+/**
+ * Public donors of a campaign, newest first, exactly as LaunchGood publishes them (name as text,
+ * anonymous stays anonymous, hidden amounts stay null). thumbnailUrl is never read (Rule 1).
+ */
+export async function getPublicDonors(campaignId: string, opts: { fresh?: boolean; limit?: number } = {}): Promise<LaunchGoodDonor[]> {
+  if (!(/^\d+$/.test(campaignId) && isLaunchGoodConfigured())) {
+    return [...(simulatedDonors.get(campaignId) ?? []), ...MOCK_DONORS];
   }
-  return MOCK_DONORS;
+  const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
+  const key = `${campaignId}:${limit}`;
+  const cached = donorCache.get(key);
+  if (!opts.fresh && cached && Date.now() < cached.expiresAtMs) return cached.donors;
+  try {
+    const token = await getAccessToken();
+    const res = await fetch(
+      `${LAUNCHGOOD_API_BASE}/campaigns/${encodeURIComponent(campaignId)}/donors?limit=${limit}`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal: AbortSignal.timeout(10_000) },
+    );
+    if (!res.ok) throw new Error(`LaunchGood donors ${res.status}`);
+    const json = (await res.json()) as {
+      data?: { name: string; amount: { amountMinor: number; currency: string } | null; donatedAt: string | null; isAnonymous: boolean }[];
+    };
+    const donors: LaunchGoodDonor[] = (json.data ?? []).map((d) => ({
+      name: d.name,
+      amountMinor: d.amount?.amountMinor ?? undefined,
+      currency: d.amount?.currency ?? undefined,
+      createdAt: d.donatedAt ?? undefined,
+      isAnonymous: d.isAnonymous,
+    }));
+    donorCache.set(key, { expiresAtMs: Date.now() + DONOR_CACHE_TTL_MS, donors });
+    return donors;
+  } catch {
+    return cached?.donors ?? [];
+  }
+}
+
+export function isMockCampaign(campaignId: string): boolean {
+  return !(/^\d+$/.test(campaignId) && isLaunchGoodConfigured());
 }

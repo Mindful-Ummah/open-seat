@@ -4,6 +4,7 @@ import {
   Alert,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -13,471 +14,370 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQueryClient } from "@tanstack/react-query";
 import {
+  getGetSeatPassQueryKey,
+  getListMyClaimsQueryKey,
   useCancelClaim,
   useClaimSeat,
   useGetSeatPass,
   useGetTableDetail,
 } from "@workspace/api-client-react";
-import { QrCode } from "@/components/QrCode";
+import { SeatPass } from "@/components/SeatPass";
+import { Button, Eyebrow, Panel, TypeBadge } from "@/components/ui";
+import { display, fonts } from "@/constants/fonts";
 import { useSession } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
+import { siteUrl } from "@/lib/site";
+
+const LANTERN = "#F5B95C";
+
+function errorText(err: unknown) {
+  const e = err as { data?: { error?: string }; message?: string } | null;
+  return e?.data?.error ?? e?.message ?? "Please try again.";
+}
+
+function Row({ icon, label, value }: { icon: React.ComponentProps<typeof Feather>["name"]; label: string; value: string }) {
+  const c = useColors();
+  return (
+    <View style={styles.row}>
+      <Feather name={icon} size={16} color={c.accent} style={{ marginTop: 2 }} />
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.rowLabel, { color: c.mutedForeground }]}>{label}</Text>
+        <Text selectable style={[styles.rowValue, { color: c.foreground }]}>
+          {value}
+        </Text>
+      </View>
+    </View>
+  );
+}
 
 export default function TableDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const colors = useColors();
+  const c = useColors();
   const insets = useSafeAreaInsets();
+  const qc = useQueryClient();
   const { user } = useSession();
 
   const [partySize, setPartySize] = useState<number>(1);
   const [allergyNote, setAllergyNote] = useState<string>("");
+  const [claimErr, setClaimErr] = useState("");
 
-  const detailQuery = useGetTableDetail(id ?? "", {
-    query: { enabled: Boolean(id) },
+  const detailQuery = useGetTableDetail(id ?? "", { query: { enabled: Boolean(id) } });
+  const t = detailQuery.data;
+  const confirmed = t?.myClaim?.status === "confirmed";
+  const claimId = confirmed ? t!.myClaim!.id : "";
+  // Shares its cache with the SeatPass card, which polls it.
+  const pass = useGetSeatPass(claimId, {
+    query: { queryKey: getGetSeatPassQueryKey(claimId), enabled: Boolean(claimId), retry: false },
   });
-
-  const claimId = detailQuery.data?.myClaim?.id;
-  const passQuery = useGetSeatPass(claimId ?? "", {
-    query: {
-      enabled:
-        Boolean(claimId) && detailQuery.data?.myClaim?.status === "confirmed",
-      retry: false,
-    },
-  });
+  const checkedIn = Boolean(pass.data?.checkedInAt);
 
   const claimMutation = useClaimSeat();
   const cancelMutation = useCancelClaim();
 
-  const table = detailQuery.data;
+  const isFamily = t?.type === "family";
+  const minSeats = isFamily ? 2 : 1;
+  const maxSeats = Math.max(minSeats, Math.min(4, t?.seatsLeft ?? 1));
+  const choices = Array.from({ length: maxSeats - minSeats + 1 }, (_, i) => minSeats + i);
+  const effectiveSize = Math.max(minSeats, Math.min(maxSeats, partySize));
+
+  const refresh = async () => {
+    await detailQuery.refetch();
+    void qc.invalidateQueries({ queryKey: getListMyClaimsQueryKey() });
+  };
 
   const handleClaim = async () => {
-    if (!table) return;
-    if (!user) {
-      Alert.alert(
-        "Sign in to claim",
-        "Sign in from the Account tab to reserve a seat and reveal the private address.",
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Go to Account", onPress: () => router.push("/(tabs)/account") },
-        ],
-      );
-      return;
-    }
-
-    const effectiveSize =
-      table.type === "family" ? Math.max(2, partySize) : partySize;
-
+    if (!t) return;
+    setClaimErr("");
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await claimMutation.mutateAsync({
-        id: table.id,
+        id: t.id,
         data: {
           partySize: effectiveSize,
-          partyKind: table.type === "family" ? "family" : "group",
+          partyKind: isFamily ? "family" : "group",
           allergyNote: allergyNote.trim() || undefined,
         },
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await detailQuery.refetch();
+      await refresh();
     } catch (err) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert(
-        "Could not claim seat",
-        err instanceof Error ? err.message : "Please try again.",
-      );
+      setClaimErr(errorText(err));
     }
   };
 
-  const handleCancel = async () => {
+  const handleCancel = () => {
     if (!claimId) return;
-    Alert.alert(
-      "Cancel your seat?",
-      "Your seat will be returned so someone else can join tonight.",
-      [
-        { text: "Keep seat", style: "cancel" },
-        {
-          text: "Cancel seat",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await cancelMutation.mutateAsync({ id: claimId });
-              void Haptics.notificationAsync(
-                Haptics.NotificationFeedbackType.Warning,
-              );
-              await detailQuery.refetch();
-            } catch (err) {
-              Alert.alert(
-                "Could not cancel",
-                err instanceof Error ? err.message : "Please try again.",
-              );
-            }
-          },
+    Alert.alert("Cancel your seat?", "Your seat goes back to the table so someone else can join tonight.", [
+      { text: "Keep my seat", style: "cancel" },
+      {
+        text: "Cancel seat",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await cancelMutation.mutateAsync({ id: claimId });
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            await refresh();
+          } catch (err) {
+            Alert.alert("Could not cancel", errorText(err));
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   if (detailQuery.isLoading) {
     return (
-      <View
-        style={[styles.center, { backgroundColor: colors.background }]}
-      >
-        <ActivityIndicator color={colors.primary} size="large" />
+      <View style={[styles.center, { backgroundColor: c.background }]}>
+        <ActivityIndicator color={c.primary} size="large" />
       </View>
     );
   }
 
-  if (detailQuery.isError || !table) {
+  if (detailQuery.isError || !t) {
     return (
-      <View
-        style={[styles.center, { backgroundColor: colors.background, padding: 24 }]}
-      >
-        <Feather name="lock" size={32} color={colors.mutedForeground} />
-        <Text style={[styles.errTitle, { color: colors.foreground }]}>
-          This table is not available for your account
+      <View style={[styles.center, { backgroundColor: c.background, padding: 24 }]}>
+        <Feather name="lock" size={28} color={c.mutedForeground} />
+        <Text style={[display(20, 1.25), { color: c.foreground, textAlign: "center" }]}>
+          This table isn't open to your account
         </Text>
-        <Text style={[styles.errBody, { color: colors.mutedForeground }]}>
-          Open Seat separates Brothers, Sisters, and Family tables automatically.
+        <Text style={[styles.body, { color: c.mutedForeground, textAlign: "center" }]}>
+          Open Seat keeps Brothers, Sisters and Family tables apart.
         </Text>
+        <Button label="Try again" variant="ghost" onPress={() => void detailQuery.refetch()} style={{ marginTop: 8 }} />
       </View>
     );
   }
 
-  const isConfirmed = table.myClaim?.status === "confirmed";
-  const minParty = table.type === "family" ? 2 : 1;
-  const maxParty = Math.max(minParty, Math.min(6, table.seatsLeft));
-  const pass = passQuery.data;
+  const shortDate = new Date(`${t.date}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
-      contentContainerStyle={[
-        styles.content,
-        { paddingBottom: insets.bottom + 40 },
-      ]}
+      style={{ flex: 1, backgroundColor: c.background }}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header Summary Card */}
-      <View
-        style={[
-          styles.card,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            borderRadius: colors.radius + 4,
-          },
-        ]}
-      >
-        <View style={styles.badgeRow}>
-          <View style={[styles.badge, { backgroundColor: colors.secondary }]}>
-            <Text style={[styles.badgeText, { color: colors.primary }]}>
-              {table.type.toUpperCase()}
-            </Text>
-          </View>
-          <View style={[styles.badge, { backgroundColor: colors.sunSoft }]}>
-            <Text style={[styles.badgeText, { color: colors.foreground }]}>
-              {table.seatsLeft} / {table.seatsTotal} seats left
-            </Text>
-          </View>
+      {/* Dusk header */}
+      <Panel tone="primary">
+        <View style={[styles.inline, { gap: 8 }]}>
+          <TypeBadge type={t.type} />
+          {t.isMasjidIftar ? <Text style={[styles.flag, { color: LANTERN }]}>Masjid iftar</Text> : null}
+          {t.status !== "open" ? <Text style={[styles.flag, { color: c.primaryForeground }]}>{t.status}</Text> : null}
         </View>
-
-        <Text style={[styles.heading, { color: colors.foreground }]}>
-          {table.neighbourhood}, {table.city}
+        <Text accessibilityRole="header" style={[display(32, 1.1), { color: c.primaryForeground, marginTop: 12 }]}>
+          {t.neighbourhood}
         </Text>
-
-        <View style={styles.metaRow}>
-          <Feather name="clock" size={15} color={colors.primary} />
-          <Text style={[styles.metaText, { color: colors.foreground }]}>
-            {table.date} · Iftar at {table.iftarTime}
-          </Text>
-        </View>
-
-        <View style={styles.metaRow}>
-          <Feather name="shield" size={15} color={colors.primary} />
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]}>
-            Vouched by {table.vouchingMasjidName}
-          </Text>
-        </View>
-
-        {table.foodNote ? (
-          <View style={[styles.noteBox, { backgroundColor: colors.secondary }]}>
-            <Text style={[styles.noteLabel, { color: colors.mutedForeground }]}>
-              Menu & notes
-            </Text>
-            <Text style={[styles.noteText, { color: colors.foreground }]}>
-              {table.foodNote}
-            </Text>
-          </View>
-        ) : null}
-
-        {table.rulesNote ? (
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]}>
-            Host note: {table.rulesNote}
-          </Text>
-        ) : null}
-      </View>
-
-      {/* Private Details + QR Seat Pass (revealed only when authorized) */}
-      {table.canRevealPrivateDetails ? (
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.primary,
-              borderRadius: colors.radius + 4,
-            },
-          ]}
-        >
-          <View style={styles.metaRow}>
-            <Feather name="unlock" size={16} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              {table.isMasjidIftar ? "Masjid address" : "Private host details"}
-            </Text>
-          </View>
-
-          {table.address ? (
-            <Text style={[styles.addressText, { color: colors.foreground }]}>
-              {table.address}
-            </Text>
-          ) : null}
-
-          {table.contactName || table.contactValue ? (
-            <Text style={[styles.metaText, { color: colors.mutedForeground }]}>
-              Contact: {table.contactName ?? ""} {table.contactValue ?? ""}
-            </Text>
-          ) : null}
-
-          {isConfirmed && pass ? (
-            <View
-              style={[
-                styles.passBox,
-                {
-                  backgroundColor: colors.secondary,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.passEyebrow, { color: colors.primary }]}>
-                DOOR CHECK-IN PASS
+        <Text style={[styles.body, { color: c.primaryForeground, opacity: 0.8 }]}>
+          {t.city}
+          {t.distanceKm != null ? ` · ${t.distanceKm.toFixed(1)} km away` : ""}
+        </Text>
+        <View style={styles.tiles}>
+          {[
+            { v: t.iftarTime, l: "Iftar", color: c.primaryForeground },
+            { v: `${t.seatsLeft}/${t.seatsTotal}`, l: "Seats left", color: LANTERN },
+            { v: shortDate, l: "Date", color: c.primaryForeground },
+          ].map((x) => (
+            <View key={x.l} style={styles.tile}>
+              <Text style={[styles.tileValue, { color: x.color }]} numberOfLines={1} adjustsFontSizeToFit>
+                {x.v}
               </Text>
-              <QrCode
-                value={pass.code}
-                size={180}
-                darkColor={colors.primary}
-                lightColor="#ffffff"
-              />
-              <Text style={[styles.passCode, { color: colors.foreground }]}>
-                {pass.code.length === 6
-                  ? `${pass.code.slice(0, 3)}-${pass.code.slice(3)}`
-                  : pass.code}
-              </Text>
-              <Text
-                style={[styles.metaText, { color: colors.mutedForeground }]}
-              >
-                Show this pass to the host when you arrive.
-              </Text>
+              <Text style={[styles.tileLabel, { color: c.primaryForeground }]}>{x.l}</Text>
             </View>
-          ) : null}
-
-          {isConfirmed ? (
-            <Pressable
-              testID="table-cancel-claim-btn"
-              disabled={cancelMutation.isPending}
-              onPress={() => void handleCancel()}
-              style={({ pressed }) => [
-                styles.cancelBtn,
-                {
-                  borderColor: colors.destructive,
-                  opacity: pressed || cancelMutation.isPending ? 0.65 : 1,
-                },
-              ]}
-            >
-              <Text
-                style={[styles.cancelBtnText, { color: colors.destructive }]}
-              >
-                Cancel my seat
-              </Text>
-            </Pressable>
-          ) : null}
+          ))}
         </View>
-      ) : null}
+      </Panel>
 
-      {/* Two-Tap Claim Box */}
-      {!isConfirmed && table.status === "open" && table.seatsLeft > 0 ? (
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-              borderRadius: colors.radius + 4,
-            },
-          ]}
-        >
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            Claim your seat
-          </Text>
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]}>
-            {table.type === "family"
-              ? "Family tables require a party of 2 or more."
-              : "Your seat is confirmed immediately and reveals the host address."}
-          </Text>
+      <Panel style={{ gap: 16 }}>
+        <Row icon="home" label="Vouched for by" value={t.vouchingMasjidName} />
+        {t.foodNote ? <Row icon="clock" label="On the table" value={t.foodNote} /> : null}
+        {t.householdNote ? <Row icon="users" label="The household" value={t.householdNote} /> : null}
+        {t.rulesNote ? <Row icon="lock" label="House notes" value={t.rulesNote} /> : null}
+      </Panel>
 
-          <View style={styles.stepperRow}>
-            <Text style={[styles.stepperLabel, { color: colors.foreground }]}>
-              Seats needed
-            </Text>
-            <View style={styles.stepperControls}>
+      {confirmed ? <SeatPass claimId={claimId} /> : null}
+
+      {t.canRevealPrivateDetails && t.address ? (
+        <Panel testID="panel-private-details" style={{ gap: 16, borderColor: c.accent }}>
+          <Eyebrow icon={<Feather name="check-circle" size={15} color={c.accent} />}>
+            {confirmed
+              ? `Your seat is confirmed · party of ${t.myClaim!.partySize}`
+              : t.isMasjidIftar
+                ? "Public masjid location"
+                : "Host details"}
+          </Eyebrow>
+          <Row icon="map-pin" label="Address" value={t.address} />
+          {t.contactValue ? (
+            <Row icon="phone" label={t.contactName ? `Contact · ${t.contactName}` : "Contact"} value={t.contactValue} />
+          ) : null}
+          {confirmed && !checkedIn ? (
+            <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
               <Pressable
-                onPress={() =>
-                  setPartySize((n) => Math.max(minParty, n - 1))
-                }
-                style={[styles.stepBtn, { borderColor: colors.border }]}
+                testID="table-cancel-claim-btn"
+                disabled={cancelMutation.isPending}
+                onPress={handleCancel}
+                style={({ pressed }) => [
+                  styles.ghost,
+                  { borderColor: c.border, backgroundColor: c.card, opacity: pressed || cancelMutation.isPending ? 0.7 : 1 },
+                ]}
               >
-                <Feather name="minus" size={16} color={colors.foreground} />
-              </Pressable>
-              <Text style={[styles.stepVal, { color: colors.foreground }]}>
-                {Math.max(minParty, partySize)}
-              </Text>
-              <Pressable
-                onPress={() =>
-                  setPartySize((n) => Math.min(maxParty, Math.max(minParty, n) + 1))
-                }
-                style={[styles.stepBtn, { borderColor: colors.border }]}
-              >
-                <Feather name="plus" size={16} color={colors.foreground} />
-              </Pressable>
-            </View>
-          </View>
-
-          <TextInput
-            value={allergyNote}
-            onChangeText={setAllergyNote}
-            placeholder="Optional dietary or allergy note"
-            placeholderTextColor={colors.mutedForeground}
-            style={[
-              styles.input,
-              {
-                color: colors.foreground,
-                borderColor: colors.input,
-                backgroundColor: colors.background,
-              },
-            ]}
-          />
-
-          <Pressable
-            testID="table-claim-btn"
-            disabled={claimMutation.isPending}
-            onPress={() => void handleClaim()}
-            style={({ pressed }) => [
-              styles.claimBtn,
-              {
-                backgroundColor: colors.primary,
-                opacity: claimMutation.isPending || pressed ? 0.75 : 1,
-              },
-            ]}
-          >
-            {claimMutation.isPending ? (
-              <ActivityIndicator color={colors.primaryForeground} />
-            ) : (
-              <>
-                <Feather
-                  name="check-circle"
-                  size={16}
-                  color={colors.primaryForeground}
-                />
-                <Text
-                  style={[
-                    styles.claimBtnText,
-                    { color: colors.primaryForeground },
-                  ]}
-                >
-                  Confirm {Math.max(minParty, partySize)}{" "}
-                  {Math.max(minParty, partySize) === 1 ? "seat" : "seats"}
+                <Feather name="x-circle" size={16} color={c.destructive} />
+                <Text style={[styles.ghostText, { color: c.destructive }]}>
+                  {cancelMutation.isPending ? "Cancelling…" : "Plans changed — cancel my seat"}
                 </Text>
-              </>
-            )}
-          </Pressable>
-        </View>
+              </Pressable>
+            </View>
+          ) : null}
+        </Panel>
+      ) : (
+        <Panel tone="secondary">
+          <View style={[styles.inline, { alignItems: "flex-start", gap: 12 }]}>
+            <Feather name="lock" size={18} color={c.accent} style={{ marginTop: 2 }} />
+            <Text style={[styles.body, { color: c.foreground, flex: 1 }]}>
+              The street address and host contact are shared only after you confirm a seat. Until then, you see the
+              neighbourhood and the masjid that vouches for this host.
+            </Text>
+          </View>
+        </Panel>
+      )}
+
+      {confirmed && t.confirmationCard ? (
+        <Panel>
+          <Eyebrow icon={<Feather name="moon" size={15} color={c.accent} />}>Ramadan reminder</Eyebrow>
+          {t.confirmationCard.textArabic ? (
+            <Text style={[styles.arabic, { color: c.primary }]}>{t.confirmationCard.textArabic}</Text>
+          ) : null}
+          <Text style={[display(17, 1.35), { color: c.foreground, marginTop: 8 }]}>
+            "{t.confirmationCard.textTranslation}"
+          </Text>
+          <Text style={[styles.small, { color: c.mutedForeground, marginTop: 8 }]}>
+            {t.confirmationCard.sourceName} · {t.confirmationCard.reference}
+            {t.confirmationCard.grading ? ` · ${t.confirmationCard.grading}` : ""}
+          </Text>
+        </Panel>
       ) : null}
+
+      {!confirmed ? (
+        <Panel style={{ gap: 16 }}>
+          {!user ? (
+            <>
+              <Text style={[styles.body, { color: c.mutedForeground }]}>
+                Log in to claim a seat in two taps and reveal the exact address.
+              </Text>
+              <Button testID="button-signin-claim" label="Log in to claim a seat" onPress={() => router.push("/(tabs)/account")} />
+            </>
+          ) : t.status !== "open" || t.seatsLeft < minSeats ? (
+            <Text style={[styles.body, { color: c.mutedForeground }]}>
+              {t.seatsLeft === 0
+                ? "All seats at this table have been claimed."
+                : "This table is not currently accepting new claims."}
+            </Text>
+          ) : (
+            <>
+              <View>
+                <Text style={[styles.label, { color: c.foreground }]}>
+                  {isFamily ? "Family seats needed (2–4)" : "Seats needed"}
+                </Text>
+                <View style={[styles.inline, { gap: 8 }]}>
+                  {choices.map((n) => {
+                    const on = effectiveSize === n;
+                    return (
+                      <Pressable
+                        key={n}
+                        testID={`button-seats-${n}`}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setPartySize(n);
+                        }}
+                        style={[
+                          styles.choice,
+                          on
+                            ? { backgroundColor: c.primary, borderColor: c.primary }
+                            : { backgroundColor: c.background, borderColor: c.input },
+                        ]}
+                      >
+                        <Text style={[styles.choiceText, { color: on ? c.primaryForeground : c.foreground }]}>
+                          {n} {n === 1 ? "seat" : "seats"}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {isFamily ? (
+                  <Text style={[styles.small, { color: c.mutedForeground, marginTop: 6 }]}>
+                    Family tables are for married couples or parents with children (2+ seats).
+                  </Text>
+                ) : null}
+              </View>
+              <View>
+                <Text style={[styles.label, { color: c.foreground }]}>Allergy or dietary note (optional)</Text>
+                <TextInput
+                  testID="input-allergy-note"
+                  value={allergyNote}
+                  onChangeText={setAllergyNote}
+                  maxLength={200}
+                  placeholder="e.g. Nut allergy, arriving 5 mins before maghrib"
+                  placeholderTextColor={c.mutedForeground}
+                  style={[styles.input, { color: c.foreground, borderColor: c.input, backgroundColor: c.background }]}
+                />
+              </View>
+              {claimErr ? <Text style={[styles.small, { color: c.destructive }]}>{claimErr}</Text> : null}
+              <Button
+                testID="table-claim-btn"
+                disabled={claimMutation.isPending}
+                onPress={() => void handleClaim()}
+                label={
+                  claimMutation.isPending
+                    ? "Confirming…"
+                    : isFamily
+                      ? `Claim ${effectiveSize} family seats`
+                      : `Claim ${effectiveSize} seat${effectiveSize === 1 ? "" : "s"}`
+                }
+              />
+            </>
+          )}
+        </Panel>
+      ) : null}
+
+      <Button
+        testID="button-share"
+        variant="ghost"
+        label="Share this table"
+        icon={<Feather name="share-2" size={16} color={c.primary} />}
+        onPress={() => void Share.share({ message: `An iftar seat on Open Seat: ${siteUrl(`/tables/${t.id}`)}` })}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { padding: 18, gap: 16 },
+  content: { padding: 20, gap: 12 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
-  errTitle: { fontSize: 17, fontFamily: "Inter_700Bold", textAlign: "center" },
-  errBody: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
-  card: { padding: 16, borderWidth: 1, gap: 12 },
-  badgeRow: { flexDirection: "row", gap: 8 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  badgeText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
-  heading: { fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: -0.4 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  metaText: { fontSize: 14, fontFamily: "Inter_400Regular" },
-  noteBox: { padding: 12, borderRadius: 10, gap: 4 },
-  noteLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  noteText: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_400Regular" },
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  addressText: { fontSize: 16, lineHeight: 22, fontFamily: "Inter_600SemiBold" },
-  passBox: {
-    alignItems: "center",
-    padding: 16,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 10,
-  },
-  passEyebrow: {
-    fontSize: 11,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: 1,
-  },
-  passCode: {
-    fontSize: 24,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: 3,
-  },
-  cancelBtn: {
-    alignItems: "center",
-    paddingVertical: 11,
+  inline: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  flag: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: 0.4 },
+  tiles: { flexDirection: "row", gap: 8, marginTop: 20 },
+  tile: { flex: 1, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.1)", paddingVertical: 10, alignItems: "center" },
+  tileValue: { fontFamily: fonts.mono, fontSize: 19 },
+  tileLabel: { fontFamily: fonts.regular, fontSize: 12, opacity: 0.7, marginTop: 2, letterSpacing: 0.3 },
+  row: { flexDirection: "row", gap: 12 },
+  rowLabel: { fontFamily: fonts.medium, fontSize: 12 },
+  rowValue: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, marginTop: 2 },
+  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
+  small: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19 },
+  label: { fontFamily: fonts.semibold, fontSize: 14, marginBottom: 8 },
+  choice: { flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  choiceText: { fontFamily: fonts.semibold, fontSize: 14 },
+  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 15 },
+  ghost: {
+    minHeight: 48,
     borderRadius: 12,
     borderWidth: 1,
-  },
-  cancelBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  stepperRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  stepperLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  stepperControls: { flexDirection: "row", alignItems: "center", gap: 14 },
-  stepBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepVal: { fontSize: 17, fontFamily: "Inter_700Bold", minWidth: 20, textAlign: "center" },
-  input: {
-    height: 44,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-  },
-  claimBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 14,
-    borderRadius: 12,
   },
-  claimBtnText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  ghostText: { fontFamily: fonts.semibold, fontSize: 15 },
+  arabic: { fontSize: 21, lineHeight: 40, textAlign: "right", writingDirection: "rtl", marginTop: 10 },
 });

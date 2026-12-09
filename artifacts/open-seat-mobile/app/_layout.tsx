@@ -4,12 +4,14 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
+  Urbanist_400Regular,
+  Urbanist_500Medium,
+  Urbanist_600SemiBold,
+  Urbanist_700Bold,
   useFonts,
-} from "@expo-google-fonts/inter";
+} from "@expo-google-fonts/urbanist";
+import { DMMono_400Regular, DMMono_500Medium } from "@expo-google-fonts/dm-mono";
+import { StatusBar } from "expo-status-bar";
 import { setBaseUrl } from "@workspace/api-client-react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -42,7 +44,7 @@ function RootLayoutNav() {
         headerStyle: { backgroundColor: colors.background },
         headerTitleStyle: {
           color: colors.foreground,
-          fontFamily: "Inter_600SemiBold",
+          fontFamily: "Urbanist_600SemiBold",
         },
         headerShadowVisible: false,
       }}
@@ -50,18 +52,21 @@ function RootLayoutNav() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
         name="table/[id]"
-        options={{ title: "Table details" }}
+        options={{ title: "Table" }}
       />
+      <Stack.Screen name="door" options={{ title: "At the door" }} />
     </Stack>
   );
 }
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
+    Urbanist_400Regular,
+    Urbanist_500Medium,
+    Urbanist_600SemiBold,
+    Urbanist_700Bold,
+    DMMono_400Regular,
+    DMMono_500Medium,
   });
 
   useEffect(() => {
@@ -79,6 +84,7 @@ export default function RootLayout() {
           <SessionProvider>
             <GestureHandlerRootView style={{ flex: 1 }}>
               <KeyboardProvider>
+                <StatusBar style="dark" />
                 <RootLayoutNav />
               </KeyboardProvider>
             </GestureHandlerRootView>

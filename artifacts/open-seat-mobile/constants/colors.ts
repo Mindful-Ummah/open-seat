@@ -25,7 +25,7 @@ const colors = {
     accent: "#146670",
     accentForeground: "#f6faf8",
 
-    sun: "#e69a2e",
+    sun: "#f3ab3f",
     sunSoft: "#fdf3e3",
 
     destructive: "#b12a24",

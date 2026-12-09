@@ -21,13 +21,9 @@ import {
   type TableSummary,
 } from "@workspace/api-client-react";
 import { useSession } from "@/context/SessionContext";
+import { TypeBadge } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
 
-const TYPE_LABELS: Record<TableSummary["type"], string> = {
-  brothers: "Brothers",
-  sisters: "Sisters",
-  family: "Families",
-};
 
 export default function SeatsScreen() {
   const colors = useColors();
@@ -85,24 +81,11 @@ export default function SeatsScreen() {
     >
       <View style={styles.cardTopRow}>
         <View style={styles.badgeRow}>
-          <View
-            style={[
-              styles.typeBadge,
-              { backgroundColor: colors.secondary },
-            ]}
-          >
-            <Text style={[styles.typeBadgeText, { color: colors.primary }]}>
-              {TYPE_LABELS[item.type]}
-            </Text>
-          </View>
+          <TypeBadge type={item.type} />
           {item.isMasjidIftar ? (
-            <View
-              style={[styles.typeBadge, { backgroundColor: colors.sunSoft }]}
-            >
-              <Text style={[styles.typeBadgeText, { color: colors.foreground }]}>
-                Masjid iftar
-              </Text>
-            </View>
+            <Text style={[styles.typeBadgeText, { color: colors.accent, fontSize: 12.5 }]}>
+              Masjid iftar
+            </Text>
           ) : null}
         </View>
         <Text style={[styles.seatsCount, { color: colors.primary }]}>
@@ -331,8 +314,8 @@ export default function SeatsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingHorizontal: 18, gap: 10, paddingBottom: 10 },
-  title: { fontSize: 24, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
-  subtitle: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  title: { fontSize: 32, lineHeight: 36, fontFamily: "Urbanist_500Medium", letterSpacing: -1.1 },
+  subtitle: { fontSize: 13, fontFamily: "Urbanist_400Regular" },
   searchRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   searchBox: {
     flex: 1,
@@ -344,7 +327,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 44,
   },
-  searchInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: "Urbanist_400Regular" },
   iconBtn: {
     width: 44,
     height: 44,
@@ -360,7 +343,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  chipText: { fontSize: 12, fontFamily: "Urbanist_600SemiBold" },
   listContent: { paddingHorizontal: 18, gap: 12, paddingTop: 4 },
   card: { padding: 16, borderWidth: 1, gap: 8 },
   cardTopRow: {
@@ -370,19 +353,19 @@ const styles = StyleSheet.create({
   },
   badgeRow: { flexDirection: "row", gap: 6 },
   typeBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
-  typeBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  seatsCount: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  neighbourhood: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  typeBadgeText: { fontSize: 11, fontFamily: "Urbanist_600SemiBold" },
+  seatsCount: { fontSize: 13, fontFamily: "DMMono_500Medium" },
+  neighbourhood: { fontSize: 20, fontFamily: "Urbanist_500Medium", letterSpacing: -0.6 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  metaText: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  foodNote: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_400Regular" },
+  metaText: { fontSize: 13, fontFamily: "Urbanist_400Regular" },
+  foodNote: { fontSize: 14, lineHeight: 20, fontFamily: "Urbanist_400Regular" },
   cardFooter: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: 6,
   },
-  privacyNote: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  privacyNote: { fontSize: 12, fontFamily: "Urbanist_500Medium" },
   centerBox: { flex: 1, alignItems: "center", justifyContent: "center" },
   emptyBox: {
     alignItems: "center",
@@ -392,12 +375,12 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Urbanist_700Bold",
     textAlign: "center",
   },
   emptyBody: {
     fontSize: 14,
-    fontFamily: "Inter_400Regular",
+    fontFamily: "Urbanist_400Regular",
     textAlign: "center",
     lineHeight: 20,
   },

@@ -1,8 +1,6 @@
-import { useColorScheme } from "react-native";
 import colors from "@/constants/colors";
 
+/** Open Seat is teal on paper, like the website: one light palette everywhere. */
 export function useColors() {
-  const scheme = useColorScheme();
-  const palette = scheme === "dark" ? colors.dark : colors.light;
-  return { ...palette, radius: colors.radius };
+  return { ...colors.light, radius: colors.radius };
 }

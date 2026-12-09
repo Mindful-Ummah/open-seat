@@ -26,7 +26,7 @@ export function QrCode({
 
   if (!matrix) return null;
 
-  const quiet = 2;
+  const quiet = 4; // the QR standard's quiet zone, as on the website
   const count = matrix.length + quiet * 2;
 
   return (
@@ -54,7 +54,7 @@ export function QrCode({
 
 const styles = StyleSheet.create({
   wrap: {
-    borderRadius: 12,
+    borderRadius: 14,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",

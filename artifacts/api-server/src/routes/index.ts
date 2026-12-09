@@ -14,6 +14,7 @@ import shareRouter from "./share";
 import nightsRouter from "./nights";
 import hostRequestsRouter from "./hostRequests";
 import doorRouter from "./door";
+import launchgoodDraftsRouter from "./launchgoodDrafts";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use(shareRouter);
 router.use(nightsRouter);
 router.use(hostRequestsRouter);
 router.use(doorRouter);
+router.use(launchgoodDraftsRouter);
 
 export default router;

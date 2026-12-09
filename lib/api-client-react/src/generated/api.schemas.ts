@@ -1060,6 +1060,53 @@ export interface DoorUndoInput {
   claimId: string;
 }
 
+export interface LaunchGoodDraft {
+  campaignId: string;
+  /** @nullable */
+  url?: string | null;
+  title: string;
+  tagline: string;
+  goalMinor: number;
+  currency: string;
+  nights: number;
+  status: string;
+  live: boolean;
+  raisedMinor: number;
+  donationCount: number;
+  isSample: boolean;
+  createdAt: string;
+  /** @nullable */
+  checkedAt?: string | null;
+}
+
+export interface LaunchGoodDraftSuggestion {
+  title: string;
+  tagline: string;
+  description: string;
+  goalMinor: number;
+  currency: string;
+  nights: number;
+  firstDate: string;
+  lastDate: string;
+  /** @nullable */
+  impactCountry?: string | null;
+  /** @nullable */
+  endDate?: string | null;
+}
+
+export interface MasjidLaunchGood {
+  configured: boolean;
+  canManage: boolean;
+  draft?: LaunchGoodDraft | null;
+  suggestion?: LaunchGoodDraftSuggestion | null;
+}
+
+export interface LaunchGoodDraftInput {
+  title?: string;
+  tagline?: string;
+  description?: string;
+}
+
 export type HostRequestStatus = typeof HostRequestStatus[keyof typeof HostRequestStatus];
 
 

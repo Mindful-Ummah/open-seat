@@ -1396,6 +1396,78 @@ export const UndoCheckInResponse = zod.object({
 
 
 /**
+ * @summary The masjid's LaunchGood campaign (drafts only for its admins) and a suggested draft
+ */
+export const GetMasjidLaunchGoodParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetMasjidLaunchGoodResponse = zod.object({
+  "configured": zod.boolean(),
+  "canManage": zod.boolean(),
+  "draft": zod.union([zod.object({
+  "campaignId": zod.string(),
+  "url": zod.string().nullish(),
+  "title": zod.string(),
+  "tagline": zod.string(),
+  "goalMinor": zod.int(),
+  "currency": zod.string(),
+  "nights": zod.int(),
+  "status": zod.string(),
+  "live": zod.boolean(),
+  "raisedMinor": zod.int(),
+  "donationCount": zod.int(),
+  "isSample": zod.boolean(),
+  "createdAt": zod.string(),
+  "checkedAt": zod.string().nullish()
+}),zod.null()]).optional(),
+  "suggestion": zod.union([zod.object({
+  "title": zod.string(),
+  "tagline": zod.string(),
+  "description": zod.string(),
+  "goalMinor": zod.int(),
+  "currency": zod.string(),
+  "nights": zod.int(),
+  "firstDate": zod.string(),
+  "lastDate": zod.string(),
+  "impactCountry": zod.string().nullish(),
+  "endDate": zod.string().nullish()
+}),zod.null()]).optional()
+})
+
+
+/**
+ * @summary Create a LaunchGood campaign draft from the calendar (masjid admins)
+ */
+export const CreateLaunchGoodDraftParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CreateLaunchGoodDraftBody = zod.object({
+  "title": zod.string().optional(),
+  "tagline": zod.string().optional(),
+  "description": zod.string().optional()
+})
+
+export const CreateLaunchGoodDraftResponse = zod.object({
+  "campaignId": zod.string(),
+  "url": zod.string().nullish(),
+  "title": zod.string(),
+  "tagline": zod.string(),
+  "goalMinor": zod.int(),
+  "currency": zod.string(),
+  "nights": zod.int(),
+  "status": zod.string(),
+  "live": zod.boolean(),
+  "raisedMinor": zod.int(),
+  "donationCount": zod.int(),
+  "isSample": zod.boolean(),
+  "createdAt": zod.string(),
+  "checkedAt": zod.string().nullish()
+})
+
+
+/**
  * @summary The signed-in person's latest request to be vouched for by the Open Seat team
  */
 export const GetMyHostRequestResponse = zod.object({

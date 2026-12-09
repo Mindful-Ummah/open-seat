@@ -70,7 +70,7 @@ function Codes({ masjid }: { masjid: Masjid }) {
         <Panel className="mt-4">
           <p className="text-[13px] font-semibold text-accent">Ramadan calendar</p>
           <p className="font-display mt-1 text-xl">Ask the community to sponsor your iftars</p>
-          <p className="mt-1 text-sm text-muted-foreground">List your iftar nights and what one costs. People take a whole night or contribute a share, paid through PayGood.</p>
+          <p className="mt-1 text-sm text-muted-foreground">List your iftar nights and what one costs. People take a whole night or contribute a share through PayGood, and you can raise the rest on LaunchGood.</p>
           <Link href={`/masjids/${masjid.id}`} className={btnPrimary + ' mt-3 w-full'} data-testid="link-masjid-calendar">Open your calendar</Link>
         </Panel>
         <Panel className="mt-4">

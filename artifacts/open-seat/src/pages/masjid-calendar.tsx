@@ -10,6 +10,7 @@ import {
 import { PageHeader, Panel, SkeletonBlock, btnAmber, btnGhost, btnPrimary, inputCls, labelCls, errorText } from '@/components/shell';
 import { TestPaymentLabel, formatMoney } from '@/components/payments';
 import { useToast } from '@/hooks/use-toast';
+import { LaunchGoodCampaignCard } from '@/components/launchgood-draft';
 import { cn } from '@/lib/utils';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -125,6 +126,7 @@ export default function MasjidCalendarPage() {
             </Panel>
           )}
           {data.canManage && <Manage data={data} onDone={refresh} />}
+          <LaunchGoodCampaignCard masjidId={data.masjid.id} />
         </div>
 
         <div ref={detailRef} className="scroll-mt-20 space-y-4 lg:col-span-5">

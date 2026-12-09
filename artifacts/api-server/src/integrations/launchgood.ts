@@ -447,3 +447,119 @@ export async function getPublicDonors(campaignId: string, opts: { fresh?: boolea
 export function isMockCampaign(campaignId: string): boolean {
   return !(/^\d+$/.test(campaignId) && isLaunchGoodConfigured());
 }
+
+// --- Campaign drafts (POST /campaigns, GET /me/campaigns) ---
+// LaunchGood creates API drafts in the account of the person who owns the API app (the Open Seat
+// team), never published: the owner finishes and submits them on launchgood.com.
+
+export const DRAFT_CURRENCIES = ["AUD", "CAD", "CHF", "DKK", "EUR", "GBP", "INR", "MYR", "NOK", "NZD", "SEK", "SGD", "USD", "ZAR"] as const;
+/** LaunchGood only accepts its own category images as a cover. */
+export const DRAFT_COVER_FOOD = "https://launchgood.s3.amazonaws.com/static/aya-campaign-categories/FoodWater.png";
+
+export interface CampaignDraftInput {
+  title: string;
+  tagline: string;
+  description: string;
+  goalMinor: number; // whole major units only (LaunchGood refuses fractions)
+  currency: string;
+  impactCountry: string; // ISO 3166-1 alpha-2
+  endDate: string | null; // ISO date-time in the future, or null for none
+  idempotencyKey: string;
+}
+
+export interface CampaignDraftResult {
+  id: string;
+  url: string | null;
+  status: string;
+  sample: boolean;
+}
+
+export interface MyCampaignStatus {
+  id: string;
+  url: string | null;
+  status: string;
+  raisedMinor: number;
+  goalMinor: number;
+  currency: string;
+  donationCount: number;
+}
+
+export class LaunchGoodRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+function problemText(body: unknown, status: number): string {
+  const b = (body ?? {}) as { title?: string; detail?: string; errors?: Array<{ name?: string; field?: string; message?: string; reason?: string }> };
+  const fields = (b.errors ?? []).map((e) => [e.name ?? e.field, e.message ?? e.reason].filter(Boolean).join(": ")).filter(Boolean);
+  return [b.detail || b.title || `LaunchGood answered ${status}`, ...fields].join(" · ").slice(0, 400);
+}
+
+export async function createCampaignDraft(input: CampaignDraftInput): Promise<CampaignDraftResult> {
+  if (!isLaunchGoodConfigured()) {
+    // Without credentials nothing is sent anywhere: a clearly marked sample draft
+    return { id: `sample-${input.idempotencyKey.slice(0, 8)}`, url: null, status: "not_submitted", sample: true };
+  }
+  const orgId = process.env["LAUNCHGOOD_ORGANIZATION_ID"]?.trim();
+  const accountCountry = (process.env["LAUNCHGOOD_ACCOUNT_COUNTRY"] || "CA").trim().toUpperCase();
+  const body: Record<string, unknown> = {
+    title: input.title,
+    tagline: input.tagline,
+    description: input.description,
+    goal: { amountMinor: input.goalMinor, currency: input.currency },
+    category: "food-water",
+    impactCountry: input.impactCountry,
+    imageUrl: DRAFT_COVER_FOOD,
+    saveAsDraft: true,
+    ...(input.endDate ? { endDate: input.endDate } : {}),
+    ...(orgId ? { organizationId: orgId } : { accountCountry }),
+  };
+  const token = await getAccessToken();
+  const res = await fetch(`${LAUNCHGOOD_API_BASE}/campaigns`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "Idempotency-Key": input.idempotencyKey,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const json = (await res.json().catch(() => null)) as (RawLaunchGoodCampaign & Record<string, unknown>) | null;
+  if (res.status === 429) throw new LaunchGoodRateLimited(Number(res.headers.get("Retry-After")) || 3600);
+  if (res.status === 403) throw new LaunchGoodRequestError(`LaunchGood refused: ${problemText(json, 403)}. The app needs the "Create campaigns as you" scope.`, 403);
+  if (!res.ok || !json?.id) throw new LaunchGoodRequestError(problemText(json, res.status), res.status >= 400 ? res.status : 502);
+  return { id: String(json.id), url: json.url ?? null, status: json.status ?? "not_submitted", sample: false };
+}
+
+const myCampaignsCache: { expiresAtMs: number; rows: MyCampaignStatus[] } = { expiresAtMs: 0, rows: [] };
+
+/** The app owner's own campaigns, drafts included (one call a minute at most). */
+export async function getMyCampaign(id: string): Promise<MyCampaignStatus | null> {
+  if (!isLaunchGoodConfigured() || id.startsWith("sample-")) return null;
+  if (Date.now() >= myCampaignsCache.expiresAtMs) {
+    const token = await getAccessToken();
+    const rows: MyCampaignStatus[] = [];
+    let offset = 0;
+    for (let page = 0; page < 3; page++) {
+      const res = await fetch(`${LAUNCHGOOD_API_BASE}/me/campaigns?limit=100&offset=${offset}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (res.status === 429) throw new LaunchGoodRateLimited(Number(res.headers.get("Retry-After")) || 60);
+      if (!res.ok) throw new Error(`LaunchGood /me/campaigns failed (${res.status})`);
+      const j = (await res.json()) as { data?: RawLaunchGoodCampaign[]; meta?: { hasMore?: boolean; limit?: number } };
+      for (const raw of j.data ?? []) {
+        const m = mapApiCampaign(raw);
+        rows.push({ id: m.launchgoodCampaignId, url: raw.url ?? null, status: raw.status ?? "not_submitted", raisedMinor: m.raisedMinor ?? 0, goalMinor: m.goalMinor ?? 0, currency: m.currency, donationCount: m.donationCount ?? 0 });
+      }
+      if (!j.meta?.hasMore) break;
+      offset += j.meta?.limit ?? 100;
+    }
+    myCampaignsCache.rows = rows;
+    myCampaignsCache.expiresAtMs = Date.now() + 60_000;
+  }
+  return myCampaignsCache.rows.find((r) => r.id === id) ?? null;
+}

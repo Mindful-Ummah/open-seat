@@ -225,6 +225,32 @@ export const mealConfirmationsTable = pgTable(
  * A masjid's Ramadan calendar: one row per iftar night it asks the community to sponsor.
  * How much is covered is never stored here; it is always the sum of confirmed-paid gifts.
  */
+// A LaunchGood campaign draft made from a masjid's Ramadan calendar. LaunchGood creates API drafts in
+// the account that owns the API app; the status is read back from LaunchGood (GET /me/campaigns).
+export const launchgoodDraftsTable = pgTable("launchgood_drafts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  masjidId: uuid("masjid_id")
+    .notNull()
+    .references(() => masjidsTable.id, { onDelete: "cascade" }),
+  campaignId: text("campaign_id").notNull(),
+  url: text("url"),
+  title: text("title").notNull(),
+  tagline: text("tagline").notNull(),
+  goalMinor: integer("goal_minor").notNull(),
+  currency: text("currency").notNull(),
+  nights: integer("nights").notNull(),
+  status: text("status").notNull().default("not_submitted"),
+  raisedMinor: integer("raised_minor").notNull().default(0),
+  donationCount: integer("donation_count").notNull().default(0),
+  isSample: boolean("is_sample").notNull().default(false),
+  idempotencyKey: text("idempotency_key").notNull(),
+  createdByUserId: uuid("created_by_user_id").references(() => usersTable.id, { onDelete: "set null" }),
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type LaunchGoodDraftRecord = typeof launchgoodDraftsTable.$inferSelect;
+
 export const iftarNightsTable = pgTable(
   "iftar_nights",
   {

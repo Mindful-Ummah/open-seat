@@ -59,6 +59,8 @@ import type {
   IntegrationsStatus,
   InviteCodeItem,
   LaunchGoodCampaignSearchResponse,
+  LaunchGoodDraft,
+  LaunchGoodDraftInput,
   LinkLaunchGoodPartnerInput,
   ListCampaignsNearbyParams,
   ListDirectoryMasjidsParams,
@@ -70,6 +72,7 @@ import type {
   Masjid,
   MasjidCalendar,
   MasjidInput,
+  MasjidLaunchGood,
   MasjidVerifyInput,
   MobileTokenExchangeRequest,
   MobileTokenExchangeSuccess,
@@ -4755,6 +4758,180 @@ export const useUndoCheckIn = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUndoCheckInMutationOptions(options), queryClient);
+    }
+
+export const getGetMasjidLaunchGoodUrl = (id: string,) => {
+
+
+
+
+  return `/api/masjids/${id}/launchgood-draft`
+}
+
+/**
+ * @summary The masjid's LaunchGood campaign (drafts only for its admins) and a suggested draft
+ */
+export const getMasjidLaunchGood = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<MasjidLaunchGood> => {
+
+  return customFetch<MasjidLaunchGood>(getGetMasjidLaunchGoodUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMasjidLaunchGoodQueryKey = (id: string,) => {
+    return [
+    `/api/masjids/${id}/launchgood-draft`
+    ] as const;
+    }
+
+
+export const getGetMasjidLaunchGoodQueryOptions = <TData = Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMasjidLaunchGoodQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMasjidLaunchGood>>> = ({ signal }) => getMasjidLaunchGood(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMasjidLaunchGoodQueryResult = NonNullable<Awaited<ReturnType<typeof getMasjidLaunchGood>>>
+export type GetMasjidLaunchGoodQueryError = ErrorType<unknown>
+
+
+/** @summary The masjid's LaunchGood campaign (drafts only for its admins) and a suggested draft */
+export function useGetMasjidLaunchGood<TData = Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMasjidLaunchGood>>,
+          TError,
+          Awaited<ReturnType<typeof getMasjidLaunchGood>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The masjid's LaunchGood campaign (drafts only for its admins) and a suggested draft */
+export function useGetMasjidLaunchGood<TData = Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMasjidLaunchGood>>,
+          TError,
+          Awaited<ReturnType<typeof getMasjidLaunchGood>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The masjid's LaunchGood campaign (drafts only for its admins) and a suggested draft */
+export function useGetMasjidLaunchGood<TData = Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The masjid's LaunchGood campaign (drafts only for its admins) and a suggested draft */
+export function useGetMasjidLaunchGood<TData = Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMasjidLaunchGood>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMasjidLaunchGoodQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateLaunchGoodDraftUrl = (id: string,) => {
+
+
+
+
+  return `/api/masjids/${id}/launchgood-draft`
+}
+
+/**
+ * @summary Create a LaunchGood campaign draft from the calendar (masjid admins)
+ */
+export const createLaunchGoodDraft = async (id: string,
+    launchGoodDraftInput: LaunchGoodDraftInput, options?: Parameters<typeof customFetch>[1]): Promise<LaunchGoodDraft> => {
+
+  return customFetch<LaunchGoodDraft>(getCreateLaunchGoodDraftUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(launchGoodDraftInput)
+  }
+);}
+
+
+
+
+
+export const getCreateLaunchGoodDraftMutationKey = () => ['createLaunchGoodDraft'] as const;
+
+export const getCreateLaunchGoodDraftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLaunchGoodDraft>>, TError,CreateLaunchGoodDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLaunchGoodDraft>>, TError,CreateLaunchGoodDraftMutationVariables, TContext> => {
+
+const mutationKey = getCreateLaunchGoodDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLaunchGoodDraft>>, CreateLaunchGoodDraftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createLaunchGoodDraft(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLaunchGoodDraftMutationResult = NonNullable<Awaited<ReturnType<typeof createLaunchGoodDraft>>>
+    export type CreateLaunchGoodDraftMutationBody = BodyType<LaunchGoodDraftInput>
+    export type CreateLaunchGoodDraftMutationError = ErrorType<unknown>
+    export type CreateLaunchGoodDraftMutationVariables = {id: string;data: BodyType<LaunchGoodDraftInput>}
+
+    /** @summary Create a LaunchGood campaign draft from the calendar (masjid admins) */
+export const useCreateLaunchGoodDraft = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLaunchGoodDraft>>, TError,CreateLaunchGoodDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createLaunchGoodDraft>>,
+        TError,
+        CreateLaunchGoodDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateLaunchGoodDraftMutationOptions(options), queryClient);
     }
 
 export const getGetMyHostRequestUrl = () => {

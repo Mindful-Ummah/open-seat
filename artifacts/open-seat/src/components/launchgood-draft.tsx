@@ -70,13 +70,23 @@ function DraftForm({ masjidId, s, configured }: { masjidId: string; s: LaunchGoo
     e.preventDefault();
     setBusy(true);
     setErr('');
+    // Open the LaunchGood tab inside the click, so the browser lets it through,
+    // then send it to the draft once LaunchGood has made it.
+    const tab = configured ? window.open('about:blank', '_blank') : null;
     try {
       const made = await createLaunchGoodDraft(masjidId, { title, tagline, description: story });
+      if (tab && made.url && !made.isSample) {
+        tab.opener = null;
+        tab.location.href = made.url;
+      } else {
+        tab?.close();
+      }
       toast(made.isSample
         ? { title: 'Sample draft made', description: 'LaunchGood isn’t connected here, so nothing was sent.' }
-        : { title: 'Draft created on LaunchGood', description: 'Nothing is published until it is submitted on LaunchGood.' });
+        : { title: 'Your draft is open on LaunchGood', description: 'Everything is filled in. Add the payout account there, then submit it for review.' });
       qc.invalidateQueries({ queryKey: getGetMasjidLaunchGoodQueryKey(masjidId) });
     } catch (e2) {
+      tab?.close();
       setErr(errorText(e2));
     } finally {
       setBusy(false);
@@ -114,11 +124,11 @@ function DraftForm({ masjidId, s, configured }: { masjidId: string; s: LaunchGoo
         <p className="flex gap-2 rounded-xl bg-secondary/60 p-3 text-[13px] leading-relaxed text-muted-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0" />
           {configured
-            ? 'LaunchGood creates it as an unpublished draft in the Open Seat team’s LaunchGood account. Nothing is published or collected until it is finished and submitted on LaunchGood, where the payout account is added.'
+            ? 'LaunchGood creates it as an unpublished draft in the Open Seat team’s LaunchGood account, with the title, story, goal, category, cover and end date filled in, and opens it in a new tab. Two steps stay on LaunchGood: add the payout account, then submit it for review. Nothing is published or collected before that.'
             : 'LaunchGood isn’t connected on this server, so this makes a sample draft only. Nothing is sent to LaunchGood.'}
         </p>
         {err && <p className="text-sm text-destructive" role="alert">{err}</p>}
-        <button className={btnPrimary} disabled={busy} data-testid="button-create-launchgood-draft">{busy ? 'Creating the draft…' : 'Create the LaunchGood draft'}</button>
+        <button className={btnPrimary} disabled={busy} data-testid="button-create-launchgood-draft">{busy ? 'Creating the draft…' : configured ? 'Create it and open LaunchGood' : 'Create the LaunchGood draft'}</button>
       </form>
     </Panel>
   );
@@ -171,8 +181,8 @@ function DraftStatus({ draft, manage }: { draft: LaunchGoodDraft; manage: boolea
       </p>
       <p className="text-[13px] text-muted-foreground">Goal {formatMoney(draft.goalMinor, draft.currency)} for {draft.nights} night{draft.nights === 1 ? '' : 's'}.</p>
       {draft.url && (draft.live || manage) && (
-        <a href={draft.url} target="_blank" rel="noreferrer" className={cn(draft.live ? btnPrimary : btnGhost, 'h-12')} data-testid="link-launchgood-campaign">
-          {draft.live ? 'Give on LaunchGood' : 'Open on LaunchGood'}<ExternalLink className="h-4 w-4" />
+        <a href={draft.url} target="_blank" rel="noreferrer" className={cn(draft.live || !st.closed ? btnPrimary : btnGhost, 'h-12')} data-testid="link-launchgood-campaign">
+          {draft.live ? 'Give on LaunchGood' : st.closed ? 'Open on LaunchGood' : 'Finish it on LaunchGood'}<ExternalLink className="h-4 w-4" />
         </a>
       )}
     </Panel>

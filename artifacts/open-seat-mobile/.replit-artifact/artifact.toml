@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "Open Seat Mobile"
+description = "Native iOS and Android companion app for Open Seat — find tonight's masjid-vouched iftar seats, claim a seat in two taps with private address reveal and QR door check-in passes, and sponsor virtual seats via LaunchGood and PayGood."
+version = "1.0.0"
+id = "artifacts/open-seat-mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/mobile/" ]
+localPort = 19533
+
+[services.development]
+run = "pnpm --filter @workspace/open-seat-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/open-seat-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/open-seat-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "19533"
+BASE_PATH = "/mobile/"

@@ -481,7 +481,7 @@ router.post("/auth/demo-login", async (req, res, next) => {
     setSessionCookie(res, sid);
 
     const loaded = await loadCurrentUser(userRow.id);
-    res.json({ user: serializeUser(loaded), needsOnboarding: false });
+    res.json({ user: serializeUser(loaded), needsOnboarding: false, token: sid });
   } catch (err) {
     next(err);
   }

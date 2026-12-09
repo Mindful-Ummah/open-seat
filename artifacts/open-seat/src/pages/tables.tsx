@@ -291,7 +291,7 @@ export default function TablesPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-accent">
                   <CheckCircle2 className="h-4 w-4" />
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">Your confirmed seat · party of {activeClaim.partySize}</span>
+                  <span className="text-[13px] font-semibold">Your confirmed seat · party of {activeClaim.partySize}</span>
                 </div>
                 <span className="text-xs font-medium text-primary">View details & address →</span>
               </div>
@@ -366,12 +366,12 @@ export default function TablesPage() {
         </Panel>
 
         {showMap ? (
-          <div className="relative overflow-hidden rounded-[28px] border border-[#2a2a52] bg-[#14142b] shadow-[0_30px_60px_-30px_hsl(238_50%_10%/0.7)]" data-testid="world-map">
+          <div className="relative overflow-hidden rounded-[28px] border border-[#1e4a50] bg-[#0b2b30] shadow-[0_30px_60px_-30px_hsl(188_50%_10%/0.7)]" data-testid="world-map">
             <div className="relative h-[68dvh] min-h-[460px] md:h-[640px]">
               {mapQuery.isLoading ? (
-                <div className="absolute inset-0 animate-pulse bg-[#17172f]" />
+                <div className="absolute inset-0 animate-pulse bg-[#0e3237]" />
               ) : (
-                <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-[#17172f]" />}>
+                <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-[#0e3237]" />}>
                   <LazyTablesMap
                     markers={mapQuery.data ?? []}
                     focus={focus}
@@ -391,9 +391,9 @@ export default function TablesPage() {
               )}
 
               {/* Top overlay: breadcrumb + live count */}
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-[#14142b]/90 via-[#14142b]/40 to-transparent p-3 pr-14 md:p-4 md:pr-16">
-                <nav aria-label="Map breadcrumb" className="pointer-events-auto flex min-w-0 flex-wrap items-center gap-1 text-[12px] text-[#c9c6e4]">
-                  <button onClick={flyWorld} className="rounded-full px-2 py-1 font-semibold text-[#fdf4e3] hover:bg-white/10" data-testid="crumb-world">World</button>
+              <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-[#0b2b30]/90 via-[#0b2b30]/40 to-transparent p-3 pr-14 md:p-4 md:pr-16">
+                <nav aria-label="Map breadcrumb" className="pointer-events-auto flex min-w-0 flex-wrap items-center gap-1 text-[12px] text-[#c3d6d7]">
+                  <button onClick={flyWorld} className="rounded-full px-2 py-1 font-semibold text-[#f1f6f5] hover:bg-white/10" data-testid="crumb-world">World</button>
                   {nearestCity && (
                     <>
                       <ChevronRight className="h-3.5 w-3.5 opacity-50" />
@@ -407,9 +407,9 @@ export default function TablesPage() {
                     </>
                   )}
                 </nav>
-                <div className="shrink-0 rounded-full border border-white/10 bg-[#1d1c3c]/85 px-3 py-1.5 text-right backdrop-blur" aria-live="polite">
+                <div className="shrink-0 rounded-full border border-white/10 bg-[#123b41]/85 px-3 py-1.5 text-right backdrop-blur" aria-live="polite">
                   <p className="font-mono-ui text-[15px] leading-none text-[#f4a940]">{worldSeats.toLocaleString()}</p>
-                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#a9abd0]">seats · {worldPlaces} places</p>
+                  <p className="text-[12px] text-[#a7c4c6]">seats · {worldPlaces} places</p>
                 </div>
               </div>
 
@@ -422,30 +422,30 @@ export default function TablesPage() {
                   <>
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[46%] bg-gradient-to-t from-black/95 via-black/75 to-transparent" />
                     <div key={`${c.key}-${tour.index}`} className="absolute inset-x-0 bottom-0 z-20 px-5 pb-5 md:px-8 md:pb-7 tour-caption" role="status" aria-live="polite" data-testid="tour-caption">
-                      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f4a940]">
+                      <p className="flex items-center gap-2 text-[13px] font-semibold text-[#f4a940]">
                         <Sunset className="h-3.5 w-3.5" />
                         {atIftar ? iftarWord : `Maghrib in ${formatCountdown(stop.times.next! - simNow)}`}{aheadMin !== 0 && ` · ${formatCountdown(aheadMin * 60_000)} from now`}
                       </p>
-                      <p className="font-display mt-1 text-[2.2rem] leading-none text-[#fdf4e3] md:text-[3.2rem]">{c.city}<span className="text-[#a9abd0]">, {c.country}</span></p>
-                      <p className="mt-2 text-sm text-[#e6e3f7] md:text-base">
+                      <p className="font-display mt-1 text-[2.2rem] leading-none text-[#f1f6f5] md:text-[3.2rem]">{c.city}<span className="text-[#a7c4c6]">, {c.country}</span></p>
+                      <p className="mt-2 text-sm text-[#e4eeee] md:text-base">
                         Maghrib {formatLocalTime(atIftar ? stop.times.last! : stop.times.next!, c.timeZone)} local ·{' '}
                         <span className="font-mono-ui text-[#f4a940]">{c.openSeats}</span> seat{c.openSeats === 1 ? '' : 's'} open at {c.tableCount} table{c.tableCount === 1 ? '' : 's'} tonight
                       </p>
                       <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <button onClick={() => setTour({ index: tour.index, playing: !tour.playing })} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#fdf4e3] px-4 text-xs font-semibold text-[#14142b]" data-testid="tour-toggle">
+                        <button onClick={() => setTour({ index: tour.index, playing: !tour.playing })} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#f1f6f5] px-4 text-xs font-semibold text-[#0b2b30]" data-testid="tour-toggle">
                           {tour.playing ? <><Pause className="h-3.5 w-3.5" />Pause</> : <><Play className="h-3.5 w-3.5" />Resume</>}
                         </button>
-                        <button onClick={() => tourGo(tour.index + 1)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 px-4 text-xs font-semibold text-[#fdf4e3] hover:bg-white/10" data-testid="tour-next">
+                        <button onClick={() => tourGo(tour.index + 1)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 px-4 text-xs font-semibold text-[#f1f6f5] hover:bg-white/10" data-testid="tour-next">
                           <SkipForward className="h-3.5 w-3.5" />Next city
                         </button>
-                        <button onClick={() => { setTour(null); setFocus({ lat: c.lat, lng: c.lng, zoom: 11.2, key: `stay-${Date.now()}` }); }} className="inline-flex h-9 items-center rounded-full border border-white/25 px-4 text-xs font-semibold text-[#fdf4e3] hover:bg-white/10">
+                        <button onClick={() => { setTour(null); setFocus({ lat: c.lat, lng: c.lng, zoom: 11.2, key: `stay-${Date.now()}` }); }} className="inline-flex h-9 items-center rounded-full border border-white/25 px-4 text-xs font-semibold text-[#f1f6f5] hover:bg-white/10">
                           See these tables
                         </button>
-                        <button onClick={endTour} className="ml-auto text-xs text-[#a9abd0] underline-offset-2 hover:underline" data-testid="tour-exit">End tour</button>
+                        <button onClick={endTour} className="ml-auto text-xs text-[#a7c4c6] underline-offset-2 hover:underline" data-testid="tour-exit">End tour</button>
                       </div>
                       <div className="mt-3 flex gap-1" aria-hidden>
                         {tourStops.map((_, i) => (
-                          <span key={i} className={cn('h-0.5 flex-1 rounded-full', i < tour.index ? 'bg-[#f4a940]' : i === tour.index ? 'bg-[#fdf4e3]' : 'bg-white/20')} />
+                          <span key={i} className={cn('h-0.5 flex-1 rounded-full', i < tour.index ? 'bg-[#f4a940]' : i === tour.index ? 'bg-[#f1f6f5]' : 'bg-white/20')} />
                         ))}
                       </div>
                     </div>
@@ -459,13 +459,13 @@ export default function TablesPage() {
                   onClick={() => setShowThreads((v) => !v)}
                   aria-pressed={showThreads}
                   className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold backdrop-blur transition',
-                    showThreads ? 'border-[#f4a940] bg-[#f4a940] text-[#14142b]' : 'border-white/15 bg-[#1d1c3c]/85 text-[#fdf4e3] hover:border-white/30')}
+                    showThreads ? 'border-[#f4a940] bg-[#f4a940] text-[#0b2b30]' : 'border-white/15 bg-[#123b41]/85 text-[#f1f6f5] hover:border-white/30')}
                   data-testid="toggle-threads"
                 >
                   <Waypoints className="h-3.5 w-3.5" />Threads
                 </button>
                 {showThreads && (
-                  <p className="hidden rounded-xl bg-[#1d1c3c]/90 px-2.5 py-1.5 text-[11px] leading-snug text-[#c9c6e4] sm:block" data-testid="threads-legend">
+                  <p className="hidden rounded-xl bg-[#123b41]/90 px-2.5 py-1.5 text-[11px] leading-snug text-[#c3d6d7] sm:block" data-testid="threads-legend">
                     {(viewport?.zoom ?? 0) >= 8
                       ? <>Dotted lines: each home table and the masjid that vouches for it.</>
                       : <>The thread links {cityWave.length} cities in the order maghrib reaches them tonight.{givingCount > 0 && <> White: your sponsored seats.</>}</>}
@@ -475,17 +475,17 @@ export default function TablesPage() {
                   onClick={() => setShowDirectory((v) => !v)}
                   aria-pressed={showDirectory}
                   className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold backdrop-blur transition',
-                    showDirectory ? 'border-[#c9bfa8] bg-[#c9bfa8] text-[#14142b]' : 'border-white/15 bg-[#1d1c3c]/85 text-[#fdf4e3] hover:border-white/30')}
+                    showDirectory ? 'border-[#c9bfa8] bg-[#c9bfa8] text-[#0b2b30]' : 'border-white/15 bg-[#123b41]/85 text-[#f1f6f5] hover:border-white/30')}
                   data-testid="toggle-directory"
                 >
                   {dirStatus.loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BookOpen className="h-3.5 w-3.5" />}
                   Masjid directory{showDirectory && dirStatus.count > 0 ? ` · ${dirStatus.count}` : ''}
                 </button>
                 {showDirectory && dirStatus.note && (
-                  <p className="rounded-xl bg-[#1d1c3c]/90 px-2.5 py-1.5 text-[11px] leading-snug text-[#c9c6e4]">{dirStatus.note}</p>
+                  <p className="rounded-xl bg-[#123b41]/90 px-2.5 py-1.5 text-[11px] leading-snug text-[#c3d6d7]">{dirStatus.note}</p>
                 )}
                 {showDirectory && !dirStatus.note && (
-                  <p className="rounded-xl bg-[#1d1c3c]/90 px-2.5 py-1.5 text-[11px] leading-snug text-[#c9c6e4]">
+                  <p className="rounded-xl bg-[#123b41]/90 px-2.5 py-1.5 text-[11px] leading-snug text-[#c3d6d7]">
                     Grey dots: masjids from OpenStreetMap. Listing ≠ vouching.
                   </p>
                 )}
@@ -493,11 +493,11 @@ export default function TablesPage() {
 
               {/* Selected place sheet */}
               {selected && (
-                <div className="absolute inset-x-2 bottom-2 z-20 max-h-[62%] overflow-hidden rounded-3xl border border-white/10 bg-[#fbf6ec] shadow-2xl md:inset-x-auto md:bottom-auto md:right-4 md:top-16 md:max-h-[calc(100%-5.5rem)] md:w-[360px]"
+                <div className="absolute inset-x-2 bottom-2 z-20 max-h-[62%] overflow-hidden rounded-3xl border border-white/10 bg-[#f7f9f8] shadow-2xl md:inset-x-auto md:bottom-auto md:right-4 md:top-16 md:max-h-[calc(100%-5.5rem)] md:w-[360px]"
                   role="dialog" aria-label={`Tables at ${selected.masjid_name ?? selected.neighbourhood}`} data-testid="sheet-place">
                   <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 pb-3 pt-4">
                     <div className="min-w-0">
-                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-accent">
+                      <p className="text-[12.5px] font-semibold text-accent">
                         {selected.kind === 'masjid' ? 'Masjid iftar · exact location' : 'Home tables · approximate area'}
                       </p>
                       <p className="font-display mt-1 truncate text-xl leading-tight">{selected.masjid_name ?? selected.neighbourhood}</p>
@@ -536,22 +536,22 @@ export default function TablesPage() {
             </div>
 
             {/* Maghrib Wave: follow the sunset, or scrub the next 24 hours */}
-            <div className="flex flex-col gap-3 border-t border-white/10 bg-[#101024] px-3 py-3 md:flex-row md:items-center md:gap-4 md:px-4" data-testid="wave-bar">
+            <div className="flex flex-col gap-3 border-t border-white/10 bg-[#082226] px-3 py-3 md:flex-row md:items-center md:gap-4 md:px-4" data-testid="wave-bar">
               <button onClick={tour ? endTour : startTour} disabled={!tourStops.length}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#f4a940] px-4 text-[13px] font-semibold text-[#14142b] transition active:scale-[0.98] disabled:opacity-40" data-testid="button-follow-sunset">
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#f4a940] px-4 text-[13px] font-semibold text-[#0b2b30] transition active:scale-[0.98] disabled:opacity-40" data-testid="button-follow-sunset">
                 {tour ? <><X className="h-4 w-4" />End tour</> : <><Play className="h-4 w-4" />Follow the sunset</>}
               </button>
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-3 text-[11px] text-[#a9abd0]">
+                <div className="flex items-baseline justify-between gap-3 text-[11px] text-[#a7c4c6]">
                   <span className="truncate" aria-live="polite" data-testid="wave-status">
                     {iftarNow.length > 0
                       ? <><span className="font-semibold text-[#f4a940]">{iftarWord}</span> · {iftarNow.slice(0, 3).map((w) => w.city.city).join(', ')}{iftarNow.length > 3 ? ` +${iftarNow.length - 3}` : ''}</>
                       : upcoming[0]
-                        ? <><span className="font-semibold text-[#fdf4e3]">Next maghrib</span> · {upcoming[0].city.city} in {formatCountdown(upcoming[0].times.next! - simNow)}</>
+                        ? <><span className="font-semibold text-[#f1f6f5]">Next maghrib</span> · {upcoming[0].city.city} in {formatCountdown(upcoming[0].times.next! - simNow)}</>
                         : 'The gold line is where the sun is setting right now.'}
                     {iftarNow.length > 0 && upcoming[0] && <span className="hidden sm:inline"> · next {upcoming[0].city.city} in {formatCountdown(upcoming[0].times.next! - simNow)}</span>}
                   </span>
-                  <span className="shrink-0 font-mono-ui text-[#fdf4e3]">
+                  <span className="shrink-0 font-mono-ui text-[#f1f6f5]">
                     {aheadMin === 0 ? 'Live' : `+${formatCountdown(aheadMin * 60_000)}`}
                     {aheadMin !== 0 && <button onClick={() => scrub(0)} className="ml-2 text-[#f4a940] underline-offset-2 hover:underline">back to live</button>}
                   </span>
@@ -563,12 +563,12 @@ export default function TablesPage() {
             </div>
 
             {/* City jump bar */}
-            <div className="border-t border-white/10 bg-[#17172f] px-3 pb-3 pt-2.5 md:px-4">
+            <div className="border-t border-white/10 bg-[#0e3237] px-3 pb-3 pt-2.5 md:px-4">
               <div className="flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none]" role="tablist" aria-label="Regions">
                 {REGIONS.map((r) => (
                   <button key={r} role="tab" aria-selected={region === r} onClick={() => setRegion(r)}
-                    className={cn('shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] transition',
-                      region === r ? 'bg-[#f4a940] text-[#14142b]' : 'text-[#a9abd0] hover:text-[#fdf4e3]')}
+                    className={cn('shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold transition',
+                      region === r ? 'bg-[#f4a940] text-[#0b2b30]' : 'text-[#a7c4c6] hover:text-[#f1f6f5]')}
                     data-testid={`region-${r.toLowerCase().replace(/\s+/g, '-')}`}>
                     {r}
                   </button>
@@ -581,22 +581,22 @@ export default function TablesPage() {
                     className={cn('group shrink-0 rounded-2xl border px-3 py-2 text-left transition',
                       nearestCity?.key === c.key ? 'border-[#f4a940]/70 bg-[#f4a940]/10' : 'border-white/10 bg-white/[0.03] hover:border-white/25')}
                     data-testid={`city-${c.key}`}>
-                    <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#fdf4e3]">
+                    <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#f1f6f5]">
                       {c.city}
                       {(() => {
                         const w = cityWave.find((x) => x.city.key === c.key);
-                        return w?.phase === 'iftar' ? <span className="rounded-full bg-[#f4a940] px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-[#14142b]">{iftarWord}</span>
-                          : w?.phase === 'soon' ? <span className="rounded-full border border-[#f4a940]/60 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wider text-[#f4a940]">{formatCountdown(w.times.next! - simNow)}</span>
+                        return w?.phase === 'iftar' ? <span className="rounded-full bg-[#f4a940] px-1.5 py-px text-[11px] font-bold tracking-wider text-[#0b2b30]">{iftarWord}</span>
+                          : w?.phase === 'soon' ? <span className="rounded-full border border-[#f4a940]/60 px-1.5 py-px text-[11px] font-semibold tracking-wider text-[#f4a940]">{formatCountdown(w.times.next! - simNow)}</span>
                           : null;
                       })()}
                     </p>
-                    <p className="flex items-center gap-1 text-[11px] text-[#a9abd0]">
+                    <p className="flex items-center gap-1 text-[11px] text-[#a7c4c6]">
                       <Users className="h-3 w-3" />{c.openSeats} seats · {c.tableCount} tables
                     </p>
                   </button>
                 ))}
                 {!citiesQuery.isLoading && regionCities.length === 0 && (
-                  <p className="py-3 text-xs text-[#a9abd0]">No open tables in this region tonight yet.</p>
+                  <p className="py-3 text-xs text-[#a7c4c6]">No open tables in this region tonight yet.</p>
                 )}
               </div>
             </div>
@@ -629,7 +629,7 @@ export default function TablesPage() {
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2"><TypeBadge type={t.type} />{t.isMasjidIftar && <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">Masjid iftar</span>}</div>
+                          <div className="flex items-center gap-2"><TypeBadge type={t.type} />{t.isMasjidIftar && <span className="text-[13px] font-semibold tracking-wider text-accent">Masjid iftar</span>}</div>
                           <p className="font-display mt-2 truncate text-xl">{t.neighbourhood}</p>
                           <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{t.city}{t.distanceKm != null && ` · ${t.distanceKm < 100 ? t.distanceKm.toFixed(1) : Math.round(t.distanceKm).toLocaleString()} km`}</p>
                         </div>

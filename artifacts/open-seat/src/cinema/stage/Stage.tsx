@@ -288,7 +288,7 @@ export default function Stage(props: StageProps) {
       camera={{ fov: 34, near: 0.05, far: 600, position: [0, 0.8, 1.6] }}
       style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
       onCreated={({ gl }) => {
-        gl.setClearColor('#0b0d24');
+        gl.setClearColor('#071a1e');
         gl.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
           onFail.current?.();

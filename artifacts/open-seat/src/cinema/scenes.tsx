@@ -96,7 +96,7 @@ export function SeatLitMoment({ seatCount = 8, litCount, partySize = 1, playKey,
   const lit = Math.max(party, Math.min(seats, Math.round(litCount ?? party)));
   const [ignited, setIgnited] = useState(alreadyPlayed);
   return (
-    <figure className={cn('overflow-hidden rounded-3xl border border-card-border bg-[hsl(238_45%_10%)]', className)}>
+    <figure className={cn('overflow-hidden rounded-3xl border border-card-border bg-[hsl(188_45%_10%)]', className)}>
       <CinemaFrame
         className="aspect-[16/10] w-full"
         eager
@@ -135,7 +135,7 @@ export interface GrowingTableProps {
 export function GrowingTable({ seats, litCount = 0, className, caption }: GrowingTableProps) {
   const n = Math.max(0, Math.min(400, Math.round(seats)));
   return (
-    <figure className={cn('overflow-hidden rounded-3xl border border-card-border bg-[hsl(238_45%_10%)]', className)}>
+    <figure className={cn('overflow-hidden rounded-3xl border border-card-border bg-[hsl(188_45%_10%)]', className)}>
       <CinemaFrame
         className="aspect-[16/9] w-full"
         skippable
@@ -172,7 +172,7 @@ export function LightAcrossWorld({ from, to, litCount, onDone, className, captio
     [from, to, litCount],
   );
   return (
-    <figure className={cn('overflow-hidden rounded-3xl border border-card-border bg-[hsl(236_60%_5%)]', className)}>
+    <figure className={cn('overflow-hidden rounded-3xl border border-card-border bg-[hsl(188_60%_5%)]', className)}>
       <CinemaFrame
         className="aspect-[4/3] w-full sm:aspect-[16/10]"
         eager

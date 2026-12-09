@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Landmark, Plus, X, MapPin } from 'lucide-react';
+import { Landmark, Plus, X, MapPin, KeyRound, Compass, Clock3, CheckCircle2, ShieldCheck, LockKeyhole, Users } from 'lucide-react';
 import {
   useGetCurrentUser, useGetHostStatus, getGetHostStatusQueryKey, useRedeemInviteCode,
   useListHostTables, getListHostTablesQueryKey, useCreateTable, getListTablesQueryKey,
@@ -12,6 +12,10 @@ import { PageHeader, Panel, SkeletonBlock, TypeBadge, TYPE_LABEL, btnPrimary, bt
 import { useToast } from '@/hooks/use-toast';
 import { PlaceSuggest } from '@/components/place-suggest';
 import { cn } from '@/lib/utils';
+import { SeatLitMoment } from '@/cinema';
+import {
+  useGetMyHostRequest, getGetMyHostRequestQueryKey, createHostRequest, redeemInviteCode, type PlaceSuggestion,
+} from '@workspace/api-client-react';
 
 export default function HostPage() {
   const qc = useQueryClient();
@@ -46,6 +50,8 @@ export default function HostPage() {
     );
   }
 
+  if (!status.isLoading && !status.isError && !isHost) return <BecomeHost />;
+
   return (
     <div>
       <PageHeader eyebrow="Host" title={isHost ? 'Your table' : 'Become a host'}>
@@ -54,7 +60,7 @@ export default function HostPage() {
       <div className="space-y-4 px-4 md:px-0">
         {status.isLoading ? <SkeletonBlock className="h-40" /> : status.isError ? (
           <Panel><p className="text-sm">{errorText(status.error)}</p><button className={btnGhost + ' mt-3'} onClick={() => status.refetch()} data-testid="button-retry">Try again</button></Panel>
-        ) : !isHost ? <div className="max-w-lg"><RedeemForm /></div> : (
+        ) : !isHost ? null : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
             <div className="lg:col-span-5">
               {showForm ? <CreateTableForm allowed={status.data?.allowedTableTypes ?? []} onDone={() => setShowForm(false)} /> : (
@@ -164,8 +170,10 @@ function RedeemForm() {
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   return (
-    <Panel className="lantern-glow">
-      <p className="text-sm text-muted-foreground">Ask your masjid for a single-use invite code. It's how guests know a real community stands behind your door.</p>
+    <Panel className="h-full">
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-primary"><KeyRound className="h-5 w-5" /></span>
+      <h2 className="font-display mt-4 text-[1.4rem]">I have a code from my masjid</h2>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">Ask your masjid for a single-use invite code. It's how guests know a real community stands behind your door.</p>
       <form className="mt-4 space-y-3" onSubmit={(e) => {
         e.preventDefault(); setErr('');
         redeem.mutate({ data: { code: code.trim() } }, {
@@ -174,7 +182,7 @@ function RedeemForm() {
         });
       }}>
         <label className={labelCls} htmlFor="ic">Masjid invite code</label>
-        <input id="ic" className={cn(inputCls, 'font-mono-ui uppercase tracking-[0.2em]')} minLength={4} maxLength={40} value={code} onChange={(e) => setCode(e.target.value)} data-testid="input-invite-code" />
+        <input id="ic" className={cn(inputCls, 'font-mono-ui')} minLength={4} maxLength={40} value={code} onChange={(e) => setCode(e.target.value)} data-testid="input-invite-code" />
         {err && <p className="text-sm text-destructive">{err}</p>}
         <button className={btnPrimary} disabled={redeem.isPending || code.trim().length < 4} data-testid="button-redeem">{redeem.isPending ? 'Checking...' : 'Redeem code'}</button>
       </form>
@@ -259,6 +267,157 @@ function CreateTableForm({ allowed, onDone }: { allowed: string[]; onDone: () =>
         {err && <p className="text-sm text-destructive">{err}</p>}
         <button className={btnPrimary} disabled={create.isPending} data-testid="button-submit-table">{create.isPending ? 'Posting...' : 'Post table'}</button>
       </form>
+    </Panel>
+  );
+}
+
+const HOW = [
+  { icon: KeyRound, title: 'Get vouched for', line: 'A single-use code from your masjid, or from the Open Seat team if there is no masjid near you.' },
+  { icon: Users, title: 'Post tonight’s seats', line: 'Brothers, Sisters or Family. Say how many seats and what’s on the table.' },
+  { icon: LockKeyhole, title: 'Your address stays private', line: 'Guests see your area on the map. Your street appears only once their seat is confirmed.' },
+];
+
+/** Not a host yet: what hosting is, the code box, and the way in for people with no masjid nearby. */
+function BecomeHost() {
+  return (
+    <div>
+      <section className="grid grid-cols-1 items-center gap-8 px-5 pt-7 md:px-0 md:pt-12 lg:grid-cols-12 lg:gap-12" data-enter>
+        <div className="lg:col-span-6">
+          <p className="rise flex items-center gap-2 text-[14px] font-semibold text-accent"><span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--sun))]" aria-hidden />Host</p>
+          <h1 className="rise rise-1 font-display mt-3 text-[2.5rem] leading-[1.03] md:text-[3.4rem]">Set a place at your iftar table.</h1>
+          <p className="rise rise-2 mt-4 max-w-xl text-[16px] leading-relaxed text-muted-foreground md:text-[17px]">
+            Most iftars have room for one more. Open a seat or two to someone who would otherwise break their fast alone.
+          </p>
+          <ol className="rise rise-3 mt-7 space-y-4">
+            {HOW.map((h, i) => (
+              <li key={h.title} className="flex gap-4">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary"><h.icon className="h-[18px] w-[18px]" /></span>
+                <span>
+                  <span className="block text-[15px] font-semibold"><span className="font-mono-ui mr-2 text-muted-foreground">0{i + 1}</span>{h.title}</span>
+                  <span className="mt-0.5 block text-[15px] leading-relaxed text-muted-foreground">{h.line}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="rise rise-2 lg:col-span-6">
+          <SeatLitMoment seatCount={8} litCount={3} partySize={1} playKey="host-hero" className="lg:[&_.aspect-\[16\/10\]]:aspect-[4/4.2]" caption="One lantern lights for each seat you open." />
+        </div>
+      </section>
+
+      <section className="mt-10 grid grid-cols-1 gap-4 px-5 md:mt-14 md:px-0 lg:grid-cols-2">
+        <RedeemForm />
+        <NoMasjidRequest />
+      </section>
+    </div>
+  );
+}
+
+function placeParts(p: PlaceSuggestion) {
+  const ctx = p.context.split(',').map((x) => x.trim()).filter(Boolean);
+  const city = p.kind === 'city' ? p.name : ctx[0] ?? p.name;
+  const country = ctx[ctx.length - 1] ?? '';
+  return { city, country };
+}
+
+/** No masjid nearby: ask the Open Seat team to vouch. Approval gives a single-use Open Seat code. */
+function NoMasjidRequest() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const mine = useGetMyHostRequest({ query: { queryKey: getGetMyHostRequestQueryKey(), refetchInterval: 30_000 } });
+  const req = mine.data?.request ?? null;
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<PlaceSuggestion | null>(null);
+  const [placeText, setPlaceText] = useState('');
+  const [masjid, setMasjid] = useState('');
+  const [connection, setConnection] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr('');
+    if (!place || placeText !== place.name) { setErr('Pick your area from the suggestions.'); return; }
+    setBusy(true);
+    try {
+      const { city, country } = placeParts(place);
+      await createHostRequest({
+        placeName: place.name, city, country, latitude: place.lat, longitude: place.lng,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        nearestMasjid: masjid.trim() || null, connection: connection.trim(),
+      });
+      await qc.invalidateQueries({ queryKey: getGetMyHostRequestQueryKey() });
+      setOpen(false);
+    } catch (e2) { setErr(errorText(e2)); } finally { setBusy(false); }
+  };
+  const useCode = async (code: string) => {
+    setBusy(true);
+    try {
+      await redeemInviteCode({ code });
+      qc.invalidateQueries({ queryKey: getGetHostStatusQueryKey() });
+      qc.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+      toast({ title: 'You are a host now', description: 'Vouched for by the Open Seat team.' });
+    } catch (e2) { toast({ title: 'Could not use the code', description: errorText(e2), variant: 'destructive' }); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Panel className="h-full" >
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-primary"><Compass className="h-5 w-5" /></span>
+      <h2 className="font-display mt-4 text-[1.4rem]">No masjid near me</h2>
+      {mine.isLoading ? <SkeletonBlock className="mt-4 h-24" /> : req?.status === 'pending' ? (
+        <div className="mt-3 space-y-3" data-testid="host-request-pending">
+          <p className="flex items-center gap-2 text-[15px] font-semibold"><Clock3 className="h-4 w-4 text-accent" />Your request is with the Open Seat team</p>
+          <p className="text-[15px] leading-relaxed text-muted-foreground">We read every request by hand. This page updates when we have answered.</p>
+          <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 rounded-xl bg-secondary/60 p-4 text-[14px]">
+            <dt className="text-muted-foreground">Area</dt><dd>{req.placeName}, {req.city}</dd>
+            {req.nearestMasjid && <><dt className="text-muted-foreground">Nearest masjid</dt><dd>{req.nearestMasjid}</dd></>}
+          </dl>
+        </div>
+      ) : req?.status === 'approved' && req.code && !req.codeUsed ? (
+        <div className="mt-3 space-y-3" data-testid="host-request-approved">
+          <p className="flex items-center gap-2 text-[15px] font-semibold"><CheckCircle2 className="h-4 w-4 text-accent" />Approved. Your code is ready.</p>
+          <p className="font-mono-ui rounded-xl bg-secondary px-4 py-3 text-center text-xl tracking-wider" data-testid="text-open-seat-code">{req.code}</p>
+          <p className="text-[14px] text-muted-foreground">Guests will see your table as vouched for by the Open Seat team.</p>
+          <button className={btnPrimary} disabled={busy} onClick={() => useCode(req.code!)} data-testid="button-use-open-code">{busy ? 'Checking…' : 'Use this code'}</button>
+        </div>
+      ) : !open ? (
+        <div className="mt-1.5 space-y-4">
+          {req?.status === 'declined' && (
+            <p className="rounded-xl bg-destructive/10 px-4 py-3 text-[14px] text-destructive" data-testid="host-request-declined">
+              We couldn’t approve your last request{req.decisionNote ? `: ${req.decisionNote}` : '.'} You can ask again with more detail.
+            </p>
+          )}
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
+            No masjid nearby, or yours isn’t on Open Seat yet? Tell us about yourself and the Open Seat team will vouch for you instead.
+          </p>
+          <button className={btnGhost + ' w-full h-12'} onClick={() => setOpen(true)} data-testid="button-open-host-request">Ask the Open Seat team</button>
+        </div>
+      ) : (
+        <form className="mt-3 space-y-3" onSubmit={submit} data-testid="form-host-request">
+          <div>
+            <label className={labelCls} htmlFor="hr-area">Your area</label>
+            <PlaceSuggest value={placeText} onChange={(v) => { setPlaceText(v); }} onPick={(p) => { setPlace(p); setPlaceText(p.name); }}
+              placeholder="Neighbourhood or town" inputClassName={inputCls} ariaLabel="Your area" testId="input-host-request-area" required />
+            <p className="mt-1 text-[13px] text-muted-foreground">Area only. Never your street.</p>
+          </div>
+          <div>
+            <label className={labelCls} htmlFor="hr-masjid">Nearest masjid you go to <span className="font-normal text-muted-foreground">(optional)</span></label>
+            <input id="hr-masjid" className={inputCls} maxLength={120} value={masjid} onChange={(e) => setMasjid(e.target.value)} placeholder="We may ask them to join Open Seat" />
+          </div>
+          <div>
+            <label className={labelCls} htmlFor="hr-connection">How are you connected to your community?</label>
+            <textarea id="hr-connection" required minLength={20} maxLength={600} rows={4} value={connection} onChange={(e) => setConnection(e.target.value)}
+              className={cn(inputCls, 'h-auto py-3')} placeholder="For example: I help run the student Islamic society, or I organise a Friday halaqa at home." data-testid="input-host-request-connection" />
+          </div>
+          {err && <p className="text-sm text-destructive">{err}</p>}
+          <div className="flex gap-2">
+            <button className={btnPrimary} disabled={busy} data-testid="button-send-host-request">{busy ? 'Sending…' : 'Send to the Open Seat team'}</button>
+            <button type="button" className={btnGhost + ' h-12'} onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+          <p className="flex items-center gap-2 text-[13px] text-muted-foreground"><ShieldCheck className="h-4 w-4" />Only the Open Seat team reads this.</p>
+        </form>
+      )}
     </Panel>
   );
 }

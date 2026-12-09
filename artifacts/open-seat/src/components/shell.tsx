@@ -18,27 +18,38 @@ export const TYPE_LABEL: Record<string, string> = {
 export function TypeBadge({ type }: { type: string }) {
   const tone =
     type === 'sisters'
-      ? 'bg-[hsl(345_40%_90%)] text-[hsl(345_45%_28%)]'
+      ? 'bg-[hsl(345_45%_94%)] text-[hsl(345_45%_32%)]'
       : type === 'brothers'
-        ? 'bg-[hsl(220_40%_88%)] text-[hsl(232_45%_24%)]'
-        : 'bg-[hsl(38_70%_84%)] text-[hsl(28_60%_24%)]';
+        ? 'bg-[hsl(205_50%_93%)] text-[hsl(205_55%_28%)]'
+        : 'bg-[hsl(40_70%_91%)] text-[hsl(30_60%_28%)]';
   return (
     <span
       data-testid={`badge-type-${type}`}
-      className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em]', tone)}
+      className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-semibold', tone)}
     >
       {TYPE_LABEL[type] ?? type}
     </span>
   );
 }
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: ReactNode; title: string; children?: ReactNode }) {
+export function PageHeader({ eyebrow, title, children, compact = false }: { eyebrow?: ReactNode; title: string; children?: ReactNode; compact?: boolean }) {
   return (
-    <header className="rise px-5 pt-6 pb-4 md:px-0 md:pt-8 md:pb-6">
-      {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>}
-      <h1 className="font-display mt-1 text-[2rem] leading-[1.05] text-foreground md:text-[2.5rem]">{title}</h1>
-      {children && <div className="mt-2 text-sm text-muted-foreground md:text-base">{children}</div>}
+    <header className={cn('rise px-5 md:px-0', compact ? 'pt-4 pb-3 md:pt-6 md:pb-4' : 'pt-7 pb-5 md:pt-12 md:pb-8')}>
+      {eyebrow && <p className="flex items-center gap-2 text-[13px] font-semibold text-accent">{eyebrow}</p>}
+      <h1 className={cn('font-display text-foreground', compact ? 'mt-1 text-[1.8rem] leading-[1.1] md:text-[2.25rem]' : 'mt-2 text-[2.1rem] leading-[1.05] md:text-[3rem]')}>{title}</h1>
+      {children && <div className={cn('max-w-2xl text-[15px] leading-relaxed text-muted-foreground', compact ? 'mt-1.5' : 'mt-3 md:text-base')}>{children}</div>}
     </header>
+  );
+}
+
+/** The Open Seat mark: an open arch (a seat at the table) under the evening crescent. */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden className={cn('h-8 w-8', className)}>
+      <rect width="32" height="32" rx="9" fill="hsl(var(--primary))" />
+      <path d="M9.5 24v-6.5a6.5 6.5 0 0 1 13 0V24" fill="none" stroke="hsl(var(--primary-foreground))" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M21.6 6.4a3.6 3.6 0 1 0 3.9 4.6 2.9 2.9 0 1 1-3.9-4.6z" fill="hsl(var(--sun))" />
+    </svg>
   );
 }
 
@@ -60,38 +71,55 @@ export function Shell({ children }: { children: ReactNode }) {
     { href: user ? '/settings' : '/auth', label: user ? user.firstName || 'Settings' : 'Sign in', icon: user ? Settings : LogIn, show: true },
   ].filter((i) => i.show);
   const isActive = (h: string) => (h === '/' ? loc === '/' : loc.startsWith(h));
+  const account = items[items.length - 1]!;
+  const main = items.slice(0, -1);
   return (
     <div className="min-h-[100dvh] bg-background">
-      <nav className="sticky top-0 z-40 hidden border-b border-border/70 bg-background/85 backdrop-blur md:block">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
-          <Link href="/" className="font-display text-xl text-primary" data-testid="link-logo">
+      <nav className="sticky top-0 z-40 hidden border-b border-border bg-background/90 backdrop-blur-md md:block">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-6">
+          <Link href="/" className="flex items-center gap-2.5 text-[19px] font-semibold tracking-[-0.03em] text-foreground" data-testid="link-logo">
+            <LogoMark />
             Open Seat
           </Link>
-          <div className="flex gap-1">
-            {items.map((i) => (
+          <div className="flex flex-1 items-center gap-1">
+            {main.map((i) => (
               <Link
                 key={i.href}
                 href={i.href}
                 data-testid={`link-nav-${i.label.toLowerCase()}`}
-                className={cn('rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors', isActive(i.href) ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
+                aria-current={isActive(i.href) ? 'page' : undefined}
+                className={cn('rounded-lg px-3 py-2 text-[15px] font-medium transition-colors', isActive(i.href) ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground')}
               >
                 {i.label}
               </Link>
             ))}
           </div>
+          <Link
+            href={account.href}
+            data-testid={`link-nav-${account.label.toLowerCase()}`}
+            aria-current={isActive(account.href) ? 'page' : undefined}
+            className={cn('inline-flex h-10 items-center gap-2 rounded-lg px-4 text-[15px] font-semibold transition-colors',
+              user ? (isActive(account.href) ? 'bg-secondary text-foreground' : 'text-foreground hover:bg-secondary') : 'bg-primary text-primary-foreground hover:bg-primary/90')}
+          >
+            {user ? <span className="grid h-7 w-7 place-items-center rounded-full bg-secondary text-[13px] font-semibold text-primary">{(user.firstName || '?').slice(0, 1).toUpperCase()}</span> : <LogIn className="h-4 w-4" />}
+            {account.label}
+          </Link>
         </div>
       </nav>
-      <main className="mx-auto max-w-xl pb-28 md:max-w-6xl md:px-6 md:pb-16">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur md:hidden">
+      <main className="mx-auto max-w-xl pb-28 md:max-w-6xl md:px-6 md:pb-20">{children}</main>
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-xl justify-around px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5">
           {items.map((i) => (
             <Link
               key={i.href}
               href={i.href}
               data-testid={`tab-${i.label.toLowerCase()}`}
-              className={cn('flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-medium', isActive(i.href) ? 'text-primary' : 'text-muted-foreground')}
+              aria-current={isActive(i.href) ? 'page' : undefined}
+              className={cn('flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold', isActive(i.href) ? 'text-primary' : 'text-muted-foreground')}
             >
-              <i.icon className={cn('h-5 w-5', isActive(i.href) && 'text-accent')} strokeWidth={isActive(i.href) ? 2.2 : 1.7} />
+              <span className={cn('grid h-7 w-12 place-items-center rounded-full transition-colors', isActive(i.href) && 'bg-secondary')}>
+                <i.icon className="h-[19px] w-[19px]" strokeWidth={isActive(i.href) ? 2.3 : 1.8} />
+              </span>
               <span className="max-w-full truncate">{i.label}</span>
             </Link>
           ))}
@@ -102,15 +130,14 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn('rounded-3xl border border-card-border bg-card p-5 shadow-[0_1px_0_hsl(36_30%_80%),0_12px_30px_-18px_hsl(238_40%_20%/0.35)]', className)}>{children}</section>;
+  return <section className={cn('rounded-2xl border border-card-border bg-card p-5 md:p-6', className)}>{children}</section>;
 }
 
-export const btnPrimary =
-  'inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-transform active:scale-[0.98] disabled:opacity-50';
-export const btnAmber =
-  'inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-[15px] font-semibold text-accent-foreground transition-transform active:scale-[0.98] disabled:opacity-50';
-export const btnGhost =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-transform active:scale-[0.98] disabled:opacity-50';
+const btnBase = 'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50';
+export const btnPrimary = `${btnBase} h-12 w-full bg-primary px-5 text-[15px] text-primary-foreground hover:bg-primary/90`;
+/** The main action on a screen. Same style as btnPrimary: one button pair across the app. */
+export const btnAmber = btnPrimary;
+export const btnGhost = `${btnBase} h-11 border border-border bg-card px-4 text-[15px] text-foreground hover:border-primary/40 hover:bg-secondary/50`;
 export const inputCls =
-  'h-12 w-full rounded-xl border border-input bg-background px-3.5 text-[15px] outline-none transition focus:border-accent focus:ring-2 focus:ring-ring/30';
-export const labelCls = 'mb-1.5 block text-[13px] font-semibold text-foreground';
+  'h-12 w-full rounded-xl border border-input bg-card px-3.5 text-[15px] outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/10';
+export const labelCls = 'mb-1.5 block text-[14px] font-semibold text-foreground';

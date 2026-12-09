@@ -29,11 +29,14 @@ import {
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
 function Router() {
+  const [loc] = useLocation();
   return (
     // Keep a shared shell (sidebar, navbar) outside the boundary so it
     // survives a page crash.
     <Shell>
     <RoutedErrorBoundary>
+      {/* Each page enters with a short rise (still under reduced motion). */}
+      <div key={loc} className="page-enter">
       <Switch>
         <Route path="/" component={HomePage} />
         <Route path="/tables" component={TablesPage} />
@@ -50,6 +53,7 @@ function Router() {
         <Route path="/checkout/test/:id" component={TestCheckoutPage} />
         <Route component={NotFound} />
       </Switch>
+      </div>
     </RoutedErrorBoundary>
     </Shell>
   );

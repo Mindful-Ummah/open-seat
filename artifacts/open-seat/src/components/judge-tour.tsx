@@ -77,7 +77,7 @@ const STEPS: Step[] = [
     title: 'Sponsor a seat abroad',
     body: 'Two ways to give: PayGood checkout inside the app (sandbox, labelled as a test payment) or a real LaunchGood campaign with live totals.',
     tryIt: 'On the Kampala table press “Sponsor 2 seats”, pick PayGood, and pay with the sandbox test card.',
-    go: () => '/virtual-seats',
+    go: () => '/virtual-seats#abroad',
   },
   {
     title: 'Follow the money',
@@ -93,7 +93,7 @@ const STEPS: Step[] = [
     tryIt: 'Under “Partner meal confirmation”, enter a number and press Confirm served. Then open one of your pledges.',
     persona: 'admin',
     personaLabel: 'the Open Seat admin',
-    go: () => '/virtual-seats',
+    go: () => '/virtual-seats#abroad',
   },
 ];
 
@@ -141,7 +141,7 @@ export function JudgeTour() {
     return (
       <button
         onClick={() => setMin(false)}
-        className="fixed bottom-[84px] right-3 z-50 inline-flex items-center gap-2 rounded-full bg-[#14142b] px-4 py-2.5 text-sm font-semibold text-[#fdf4e3] shadow-xl ring-1 ring-white/15 md:bottom-5 md:right-5"
+        className="fixed bottom-[84px] right-3 z-50 inline-flex items-center gap-2 rounded-full bg-[#0b2b30] px-4 py-2.5 text-sm font-semibold text-[#f1f6f5] shadow-xl ring-1 ring-white/15 md:bottom-5 md:right-5"
         data-testid="tour-reopen"
       >
         <Compass className="h-4 w-4 text-[#f4a940]" />Tour · {step + 1}/{STEPS.length}
@@ -153,24 +153,24 @@ export function JudgeTour() {
     <aside
       role="dialog"
       aria-label="Guided tour"
-      className="fixed inset-x-3 bottom-[84px] z-50 mx-auto max-w-md rounded-3xl bg-[#14142b] p-4 text-[#fdf4e3] shadow-2xl ring-1 ring-white/15 md:inset-x-auto md:bottom-5 md:right-5 md:w-[380px]"
+      className="fixed inset-x-3 bottom-[84px] z-50 mx-auto max-w-md rounded-3xl bg-[#0b2b30] p-4 text-[#f1f6f5] shadow-2xl ring-1 ring-white/15 md:inset-x-auto md:bottom-5 md:right-5 md:w-[380px]"
       data-testid="judge-tour"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f4a940]">
+        <p className="flex items-center gap-2 text-[13px] font-semibold text-[#f4a940]">
           <Compass className="h-3.5 w-3.5" />Tour · {step + 1} of {STEPS.length}
         </p>
         <div className="flex items-center gap-1">
-          <button onClick={() => setMin(true)} className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#c9c6e4] hover:bg-white/10" data-testid="tour-hide">Hide</button>
-          <button onClick={() => write(null)} aria-label="End tour" className="grid h-7 w-7 place-items-center rounded-full text-[#c9c6e4] hover:bg-white/10" data-testid="tour-end">
+          <button onClick={() => setMin(true)} className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#c3d6d7] hover:bg-white/10" data-testid="tour-hide">Hide</button>
+          <button onClick={() => write(null)} aria-label="End tour" className="grid h-7 w-7 place-items-center rounded-full text-[#c3d6d7] hover:bg-white/10" data-testid="tour-end">
             <X className="h-4 w-4" />
           </button>
         </div>
       </div>
       <h2 className="font-display mt-2 text-lg leading-tight sm:text-xl">{s.title}</h2>
-      <p className="mt-1.5 hidden text-[13px] leading-relaxed text-[#c9c6e4] sm:block">{s.body}</p>
+      <p className="mt-1.5 hidden text-[13px] leading-relaxed text-[#c3d6d7] sm:block">{s.body}</p>
       <p className="mt-2 rounded-2xl bg-white/[0.07] px-3 py-2 text-[13px] leading-relaxed"><span className="font-semibold text-[#f4a940]">Try it: </span>{s.tryIt}</p>
-      {s.personaLabel && !note && <p className="mt-2 text-[11px] text-[#9d99c4]">Signed in as {s.personaLabel} (demo account).</p>}
+      {s.personaLabel && !note && <p className="mt-2 text-[11px] text-[#9dbdbf]">Signed in as {s.personaLabel} (demo account).</p>}
       {note && <p className="mt-2 text-[11px] text-[#f7b6c2]">{note}</p>}
       <div className="mt-3 flex items-center gap-2">
         <div className="flex flex-1 gap-1" aria-hidden>
@@ -184,7 +184,7 @@ export function JudgeTour() {
         <button
           onClick={() => write(last ? null : step + 1)}
           disabled={busy}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#f4a940] px-4 text-sm font-semibold text-[#14142b] disabled:opacity-60"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#f4a940] px-4 text-sm font-semibold text-[#0b2b30] disabled:opacity-60"
           data-testid="tour-next"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : last ? 'Finish' : <>Next <ArrowRight className="h-4 w-4" /></>}

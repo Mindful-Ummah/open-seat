@@ -68,7 +68,7 @@ function Codes({ masjid }: { masjid: Masjid }) {
             data-testid="button-generate-code"><Plus className="h-4 w-4" />{create.isPending ? 'Generating...' : 'Generate invite code'}</button>
         </Panel>
         <Panel className="mt-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Ramadan calendar</p>
+          <p className="text-[13px] font-semibold text-accent">Ramadan calendar</p>
           <p className="font-display mt-1 text-xl">Ask the community to sponsor your iftars</p>
           <p className="mt-1 text-sm text-muted-foreground">List your iftar nights and what one costs. People take a whole night or contribute a share, paid through PayGood.</p>
           <Link href={`/masjids/${masjid.id}`} className={btnPrimary + ' mt-3 w-full'} data-testid="link-masjid-calendar">Open your calendar</Link>
@@ -115,7 +115,7 @@ function MasjidReports() {
     <Panel className="space-y-3">
       <div className="flex items-center gap-2 text-accent">
         <Flag className="h-4 w-4" />
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em]">Safety reports for your masjid</p>
+        <p className="text-[13px] font-semibold">Safety reports for your masjid</p>
       </div>
       <ul className="divide-y divide-border">
         {reports.data.map((r) => (
@@ -127,7 +127,7 @@ function MasjidReports() {
                   {r.tableNeighbourhood ?? 'Table'}{r.tableType ? ` (${r.tableType})` : ''} · reported by {r.reporterFirstName ?? 'Member'}
                 </p>
               </div>
-              <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase', r.status === 'open' ? 'bg-destructive/15 text-destructive' : 'bg-muted text-muted-foreground')}>{r.status}</span>
+              <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', r.status === 'open' ? 'bg-destructive/15 text-destructive' : 'bg-muted text-muted-foreground')}>{r.status}</span>
             </div>
             {r.note && <p className="text-xs text-foreground">{r.note}</p>}
             {r.status === 'open' && (

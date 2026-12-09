@@ -71,11 +71,11 @@ export default function CampaignMap({ pins, centre, radiusKm, selectedId, onSele
       const empty = { type: 'FeatureCollection' as const, features: [] };
       map.addSource('you', { type: 'geojson', data: empty });
       map.addSource('campaigns', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'you-ring', type: 'circle', source: 'you', paint: { 'circle-radius': 9, 'circle-color': 'rgba(255,255,255,0.12)', 'circle-stroke-color': '#fdf4e3', 'circle-stroke-width': 1.5 } });
-      map.addLayer({ id: 'you-dot', type: 'circle', source: 'you', paint: { 'circle-radius': 3.5, 'circle-color': '#fdf4e3' } });
+      map.addLayer({ id: 'you-ring', type: 'circle', source: 'you', paint: { 'circle-radius': 9, 'circle-color': 'rgba(255,255,255,0.12)', 'circle-stroke-color': '#f1f6f5', 'circle-stroke-width': 1.5 } });
+      map.addLayer({ id: 'you-dot', type: 'circle', source: 'you', paint: { 'circle-radius': 3.5, 'circle-color': '#f1f6f5' } });
       map.addLayer({ id: 'c-glow', type: 'circle', source: 'campaigns', paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'count'], 1, 14, 30, 30], 'circle-color': '#f4a940', 'circle-opacity': 0.22, 'circle-blur': 0.7 } });
-      map.addLayer({ id: 'c-core', type: 'circle', source: 'campaigns', paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'count'], 1, 6, 30, 15], 'circle-color': '#1d1c3c', 'circle-stroke-color': '#f4a940', 'circle-stroke-width': 2 } });
-      map.addLayer({ id: 'c-count', type: 'symbol', source: 'campaigns', layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true }, paint: { 'text-color': '#fdf4e3' } });
+      map.addLayer({ id: 'c-core', type: 'circle', source: 'campaigns', paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'count'], 1, 6, 30, 15], 'circle-color': '#123b41', 'circle-stroke-color': '#f4a940', 'circle-stroke-width': 2 } });
+      map.addLayer({ id: 'c-count', type: 'symbol', source: 'campaigns', layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true }, paint: { 'text-color': '#f1f6f5' } });
       map.on('click', 'c-core', (e) => {
         const ids = String(e.features?.[0]?.properties?.['ids'] ?? '').split(',').filter(Boolean);
         if (ids.length) onSelectRef.current(ids);

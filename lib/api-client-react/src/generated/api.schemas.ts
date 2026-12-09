@@ -989,6 +989,62 @@ export interface NightGift {
   createdAt: string;
 }
 
+export type HostRequestStatus = typeof HostRequestStatus[keyof typeof HostRequestStatus];
+
+
+export const HostRequestStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  declined: 'declined',
+} as const;
+
+export interface HostRequest {
+  id: string;
+  placeName: string;
+  city: string;
+  country: string;
+  /** @nullable */
+  nearestMasjid?: string | null;
+  connection: string;
+  status: HostRequestStatus;
+  /** @nullable */
+  code?: string | null;
+  codeUsed: boolean;
+  /** @nullable */
+  decisionNote?: string | null;
+  createdAt: string;
+  /** @nullable */
+  decidedAt?: string | null;
+}
+
+export type AdminHostRequest = HostRequest & ({
+  firstName: string;
+  /** @nullable */
+  gender?: string | null;
+  email: string;
+});
+
+export interface MyHostRequest {
+  request?: HostRequest | null;
+}
+
+export interface HostRequestInput {
+  placeName: string;
+  city: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  timeZone?: string;
+  /** @nullable */
+  nearestMasjid?: string | null;
+  connection: string;
+}
+
+export interface HostRequestDecision {
+  /** @nullable */
+  note?: string | null;
+}
+
 export type PlaceSuggestionKind = typeof PlaceSuggestionKind[keyof typeof PlaceSuggestionKind];
 
 

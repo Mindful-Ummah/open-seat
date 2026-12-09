@@ -243,7 +243,7 @@ export function TableWorld({ scene, dir, focus, onDofStrength }: Props) {
   );
 
   /* ---------- fog ---------- */
-  const fog = useMemo(() => new THREE.Fog('#2a2440', 14, 120), []);
+  const fog = useMemo(() => new THREE.Fog('#1b3236', 14, 120), []);
   useLayoutEffect(() => {
     three3.fog = fog;
     three3.background = null;
@@ -305,7 +305,7 @@ export function TableWorld({ scene, dir, focus, onDofStrength }: Props) {
 
   /* ---------- lights ---------- */
   const key = useMemo(() => {
-    const l = new THREE.DirectionalLight('#9fb0e6', 0.8);
+    const l = new THREE.DirectionalLight('#a9d4d6', 0.8);
     l.position.set(-4, 9, 7);
     return l;
   }, []);
@@ -344,8 +344,8 @@ export function TableWorld({ scene, dir, focus, onDofStrength }: Props) {
     U.uStarAlpha.value = smooth(0.78, 1.15, dusk);
     U.uSkyLevel.value = 1.15 - dusk * 0.75;
     U.uHorizon.value.setRGB(lerp(0.95, 0.5, smooth(0.35, 1, dusk)), lerp(0.62, 0.27, smooth(0.35, 1, dusk)), lerp(0.4, 0.3, smooth(0.35, 1, dusk)));
-    U.uHorizon.value.lerp(new THREE.Color(0.07, 0.055, 0.1), smooth(1, 1.3, dusk));
-    U.uZenith.value.setRGB(lerp(0.1, 0.028, smooth(0.35, 1, dusk)), lerp(0.16, 0.035, smooth(0.35, 1, dusk)), lerp(0.36, 0.11, smooth(0.35, 1, dusk)));
+    U.uHorizon.value.lerp(new THREE.Color(0.03, 0.075, 0.08), smooth(1, 1.3, dusk));
+    U.uZenith.value.setRGB(lerp(0.06, 0.012, smooth(0.35, 1, dusk)), lerp(0.2, 0.06, smooth(0.35, 1, dusk)), lerp(0.24, 0.07, smooth(0.35, 1, dusk)));
     fog.color.copy(U.uHorizon.value).multiplyScalar(0.42).lerp(U.uZenith.value, 0.45);
     key.intensity = lerp(1.5, 0.32, smooth(0.35, 1.25, dusk));
     three3.environmentIntensity = lerp(0.9, 0.42, smooth(0.35, 1.25, dusk));

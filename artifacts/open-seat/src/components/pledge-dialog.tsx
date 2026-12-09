@@ -80,7 +80,7 @@ export function PledgeDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md rounded-3xl border-card-border bg-card p-0 sm:rounded-3xl">
         <div className="lantern-glow space-y-1 px-6 pb-4 pt-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">{partner.city}, {partner.country}</p>
+          <p className="text-[13px] font-semibold text-accent">{partner.city}, {partner.country}</p>
           <DialogTitle className="font-display text-2xl font-normal leading-tight">Set a place at {partner.name}</DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
             {realCampaign

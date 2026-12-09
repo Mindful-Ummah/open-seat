@@ -10,6 +10,7 @@ import {
   type DemoLoginInputPersona,
   type SessionResponse,
 } from '@workspace/api-client-react';
+import { DuskTableHero } from '@/cinema';
 import { PageHeader, Panel, SkeletonBlock, btnPrimary, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { cn } from '@/lib/utils';
 
@@ -59,8 +60,8 @@ export default function AuthPage() {
       >
         {!user && 'Sign in to claim a seat or host a table tonight. No profile photos.'}
       </PageHeader>
-      <div className="grid grid-cols-1 gap-4 px-4 md:px-0 lg:grid-cols-12 lg:gap-6">
-        <div className="lg:col-span-5">
+      <div className="grid grid-cols-1 gap-4 px-4 md:px-0 lg:grid-cols-12 lg:gap-8">
+        <div className="space-y-4 lg:col-span-5">
           {isLoading ? (
           <SkeletonBlock className="h-44" />
         ) : needsOnboarding ? (
@@ -165,10 +166,9 @@ export default function AuthPage() {
           </Panel>
         )}
 
-        </div>
 
-        <Panel className="bg-secondary/50 lg:col-span-7">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+        <Panel className="bg-secondary/50">
+          <p className="text-[13px] font-semibold text-accent">
             Quick Demo Accounts
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -185,7 +185,7 @@ export default function AuthPage() {
                     { onSuccess: applySession, onError: (e2) => setErr(errorText(e2)) },
                   )
                 }
-                className="rounded-xl border border-border bg-card p-3 text-left transition active:scale-[0.98] disabled:opacity-50"
+                className="lift min-h-[56px] rounded-xl border border-border bg-card p-3 text-left hover:border-primary/30 active:scale-[0.98] disabled:opacity-50"
                 data-testid={`button-demo-${p.id}`}
               >
                 <p className="text-sm font-semibold">{p.label}</p>
@@ -194,6 +194,17 @@ export default function AuthPage() {
             ))}
           </div>
         </Panel>
+        </div>
+
+        <div className="hidden lg:col-span-7 lg:block">
+          <div className="relative aspect-[5/4] overflow-hidden rounded-3xl bg-[hsl(188_60%_8%)]">
+            <DuskTableHero className="absolute inset-0" />
+            <div className="pointer-events-none absolute inset-x-5 bottom-5 rounded-xl bg-[hsl(188_60%_8%/0.6)] px-5 py-4 text-[hsl(150_14%_97%)] backdrop-blur-md">
+              <p className="font-display text-[1.35rem]">No one should break their fast alone.</p>
+              <p className="mt-1 text-[14px] text-[hsl(150_14%_97%/0.8)]">Brothers, Sisters or Family tables. Masjid-vouched hosts. Addresses private until your seat is confirmed.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -59,6 +59,32 @@ export const inviteCodesTable = pgTable("invite_codes", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/**
+ * Someone with no masjid nearby asks the Open Seat team to vouch for them as a host.
+ * Approval creates a single-use invite code under an "Open Seat · <city>" vouching record,
+ * so guests can see the table is vouched for by the Open Seat team, not by a masjid.
+ */
+export const hostRequestsTable = pgTable("host_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => usersTable.id, { onDelete: "cascade" }),
+  placeName: text("place_name").notNull(),
+  city: text("city").notNull(),
+  country: text("country").notNull(),
+  latitude: doublePrecision("latitude").notNull(),
+  longitude: doublePrecision("longitude").notNull(),
+  timeZone: text("time_zone").notNull(),
+  nearestMasjid: text("nearest_masjid"),
+  connection: text("connection").notNull(),
+  status: text("status").notNull().default("pending"), // "pending" | "approved" | "declined"
+  inviteCodeId: uuid("invite_code_id").references(() => inviteCodesTable.id, { onDelete: "set null" }),
+  decisionNote: text("decision_note"),
+  decidedByUserId: uuid("decided_by_user_id").references(() => usersTable.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const hostsTable = pgTable("hosts", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id")
@@ -327,4 +353,5 @@ export type SponsorshipPlanRecord = typeof sponsorshipPlansTable.$inferSelect;
 export type ContentCardRecord = typeof contentCardsTable.$inferSelect;
 export type IftarNightRecord = typeof iftarNightsTable.$inferSelect;
 export type NightGiftRecord = typeof nightGiftsTable.$inferSelect;
+export type HostRequestRecord = typeof hostRequestsTable.$inferSelect;
 export type PaymentEventRecord = typeof paymentEventsTable.$inferSelect;

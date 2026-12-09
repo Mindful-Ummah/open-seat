@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Database, BadgeCheck, Flag, Receipt, ChevronRight, Landmark, Plug, Plus, Search, X, Settings2 } from 'lucide-react';
+import { Database, BadgeCheck, Flag, Receipt, ChevronRight, Landmark, Plug, Plus, Search, X, Settings2, UserCheck } from 'lucide-react';
 import { PlaceSuggest } from '@/components/place-suggest';
 import { LaunchGoodLogo } from '@/components/launchgood-logo';
 import {
   useGetCurrentUser, useListMasjids, getListMasjidsQueryKey, useCreateMasjid, useVerifyMasjid,
   useSeedDemoData, useGetIntegrationsStatus, getGetIntegrationsStatusQueryKey,
-  useListReports, getListReportsQueryKey, useResolveReport,
+  useListReports, getListReportsQueryKey, useResolveReport, useListHostRequests, getListHostRequestsQueryKey, decideHostRequest,
 } from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, btnPrimary, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
@@ -22,14 +22,16 @@ export default function AdminPage() {
   const integrations = useGetIntegrationsStatus({ query: { enabled: isAdmin, queryKey: getGetIntegrationsStatusQueryKey() } });
   const reports = useListReports({ query: { enabled: isAdmin, queryKey: getListReportsQueryKey() } });
   const resolveReport = useResolveReport();
+  const hostReqs = useListHostRequests({ query: { enabled: isAdmin, queryKey: getListHostRequestsQueryKey() } });
+  const pendingHosts = (hostReqs.data ?? []).filter((h) => h.status === 'pending').length;
   const create = useCreateMasjid();
   const verify = useVerifyMasjid();
   const seed = useSeedDemoData();
   const [f, setF] = useState({ name: '', city: '', country: '', address: '', publicContact: '' });
   const [err, setErr] = useState('');
-  type Tab = 'masjids' | 'reports' | 'integrations' | 'demo';
+  type Tab = 'masjids' | 'hosts' | 'reports' | 'integrations' | 'demo';
   const hash = (typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '') as Tab;
-  const [tab, setTab] = useState<Tab>(['masjids', 'reports', 'integrations', 'demo'].includes(hash) ? hash : 'masjids');
+  const [tab, setTab] = useState<Tab>(['masjids', 'hosts', 'reports', 'integrations', 'demo'].includes(hash) ? hash : 'masjids');
   const go = (t: Tab) => { setTab(t); window.history.replaceState(null, '', `#${t}`); };
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState('');
@@ -55,6 +57,7 @@ export default function AdminPage() {
 
   const tabs: { id: Tab; label: string; icon: typeof Landmark; count?: number; alert?: boolean }[] = [
     { id: 'masjids', label: 'Masjids', icon: Landmark, count: all.length },
+    { id: 'hosts', label: 'Host requests', icon: UserCheck, count: pendingHosts, alert: pendingHosts > 0 },
     { id: 'reports', label: 'Safety reports', icon: Flag, count: openReports, alert: openReports > 0 },
     { id: 'integrations', label: 'Integrations', icon: Plug },
     { id: 'demo', label: 'Demo data', icon: Database },
@@ -184,6 +187,56 @@ export default function AdminPage() {
           </div>
         )}
 
+        {tab === 'hosts' && (
+          <div className="space-y-3" role="tabpanel" data-testid="panel-host-requests">
+            <Panel className="bg-secondary/50">
+              <p className="text-[15px] text-muted-foreground">People with no masjid nearby ask the Open Seat team to vouch for them. Approving gives them a single-use code under “Open Seat · their city”, and guests see their table as vouched for by the Open Seat team.</p>
+            </Panel>
+            {hostReqs.isLoading ? <SkeletonBlock className="h-24" /> : !hostReqs.data?.length ? (
+              <Panel className="text-sm text-muted-foreground">No requests yet.</Panel>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {hostReqs.data.map((h) => (
+                  <Panel key={h.id} className="space-y-3" data-testid={`card-host-request-${h.id}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-display text-[1.2rem]">{h.firstName}{h.gender ? <span className="ml-2 text-[13px] font-medium text-muted-foreground">{h.gender === 'sister' ? 'Sister' : 'Brother'}</span> : null}</p>
+                        <p className="truncate text-[13px] text-muted-foreground">{h.placeName}, {h.city}, {h.country} · {h.email}</p>
+                      </div>
+                      <span className={cn('shrink-0 rounded-md px-2 py-0.5 text-[12px] font-semibold', h.status === 'pending' ? 'bg-[hsl(40_70%_91%)] text-[hsl(30_60%_28%)]' : h.status === 'approved' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
+                        {h.status === 'pending' ? 'Waiting' : h.status === 'approved' ? (h.codeUsed ? 'Hosting' : 'Approved') : 'Declined'}
+                      </span>
+                    </div>
+                    <p className="rounded-xl bg-secondary/60 p-3 text-[14px] leading-relaxed">{h.connection}</p>
+                    {h.nearestMasjid && <p className="text-[13px] text-muted-foreground">Nearest masjid: {h.nearestMasjid}</p>}
+                    {h.status === 'approved' && h.code && <p className="text-[13px] text-muted-foreground">Code <span className="font-mono-ui text-foreground">{h.code}</span>{h.codeUsed ? ' · used' : ''}</p>}
+                    {h.status === 'pending' && (
+                      <form className="space-y-2" onSubmit={async (e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget;
+                        const decision = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === 'decline' ? 'decline' : 'approve';
+                        const note = (form.elements.namedItem('note') as HTMLInputElement).value.trim();
+                        try {
+                          await decideHostRequest(h.id, decision, { note: note || null });
+                          toast({ title: decision === 'approve' ? `${h.firstName} approved` : 'Request declined', description: decision === 'approve' ? 'Their single-use code is on their Host page.' : undefined });
+                        } catch (err2) { toast({ title: 'That didn’t work', description: errorText(err2), variant: 'destructive' }); }
+                        qc.invalidateQueries({ queryKey: getListHostRequestsQueryKey() });
+                        qc.invalidateQueries({ queryKey: getListMasjidsQueryKey() });
+                      }}>
+                        <input name="note" maxLength={300} placeholder="Note to them (optional)" aria-label="Note to them" className={cn(inputCls, 'h-11 text-sm')} />
+                        <div className="flex gap-2">
+                          <button value="approve" className={cn(btnPrimary, 'h-11')} data-testid={`button-approve-${h.id}`}>Approve and issue code</button>
+                          <button value="decline" className={btnGhost} data-testid={`button-decline-${h.id}`}>Decline</button>
+                        </div>
+                      </form>
+                    )}
+                  </Panel>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {tab === 'reports' && (
           <Panel className="max-w-3xl space-y-3">
             <h2 className="font-display text-xl">Safety reports</h2>
@@ -200,7 +253,7 @@ export default function AdminPage() {
                           {r.tableNeighbourhood ?? 'Table'}{r.tableType ? ` (${r.tableType})` : ''} · reported by {r.reporterFirstName ?? 'Member'}
                         </p>
                       </div>
-                      <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase', r.status === 'open' ? 'bg-destructive/15 text-destructive' : 'bg-muted text-muted-foreground')}>{r.status}</span>
+                      <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', r.status === 'open' ? 'bg-destructive/15 text-destructive' : 'bg-muted text-muted-foreground')}>{r.status}</span>
                     </div>
                     {r.note && <p className="text-sm text-foreground">{r.note}</p>}
                     {r.status === 'open' && (
@@ -235,7 +288,7 @@ export default function AdminPage() {
                         {m.name === 'launchgood' ? <LaunchGoodLogo className="h-4" /> : <p className="text-sm font-semibold">{m.name === 'paygood' ? 'PayGood' : m.name === 'qaf' ? 'Qaf' : m.name === 'quran' ? 'Quran' : m.name}</p>}
                         <p className="mt-1 text-xs text-muted-foreground">{m.description}</p>
                       </div>
-                      <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider', m.mode === 'live' ? 'bg-primary text-primary-foreground' : m.mode === 'sandbox' ? 'bg-accent/25 text-foreground' : 'bg-muted text-muted-foreground')}>
+                      <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold tracking-wider', m.mode === 'live' ? 'bg-primary text-primary-foreground' : m.mode === 'sandbox' ? 'bg-accent/25 text-foreground' : 'bg-muted text-muted-foreground')}>
                         {m.mode === 'mock' ? 'Sample data' : m.mode}{m.configured ? '' : ' · no key'}
                       </span>
                     </Panel>

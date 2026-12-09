@@ -1,10 +1,10 @@
 import { GiveNearby } from '@/components/give-nearby';
 import { IftarCalendars } from '@/components/iftar-calendars';
 import { LaunchGoodLogo } from '@/components/launchgood-logo';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { HeartHandshake, ExternalLink, Sparkles, ShieldCheck, Search, Plus, Radio, ChevronRight } from 'lucide-react';
+import { HeartHandshake, ExternalLink, Sparkles, ShieldCheck, Search, Plus, Radio, ChevronRight, MapPin, CalendarDays, Globe2, LayoutGrid } from 'lucide-react';
 import {
   useGetCurrentUser,
   useListVirtualSeatPartners,
@@ -22,6 +22,21 @@ import { PledgeStatusBadge, TestPaymentLabel, formatMoney, isSampleCampaign } fr
 import { PledgeDialog, type PledgePartner } from '@/components/pledge-dialog';
 import { GrowingTable } from '@/cinema';
 import { cn } from '@/lib/utils';
+
+const GIVE_TABS = [
+  { id: 'near', label: 'Near you', icon: MapPin },
+  { id: 'masjid', label: 'Your masjid', icon: CalendarDays },
+  { id: 'abroad', label: 'Abroad', icon: Globe2 },
+  { id: 'directory', label: 'All campaigns', icon: LayoutGrid },
+] as const;
+type GiveTab = (typeof GIVE_TABS)[number]['id'];
+/** The tab named in the address (#near, #masjid, #abroad, #directory); "Near you" by default. */
+function readGiveTab(): GiveTab {
+  const h = window.location.hash.replace('#', '').replace(/^give-/, '');
+  const alias: Record<string, GiveTab> = { nights: 'masjid', pledges: 'abroad' };
+  const id = alias[h] ?? h;
+  return (GIVE_TABS.some((t) => t.id === id) ? id : 'near') as GiveTab;
+}
 
 /** The date a partner masjid is serving iftar "today" in its own timezone (for meal confirmations). */
 function localDate(timeZone: string) {
@@ -82,29 +97,43 @@ export default function VirtualSeatsPage() {
     );
   };
 
+  const [tab, setTab] = useState<GiveTab>(readGiveTab);
+  useEffect(() => {
+    const onHash = () => setTab(readGiveTab());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const chooseTab = (t: GiveTab) => {
+    setTab(t);
+    history.replaceState(null, '', `#${t}`);
+  };
+
   return (
     <div>
-      <PageHeader eyebrow={<span className="inline-flex items-center gap-2">Virtual seats · with <LaunchGoodLogo className="h-3.5 text-foreground" /></span>} title="Give, near and far">
-        See what’s needed close to home first, then set a place at an iftar table abroad.
+      <PageHeader eyebrow={<span className="inline-flex items-center gap-2">Virtual seats · with <LaunchGoodLogo className="h-3.5 text-foreground" /></span>} title="Give, near and far" compact>
+        Help close to home, sponsor a night at your masjid, or set a place at an iftar table abroad.
       </PageHeader>
 
-      <nav aria-label="On this page" className="sticky top-0 z-30 -mt-2 mb-4 flex gap-1.5 overflow-x-auto bg-background/90 px-4 py-2 backdrop-blur md:top-[53px] md:px-0" data-testid="nav-give-sections">
-        {[['give-near', 'Near you'], ['give-nights', 'Sponsor an iftar night'], ['give-abroad', 'Set a place abroad'], ['give-pledges', 'Your pledges'], ['give-directory', 'Campaign directory']].map(([id, label]) => (
-          <button key={id} type="button" data-testid={`jump-${id}`}
-            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
-            className="shrink-0 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-semibold text-foreground transition hover:border-accent hover:bg-accent/10">
-            {label}
-          </button>
-        ))}
-      </nav>
+      <div className="sticky top-0 z-30 mb-4 bg-background/95 px-4 py-1.5 backdrop-blur-md md:top-16 md:px-0">
+        <div role="tablist" aria-label="Ways to give" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1" data-testid="nav-give-sections">
+          {GIVE_TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} aria-controls={`give-panel-${t.id}`} data-testid={`tab-give-${t.id}`}
+              onClick={() => chooseTab(t.id)}
+              className={cn('flex min-h-[42px] shrink-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[14px] font-semibold transition-colors md:text-[15px]',
+                tab === t.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}>
+              <t.icon className="h-4 w-4" />{t.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <div id="give-near" className="scroll-mt-28"><GiveNearby /></div>
+      {tab === 'near' && <div id="give-panel-near" role="tabpanel"><GiveNearby /></div>}
 
-      <IftarCalendars />
+      {tab === 'masjid' && <div id="give-panel-masjid" role="tabpanel"><IftarCalendars /></div>}
 
-      <div id="give-abroad" className="mb-4 mt-10 scroll-mt-28 px-4 md:px-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">And further away</p>
-        <h2 className="font-display mt-1 text-2xl md:text-3xl">Set a place abroad</h2>
+      {tab === 'abroad' && (<div id="give-panel-abroad" role="tabpanel">
+      <div id="give-abroad" className="mb-5 px-4 md:px-0">
+        <h2 className="font-display text-[1.7rem] md:text-[2.2rem]">Set a place abroad</h2>
         <p className="mt-1 text-sm text-muted-foreground">Sponsor iftar seats at partner masjids. Every seat stays marked as pledged until the partner confirms meals were served.</p>
       </div>
 
@@ -129,7 +158,7 @@ export default function VirtualSeatsPage() {
                 <Panel key={p.id} className="space-y-4" data-testid={`card-partner-${p.id}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+                      <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-accent">
                         {p.city}, {p.country}
                         {isSampleCampaign(p.launchgoodCampaignId)
                           ? <TestPaymentLabel>Sample campaign</TestPaymentLabel>
@@ -227,7 +256,7 @@ export default function VirtualSeatsPage() {
                   )}
                   {canConfirm && isSampleCampaign(p.launchgoodCampaignId) && (
                     <div className="rounded-2xl border border-accent/40 bg-accent/5 p-4 space-y-2.5">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-accent">
                         <ShieldCheck className="h-4 w-4" />Partner meal confirmation
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -300,7 +329,7 @@ export default function VirtualSeatsPage() {
           {(partners.data ?? []).filter((sp) => sp.recentDonors?.length).map((sp) => (
             <Panel key={sp.id} className="bg-secondary/60 space-y-2.5" data-testid={`panel-supporters-${sp.id}`}>
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+                <p className="text-[13px] font-semibold text-accent">
                   {isSampleCampaign(sp.launchgoodCampaignId) ? 'Sample supporter list' : 'Live supporters'}
                 </p>
                 {!isSampleCampaign(sp.launchgoodCampaignId) && <LaunchGoodLogo className="h-3.5 text-foreground" />}
@@ -319,6 +348,8 @@ export default function VirtualSeatsPage() {
         </div>
       </div>
 
+      </div>)}
+
       <PledgeDialog
         partner={pledgeFor}
         onClose={() => setPledgeFor(null)}
@@ -329,12 +360,12 @@ export default function VirtualSeatsPage() {
         }}
       />
 
-      <section id="give-directory" className="mt-8 scroll-mt-28 px-4 md:px-0 space-y-4" data-testid="section-live-launchgood">
+      {tab === 'directory' && (<section id="give-panel-directory" role="tabpanel" className="space-y-4 px-4 md:px-0" data-testid="section-live-launchgood">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <LaunchGoodLogo className="mb-2 h-5 text-foreground" />
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Campaign directory</p>
+              <p className="text-[13px] font-semibold text-accent">Campaign directory</p>
               {lgCampaigns.data?.live && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                   <Radio className="h-3 w-3" />Live from LaunchGood
@@ -484,7 +515,7 @@ export default function VirtualSeatsPage() {
             })}
           </div>
         )}
-      </section>
+      </section>)}
     </div>
   );
 }

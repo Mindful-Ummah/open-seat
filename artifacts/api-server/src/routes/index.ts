@@ -12,6 +12,7 @@ import paymentsRouter from "./payments";
 import webhooksRouter from "./webhooks";
 import shareRouter from "./share";
 import nightsRouter from "./nights";
+import hostRequestsRouter from "./hostRequests";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(paymentsRouter);
 router.use(webhooksRouter);
 router.use(shareRouter);
 router.use(nightsRouter);
+router.use(hostRequestsRouter);
 
 export default router;

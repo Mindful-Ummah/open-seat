@@ -1232,6 +1232,40 @@ paths:
               schema:
                 $ref: "#/components/schemas/DoorGuest"
 
+  /masjids/{id}/launchgood-draft:
+    get:
+      operationId: getMasjidLaunchGood
+      tags: [nights]
+      summary: The masjid's LaunchGood campaign (drafts only for its admins) and a suggested draft
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: LaunchGood state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MasjidLaunchGood"
+    post:
+      operationId: createLaunchGoodDraft
+      tags: [nights]
+      summary: Create a LaunchGood campaign draft from the calendar (masjid admins)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LaunchGoodDraftInput"
+      responses:
+        "201":
+          description: Draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LaunchGoodDraft"
+
   /host/requests/mine:
     get:
       operationId: getMyHostRequest
@@ -2792,6 +2826,62 @@ components:
       required: [claimId]
       properties:
         claimId: { type: string }
+
+    LaunchGoodDraft:
+      type: object
+      required: [campaignId, title, tagline, goalMinor, currency, nights, status, live, raisedMinor, donationCount, isSample, createdAt]
+      properties:
+        campaignId: { type: string }
+        url: { type: ["string", "null"] }
+        title: { type: string }
+        tagline: { type: string }
+        goalMinor: { type: integer }
+        currency: { type: string }
+        nights: { type: integer }
+        status: { type: string }
+        live: { type: boolean }
+        raisedMinor: { type: integer }
+        donationCount: { type: integer }
+        isSample: { type: boolean }
+        createdAt: { type: string }
+        checkedAt: { type: ["string", "null"] }
+
+    LaunchGoodDraftSuggestion:
+      type: object
+      required: [title, tagline, description, goalMinor, currency, nights, firstDate, lastDate]
+      properties:
+        title: { type: string }
+        tagline: { type: string }
+        description: { type: string }
+        goalMinor: { type: integer }
+        currency: { type: string }
+        nights: { type: integer }
+        firstDate: { type: string }
+        lastDate: { type: string }
+        impactCountry: { type: ["string", "null"] }
+        endDate: { type: ["string", "null"] }
+
+    MasjidLaunchGood:
+      type: object
+      required: [configured, canManage]
+      properties:
+        configured: { type: boolean }
+        canManage: { type: boolean }
+        draft:
+          oneOf:
+            - $ref: "#/components/schemas/LaunchGoodDraft"
+            - type: "null"
+        suggestion:
+          oneOf:
+            - $ref: "#/components/schemas/LaunchGoodDraftSuggestion"
+            - type: "null"
+
+    LaunchGoodDraftInput:
+      type: object
+      properties:
+        title: { type: string }
+        tagline: { type: string }
+        description: { type: string }
 
     HostRequest:
       type: object

@@ -23,9 +23,9 @@ export function TablePoster({ className, focus = 'wide', ignite = false }: { cla
 
 export function GlobePoster({ className, fromLabel, toLabel }: { className?: string; fromLabel?: string; toLabel?: string }) {
   return (
-    <div className={cn('absolute inset-0 overflow-hidden bg-[hsl(236_60%_5%)]', className)}>
+    <div className={cn('absolute inset-0 overflow-hidden bg-[hsl(188_60%_5%)]', className)}>
       <div className="cinema-globe" />
-      <div className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[hsl(36_85%_70%)]">
+      <div className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-3 text-[13px] font-semibold text-[hsl(36_85%_70%)]">
         {fromLabel && <span>{fromLabel}</span>}
         {fromLabel && toLabel && <span className="h-px w-10 bg-[hsl(36_90%_62%/0.7)]" />}
         {toLabel && <span>{toLabel}</span>}

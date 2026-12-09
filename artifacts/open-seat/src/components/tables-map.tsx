@@ -29,9 +29,9 @@ export const STYLE: maplibregl.StyleSpecification = {
   name: 'Open Seat Dusk',
   projection: { type: 'globe' },
   sky: {
-    'sky-color': '#070818',
-    'horizon-color': '#3a2f6b',
-    'fog-color': '#14142b',
+    'sky-color': '#051a1d',
+    'horizon-color': '#1f5a5f',
+    'fog-color': '#0b2b30',
     'sky-horizon-blend': 0.7,
     'horizon-fog-blend': 0.7,
     'fog-ground-blend': 0.5,
@@ -42,29 +42,29 @@ export const STYLE: maplibregl.StyleSpecification = {
   },
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': '#14142b' } },
-    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0c0d20' } },
-    { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', paint: { 'fill-color': '#17182f', 'fill-opacity': 0.6 } },
-    { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#191c35', 'fill-opacity': 0.55 } },
+    { id: 'background', type: 'background', paint: { 'background-color': '#0b2b30' } },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#071e22' } },
+    { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', paint: { 'fill-color': '#0d2c30', 'fill-opacity': 0.6 } },
+    { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#0f3035', 'fill-opacity': 0.55 } },
     {
       id: 'boundary-country', type: 'line', source: 'omt', 'source-layer': 'boundary',
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
-      paint: { 'line-color': '#3a3b6b', 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.4, 6, 1.2], 'line-opacity': 0.8 },
+      paint: { 'line-color': '#2a5a5f', 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.4, 6, 1.2], 'line-opacity': 0.8 },
     },
     {
       id: 'roads-minor', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 11,
       filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'tertiary']]],
-      paint: { 'line-color': '#222346', 'line-width': 0.8 },
+      paint: { 'line-color': '#173c41', 'line-width': 0.8 },
     },
     {
       id: 'roads-major', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 6,
       filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'trunk', 'motorway']]],
-      paint: { 'line-color': '#2c2e5a', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 14, 2.2] },
+      paint: { 'line-color': '#22494e', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 14, 2.2] },
     },
     {
       id: 'buildings-3d', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 13,
       paint: {
-        'fill-extrusion-color': '#23244a',
+        'fill-extrusion-color': '#163a3f',
         'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
         'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
         'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, 0.75],
@@ -74,13 +74,13 @@ export const STYLE: maplibregl.StyleSpecification = {
       id: 'country-labels', type: 'symbol', source: 'omt', 'source-layer': 'place', maxzoom: 5,
       filter: ['==', ['get', 'class'], 'country'],
       layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-transform': 'uppercase', 'text-letter-spacing': 0.15 },
-      paint: { 'text-color': '#5f6294', 'text-halo-color': '#14142b', 'text-halo-width': 1 },
+      paint: { 'text-color': '#5f8f93', 'text-halo-color': '#0b2b30', 'text-halo-width': 1 },
     },
     {
       id: 'place-labels', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4,
       filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'suburb', 'neighbourhood']]],
       layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 12, 12] },
-      paint: { 'text-color': '#8588b3', 'text-halo-color': '#14142b', 'text-halo-width': 1.2 },
+      paint: { 'text-color': '#8db3b6', 'text-halo-color': '#0b2b30', 'text-halo-width': 1.2 },
     },
   ],
 };
@@ -183,7 +183,7 @@ function cometGradient(heads: number[], tail: number, color: string): maplibregl
 }
 
 const THREADS: { id: string; color: string; base: string; minzoom?: number; maxzoom?: number; width: number; tail: number; heads: number; period: number }[] = [
-  { id: 'chain', color: '#fff1d0', base: '#9a88e8', maxzoom: 7, width: 3, tail: 0.045, heads: 4, period: 30000 },
+  { id: 'chain', color: '#fff1d0', base: '#6fd3c6', maxzoom: 7, width: 3, tail: 0.045, heads: 4, period: 30000 },
   { id: 'vouch', color: '#ffe3ad', base: AMBER, minzoom: 8, width: 2.2, tail: 0.45, heads: 1, period: 3600 },
   { id: 'giving', color: '#ffffff', base: '#f7b6c2', width: 3, tail: 0.3, heads: 1, period: 5200 },
 ];
@@ -292,7 +292,7 @@ export default function TablesMap({
       map.addLayer(
         {
           id: 'night-fill', type: 'fill', source: 'wave-night',
-          paint: { 'fill-color': '#03040d', 'fill-antialias': false, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 1, 0.58, 6, 0.35, 9, 0] },
+          paint: { 'fill-color': '#020c0e', 'fill-antialias': false, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 1, 0.58, 6, 0.35, 9, 0] },
         },
         'country-labels',
       );
@@ -349,8 +349,8 @@ export default function TablesMap({
         id: 'directory-dot', type: 'circle', source: 'directory', minzoom: 10,
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 3, 15, 6],
-          'circle-color': ['case', ['==', ['get', 'onOpenSeat'], 1], '#8d90c4', '#c9bfa8'],
-          'circle-stroke-color': '#14142b',
+          'circle-color': ['case', ['==', ['get', 'onOpenSeat'], 1], '#7fb2b6', '#c9bfa8'],
+          'circle-stroke-color': '#0b2b30',
           'circle-stroke-width': 1.5,
           'circle-opacity': 0.9,
         },
@@ -379,7 +379,7 @@ export default function TablesMap({
       map.addLayer({
         id: 'cluster-core', type: 'circle', source: 'tonight', filter: ['has', 'point_count'],
         paint: {
-          'circle-color': '#1d1c3c',
+          'circle-color': '#123b41',
           'circle-radius': ['interpolate', ['linear'], ['get', 'seats'], 1, 13, 50, 17, 400, 22],
           'circle-stroke-color': AMBER,
           'circle-stroke-width': 1.5,
@@ -388,7 +388,7 @@ export default function TablesMap({
       map.addLayer({
         id: 'cluster-count', type: 'symbol', source: 'tonight', filter: ['has', 'point_count'],
         layout: { 'text-field': ['to-string', ['get', 'seats']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true },
-        paint: { 'text-color': '#fdf4e3' },
+        paint: { 'text-color': '#f1f6f5' },
       });
 
       // Single places: home areas are soft ~1 km glows; masjids are crisp pins
@@ -404,9 +404,9 @@ export default function TablesMap({
       map.addLayer({
         id: 'place-core', type: 'circle', source: 'tonight', filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': ['case', ['==', ['get', 'kind'], 'masjid'], '#1d1c3c', AMBER],
+          'circle-color': ['case', ['==', ['get', 'kind'], 'masjid'], '#123b41', AMBER],
           'circle-radius': ['case', ['==', ['get', 'kind'], 'masjid'], 11, 9],
-          'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'masjid'], AMBER, '#1d1c3c'],
+          'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'masjid'], AMBER, '#123b41'],
           'circle-stroke-width': ['case', ['boolean', ['feature-state', 'selected'], false], 4, 2],
           'circle-opacity': ['case', ['==', ['get', 'full'], 1], 0.5, 1],
         },
@@ -414,7 +414,7 @@ export default function TablesMap({
       map.addLayer({
         id: 'place-count', type: 'symbol', source: 'tonight', filter: ['!', ['has', 'point_count']],
         layout: { 'text-field': ['to-string', ['get', 'seats']], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true },
-        paint: { 'text-color': ['case', ['==', ['get', 'kind'], 'masjid'], '#fdf4e3', '#14142b'] },
+        paint: { 'text-color': ['case', ['==', ['get', 'kind'], 'masjid'], '#f1f6f5', '#0b2b30'] },
       });
 
       const pointer = (on: boolean) => () => (map.getCanvas().style.cursor = on ? 'pointer' : '');
@@ -670,7 +670,7 @@ export default function TablesMap({
       <div className="os-stars absolute inset-0" aria-hidden />
       <div ref={containerRef} className="!absolute inset-0 h-full w-full" aria-label="Map of tonight's open seats" role="region" />
       {mapError && (
-        <div className="pointer-events-none absolute inset-x-0 top-14 mx-auto w-fit rounded-full bg-[#14142b]/90 px-3 py-1 text-[11px] text-[#fdf4e3]">
+        <div className="pointer-events-none absolute inset-x-0 top-14 mx-auto w-fit rounded-full bg-[#0b2b30]/90 px-3 py-1 text-[11px] text-[#f1f6f5]">
           Map tiles are slow to load…
         </div>
       )}

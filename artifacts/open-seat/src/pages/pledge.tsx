@@ -232,7 +232,7 @@ export default function PledgePage() {
                     <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
                       <div className={cn('h-full rounded-full bg-accent transition-all duration-700', done ? 'w-full' : half ? 'w-1/2' : 'w-0')} />
                     </div>
-                    <p className={cn('mt-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em]', done ? 'text-foreground' : 'text-muted-foreground')}>
+                    <p className={cn('mt-1.5 flex items-center gap-1 text-[13px] font-semibold', done ? 'text-foreground' : 'text-muted-foreground')}>
                       {done && <Check className="h-3 w-3 text-accent" />}{s}
                     </p>
                   </li>
@@ -297,7 +297,7 @@ export default function PledgePage() {
 
         {/* Receipt */}
         <div className="border-t border-dashed border-border bg-secondary/40 px-6 py-5" data-testid="section-receipt">
-          <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-muted-foreground">
             <Receipt className="h-3.5 w-3.5" />{paid ? 'Receipt' : 'Details'}
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">

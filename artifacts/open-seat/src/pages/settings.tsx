@@ -178,7 +178,7 @@ function ProfileSection() {
 function ReadOnly({ label, value, locked }: { label: string; value: string; locked?: string }) {
   return (
     <div className="rounded-2xl border border-border bg-secondary/40 p-3">
-      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}{locked && <Lock className="h-3 w-3" />}</p>
+      <p className="flex items-center gap-1 text-[13px] font-semibold text-muted-foreground">{label}{locked && <Lock className="h-3 w-3" />}</p>
       <p className="mt-1 text-sm font-medium">{value}</p>
       {locked && <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{locked}</p>}
     </div>
@@ -287,7 +287,7 @@ function SeatsSection() {
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{c.date} · iftar {c.iftarTime} · party of {c.partySize} · vouched by {c.vouchingMasjidName}</p>
                 </div>
-                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider',
+                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold tracking-wider',
                   c.status === 'confirmed' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground')}>
                   {c.status.replace('_', ' ')}
                 </span>
@@ -368,11 +368,11 @@ function IntegrationsSection() {
       <Section
         title={<LaunchGoodLogo className="h-5" />}
         description="Live campaigns and public supporter lists. LaunchGood has no webhooks, so gifts are matched by checking supporter lists every 90 seconds."
-        action={<span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider', d.launchgood.configured ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{d.launchgood.configured ? 'Live API' : 'Sample data'}</span>}
+        action={<span className={cn('rounded-full px-2.5 py-0.5 text-[13px] font-semibold tracking-wider', d.launchgood.configured ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{d.launchgood.configured ? 'Live API' : 'Sample data'}</span>}
       >
         <Row ok={d.launchgood.configured} label="Client credentials" value={d.launchgood.configured ? 'Set (hidden)' : 'Missing: LAUNCHGOOD_CLIENT_ID / SECRET'} />
         <div>
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Partner campaigns</p>
+          <p className="mb-2 text-[13px] font-semibold text-muted-foreground">Partner campaigns</p>
           <ul className="space-y-2">
             {d.launchgood.partners.map((p) => (
               <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-border p-3">
@@ -380,7 +380,7 @@ function IntegrationsSection() {
                   <p className="truncate text-sm font-semibold">{p.name} <span className="font-normal text-muted-foreground">· {p.city}</span></p>
                   <p className="truncate font-mono-ui text-[11px] text-muted-foreground">{p.campaignId}</p>
                 </div>
-                {p.live ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">Live</span> : <TestPaymentLabel>Sample</TestPaymentLabel>}
+                {p.live ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[12px] font-semibold tracking-wider text-primary">Live</span> : <TestPaymentLabel>Sample</TestPaymentLabel>}
                 <a href={p.campaignUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground" aria-label={`Open ${p.name} on LaunchGood`}><ExternalLink className="h-4 w-4" /></a>
               </li>
             ))}
@@ -411,7 +411,7 @@ function IntegrationsSection() {
 function ModeBadge({ mode }: { mode: string }) {
   const live = mode === 'paygood_live';
   return (
-    <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider', live ? 'bg-primary text-primary-foreground' : 'bg-accent/25')}>
+    <span className={cn('rounded-full px-2.5 py-0.5 text-[13px] font-semibold tracking-wider', live ? 'bg-primary text-primary-foreground' : 'bg-accent/25')}>
       {mode.replace('paygood_', '').replace('_', ' ')}
     </span>
   );
@@ -422,7 +422,7 @@ function Row({ ok, label, value, mono, icon }: { ok: boolean; label: string; val
     <div className="flex items-start gap-2.5 py-1">
       {icon ?? (ok ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <CircleDashed className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />)}
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+        <p className="text-[13px] font-semibold text-muted-foreground">{label}</p>
         <p className={cn('truncate text-sm', mono && 'font-mono-ui text-xs leading-5', !ok && 'text-muted-foreground')}>{value}</p>
       </div>
     </div>

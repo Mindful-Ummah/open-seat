@@ -288,7 +288,7 @@ export function GlobeWorld({ scene, dir }: Props) {
   );
 
   useLayoutEffect(() => {
-    three3.background = new THREE.Color('#05061a');
+    three3.background = new THREE.Color('#041417');
     three3.fog = null;
     return () => {
       three3.background = null;

@@ -1273,6 +1273,111 @@ export const TestPayNightGiftResponse = zod.object({
 
 
 /**
+ * @summary The signed-in person's latest request to be vouched for by the Open Seat team
+ */
+export const GetMyHostRequestResponse = zod.object({
+  "request": zod.union([zod.object({
+  "id": zod.string(),
+  "placeName": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "nearestMasjid": zod.string().nullish(),
+  "connection": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'declined']),
+  "code": zod.string().nullish(),
+  "codeUsed": zod.boolean(),
+  "decisionNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "decidedAt": zod.string().nullish()
+}),zod.null()]).optional()
+})
+
+
+/**
+ * @summary No masjid nearby? Ask the Open Seat team to vouch for you as a host
+ */
+export const CreateHostRequestBody = zod.object({
+  "placeName": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "timeZone": zod.string().optional(),
+  "nearestMasjid": zod.string().nullish(),
+  "connection": zod.string()
+})
+
+export const CreateHostRequestResponse = zod.object({
+  "request": zod.union([zod.object({
+  "id": zod.string(),
+  "placeName": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "nearestMasjid": zod.string().nullish(),
+  "connection": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'declined']),
+  "code": zod.string().nullish(),
+  "codeUsed": zod.boolean(),
+  "decisionNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "decidedAt": zod.string().nullish()
+}),zod.null()]).optional()
+})
+
+
+/**
+ * @summary Requests from people with no masjid nearby
+ */
+export const ListHostRequestsResponseItem = zod.object({
+  "id": zod.string(),
+  "placeName": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "nearestMasjid": zod.string().nullish(),
+  "connection": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'declined']),
+  "code": zod.string().nullish(),
+  "codeUsed": zod.boolean(),
+  "decisionNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "decidedAt": zod.string().nullish()
+}).and(zod.object({
+  "firstName": zod.string(),
+  "gender": zod.string().nullish(),
+  "email": zod.string()
+}))
+export const ListHostRequestsResponse = zod.array(ListHostRequestsResponseItem)
+
+
+/**
+ * @summary Approve (issues a single-use Open Seat code) or decline
+ */
+export const DecideHostRequestParams = zod.object({
+  "id": zod.coerce.string(),
+  "decision": zod.enum(['approve', 'decline'])
+})
+
+export const DecideHostRequestBody = zod.object({
+  "note": zod.string().nullish()
+})
+
+export const DecideHostRequestResponse = zod.object({
+  "id": zod.string(),
+  "placeName": zod.string(),
+  "city": zod.string(),
+  "country": zod.string(),
+  "nearestMasjid": zod.string().nullish(),
+  "connection": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'declined']),
+  "code": zod.string().nullish(),
+  "codeUsed": zod.boolean(),
+  "decisionNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "decidedAt": zod.string().nullish()
+})
+
+
+/**
  * @summary Link a live LaunchGood campaign as an active Open Seat partner masjid (Admin only)
  */
 export const linkLaunchGoodPartnerBodyLaunchgoodCampaignIdMin = 1;

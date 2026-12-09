@@ -166,15 +166,15 @@ export default function TableDetailPage() {
             <Panel className="dusk-sky rise border-0 text-[hsl(40_50%_95%)]">
               <div className="flex items-center gap-2">
                 <TypeBadge type={t.type} />
-                {t.isMasjidIftar && <span className="text-[11px] font-semibold uppercase tracking-wider text-[hsl(36_90%_66%)]">Masjid iftar</span>}
-                {t.status !== 'open' && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider">{t.status}</span>}
+                {t.isMasjidIftar && <span className="text-[13px] font-semibold tracking-wider text-[hsl(36_90%_66%)]">Masjid iftar</span>}
+                {t.status !== 'open' && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold tracking-wider">{t.status}</span>}
               </div>
               <h1 className="font-display mt-3 text-[2rem] leading-tight md:text-[2.5rem]" data-testid="text-neighbourhood">{t.neighbourhood}</h1>
               <p className="text-sm opacity-80">{t.city}{t.distanceKm != null && ` · ${t.distanceKm.toFixed(1)} km away`}</p>
               <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-2xl bg-white/10 p-2.5"><p className="font-mono-ui text-xl">{t.iftarTime}</p><p className="text-[10px] uppercase tracking-wider opacity-70">Iftar</p></div>
-                <div className="rounded-2xl bg-white/10 p-2.5"><p className="font-mono-ui text-xl text-[hsl(36_90%_66%)]" data-testid="text-seats-left">{t.seatsLeft}/{t.seatsTotal}</p><p className="text-[10px] uppercase tracking-wider opacity-70">Seats left</p></div>
-                <div className="rounded-2xl bg-white/10 p-2.5"><p className="font-mono-ui text-sm leading-7">{new Date(t.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</p><p className="text-[10px] uppercase tracking-wider opacity-70">Date</p></div>
+                <div className="rounded-2xl bg-white/10 p-2.5"><p className="font-mono-ui text-xl">{t.iftarTime}</p><p className="text-[12px] tracking-wider opacity-70">Iftar</p></div>
+                <div className="rounded-2xl bg-white/10 p-2.5"><p className="font-mono-ui text-xl text-[hsl(36_90%_66%)]" data-testid="text-seats-left">{t.seatsLeft}/{t.seatsTotal}</p><p className="text-[12px] tracking-wider opacity-70">Seats left</p></div>
+                <div className="rounded-2xl bg-white/10 p-2.5"><p className="font-mono-ui text-sm leading-7">{new Date(t.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</p><p className="text-[12px] tracking-wider opacity-70">Date</p></div>
               </div>
             </Panel>
 
@@ -189,7 +189,7 @@ export default function TableDetailPage() {
               <Panel className="lantern-glow">
                 <div className="flex items-center gap-2 text-accent">
                   <MoonStar className="h-4 w-4" />
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">Ramadan reminder</span>
+                  <span className="text-[13px] font-semibold">Ramadan reminder</span>
                 </div>
                 {t.confirmationCard.textArabic && (
                   <p dir="rtl" lang="ar" className="mt-3 text-right text-xl leading-loose text-primary">{t.confirmationCard.textArabic}</p>
@@ -216,7 +216,7 @@ export default function TableDetailPage() {
               <Panel className="border-accent/50 space-y-4" data-testid="panel-private-details">
                 <div className="flex items-center gap-2 text-accent">
                   <CheckCircle2 className="h-4 w-4" />
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em]">
+                  <p className="text-[13px] font-semibold">
                     {hasConfirmedClaim ? `Your seat is confirmed · party of ${t.myClaim!.partySize}` : t.isMasjidIftar ? 'Public masjid location' : 'Host details'}
                   </p>
                 </div>
@@ -374,7 +374,7 @@ function Row({ icon, label, value, testId }: { icon: React.ReactNode; label: str
   return (
     <div className="flex gap-3">
       <span className="mt-0.5 text-accent">{icon}</span>
-      <div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p><p className="text-[15px]" data-testid={testId}>{value}</p></div>
+      <div><p className="text-[13px] font-semibold text-muted-foreground">{label}</p><p className="text-[15px]" data-testid={testId}>{value}</p></div>
     </div>
   );
 }

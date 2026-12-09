@@ -63,7 +63,7 @@ export function PledgeStatusBadge({ pledge, className }: { pledge: Parameters<ty
   const Icon = TONE_ICON[info.tone] ?? Clock;
   return (
     <span
-      className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider', TONE_CLS[info.tone], className)}
+      className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold tracking-wider', TONE_CLS[info.tone], className)}
       data-testid="badge-pledge-status"
     >
       <Icon className="h-3 w-3" />
@@ -74,7 +74,7 @@ export function PledgeStatusBadge({ pledge, className }: { pledge: Parameters<ty
 
 export function TestPaymentLabel({ className, children = 'Test payment' }: { className?: string; children?: string }) {
   return (
-    <span className={cn('inline-flex items-center rounded-full border border-dashed border-accent/70 bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[hsl(28_60%_30%)]', className)}>
+    <span className={cn('inline-flex items-center rounded-full border border-dashed border-accent/70 bg-accent/10 px-2 py-0.5 text-[12px] font-bold text-[hsl(28_60%_30%)]', className)}>
       {children}
     </span>
   );

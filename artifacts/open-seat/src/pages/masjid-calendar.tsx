@@ -94,7 +94,7 @@ export default function MasjidCalendarPage() {
                 <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-primary" />Sponsored</span>
                 <span className="inline-flex items-center gap-1.5"><Check className="h-3 w-3" />Served</span>
               </div>
-              <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wider text-muted-foreground md:gap-2">
+              <div className="grid grid-cols-7 gap-1 text-center text-[12px] font-semibold tracking-wider text-muted-foreground md:gap-2">
                 {WEEKDAYS.map((w) => <span key={w}>{w}</span>)}
               </div>
               <div className="grid grid-cols-7 gap-1 md:gap-2" data-testid="grid-nights">
@@ -114,7 +114,7 @@ export default function MasjidCalendarPage() {
                         selected?.id === n.id && 'ring-2 ring-accent ring-offset-2 ring-offset-background')}>
                       {n.status === 'partly' && <span className="absolute inset-x-0 bottom-0 bg-accent/35" style={{ height: `${pct}%` }} />}
                       <span className="relative font-display text-lg leading-none md:text-2xl">{d.getUTCDate()}</span>
-                      <span className="relative mt-0.5 text-[9px] uppercase tracking-wider opacity-75 md:text-[10px]">
+                      <span className="relative mt-0.5 text-[11px] tracking-wider opacity-75 md:text-[12px]">
                         {n.status === 'served' ? <Check className="mx-auto h-3 w-3" /> : taken ? <Moon className="mx-auto h-3 w-3" /> : n.status === 'partly' ? `${pct}%` : d.toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' })}
                       </span>
                       {taken && <span className="relative mt-0.5 hidden max-w-full truncate px-1 text-[10px] opacity-90 md:block">{sponsorLine(n) || 'Sponsored'}</span>}
@@ -192,7 +192,7 @@ function NightPanel({ night, data, signedIn, myGifts, onChanged }: { night: Ifta
   return (
     <Panel className="space-y-4" >
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">{night.date === data.today ? 'Tonight' : past ? 'Past night' : 'Iftar night'}</p>
+        <p className="text-[13px] font-semibold text-accent">{night.date === data.today ? 'Tonight' : past ? 'Past night' : 'Iftar night'}</p>
         <h2 className="font-display mt-1 text-2xl" data-testid="text-night-date">{longDate(night.date)}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           One iftar costs {formatMoney(night.costMinor, night.currency)}{night.mealsPlanned ? ` and feeds about ${night.mealsPlanned} people` : ''}.
@@ -320,7 +320,7 @@ function Manage({ data, onDone }: { data: MasjidCalendar; onDone: () => void }) 
   };
   return (
     <Panel>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Masjid admin</p>
+      <p className="text-[13px] font-semibold text-accent">Masjid admin</p>
       <h2 className="font-display mt-1 text-xl">Set your iftar nights</h2>
       <form onSubmit={save} className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
         <div><label className={labelCls} htmlFor="cal-start">First night</label><input id="cal-start" type="date" min={data.today} value={start} onChange={(e) => setStart(e.target.value)} className={inputCls} required /></div>

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminHostRequest';
 export * from './adminPledgeItem';
 export * from './adminSettings';
 export * from './adminSettingsEnvironment';
@@ -42,6 +43,10 @@ export * from './homeSummary';
 export * from './hostClaimSummary';
 export * from './hostClaimSummaryPartyKind';
 export * from './hostClaimSummaryStatus';
+export * from './hostRequest';
+export * from './hostRequestDecision';
+export * from './hostRequestInput';
+export * from './hostRequestStatus';
 export * from './hostStatus';
 export * from './hostStatusAllowedTableTypesItem';
 export * from './hostStatusStatus';
@@ -89,6 +94,7 @@ export * from './myClaimItem';
 export * from './myClaimItemPartyKind';
 export * from './myClaimItemStatus';
 export * from './myClaimItemTableType';
+export * from './myHostRequest';
 export * from './nearbyCampaign';
 export * from './nearbyCampaignsResponse';
 export * from './nightGift';

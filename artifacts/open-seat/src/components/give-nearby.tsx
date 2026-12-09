@@ -108,7 +108,7 @@ export function GiveNearby() {
     <section className="space-y-4 px-4 md:px-0" data-testid="section-give-nearby">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Near you · live from <LaunchGoodLogo className="h-3 text-foreground" /></p>
+          <p className="flex items-center gap-2 text-[13px] font-semibold text-accent">Near you · live from <LaunchGoodLogo className="h-3 text-foreground" /></p>
           <h2 className="font-display mt-1 text-2xl md:text-3xl">What’s needed close to home</h2>
         </div>
       </div>
@@ -185,14 +185,14 @@ export function GiveNearby() {
             <Panel className="text-sm text-muted-foreground">LaunchGood lists no active campaigns within {km} km of {where.label}. Try a wider distance, or see the campaigns abroad below.</Panel>
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="relative h-64 overflow-hidden rounded-3xl bg-[#14142b] lg:sticky lg:top-20 lg:col-span-5 lg:h-[460px]">
+              <div className="relative h-64 overflow-hidden rounded-3xl bg-[#0b2b30] lg:sticky lg:top-20 lg:col-span-5 lg:h-[460px]">
                 {isWebGLSupported() ? (
-                  <Suspense fallback={<div className="grid h-full place-items-center text-xs text-[#c9c6e4]">Loading map…</div>}>
+                  <Suspense fallback={<div className="grid h-full place-items-center text-xs text-[#c3d6d7]">Loading map…</div>}>
                     <CampaignMap pins={pins} centre={where} radiusKm={km} selectedId={picked[0] ?? null}
                       onSelect={(ids) => { setPicked(ids); setShowAll(false); listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }} />
                   </Suspense>
-                ) : <div className="grid h-full place-items-center px-6 text-center text-xs text-[#c9c6e4]">The map needs WebGL. The list has everything.</div>}
-                {!near.data?.live && <span className="absolute left-3 top-3 rounded-full bg-[#f4a940] px-2.5 py-1 text-[11px] font-semibold text-[#14142b]">Sample data</span>}
+                ) : <div className="grid h-full place-items-center px-6 text-center text-xs text-[#c3d6d7]">The map needs WebGL. The list has everything.</div>}
+                {!near.data?.live && <span className="absolute left-3 top-3 rounded-full bg-[#f4a940] px-2.5 py-1 text-[11px] font-semibold text-[#0b2b30]">Sample data</span>}
               </div>
               <div className="lg:col-span-7">
                 <ul ref={listRef} className="space-y-2.5" data-testid="list-nearby-campaigns">
@@ -205,7 +205,7 @@ export function GiveNearby() {
                           className={cn('block rounded-2xl border bg-card p-4 transition hover:border-accent/70', picked.includes(c.id) ? 'border-accent ring-1 ring-accent' : 'border-card-border')}>
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+                              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] font-semibold text-accent">
                                 <span className="inline-flex items-center gap-1"><g.icon className="h-3 w-3" />{g.label}</span>
                                 {c.distanceKm != null && <span className="text-muted-foreground">· {c.distanceKm < 1 ? 'under 1' : Math.round(c.distanceKm)} km</span>}
                               </p>

@@ -109,7 +109,7 @@ export default function AdminPaymentsPage({ embedded = false }: { embedded?: boo
               <Panel className="space-y-3" data-testid="panel-paygood">
                 <div className="flex items-center justify-between">
                   <p className="font-display text-xl">PayGood</p>
-                  <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider', pg?.mode === 'paygood_live' ? 'bg-primary text-primary-foreground' : 'bg-accent/25')}>{pg?.mode?.replace('paygood_', '') ?? '—'}</span>
+                  <span className={cn('rounded-full px-2.5 py-0.5 text-[13px] font-semibold tracking-wider', pg?.mode === 'paygood_live' ? 'bg-primary text-primary-foreground' : 'bg-accent/25')}>{pg?.mode?.replace('paygood_', '') ?? '—'}</span>
                 </div>
                 <ul className="space-y-1.5 text-sm">
                   <Check ok={!!pg?.configured} label="API key set" />
@@ -159,7 +159,7 @@ export default function AdminPaymentsPage({ embedded = false }: { embedded?: boo
               </div>
               <div className="max-h-[560px] overflow-auto">
                 <table className="w-full min-w-[640px] text-left text-sm" data-testid="table-pledges">
-                  <thead className="sticky top-0 bg-card text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <thead className="sticky top-0 bg-card text-[13px] tracking-wider text-muted-foreground">
                     <tr><th className="px-5 py-2.5 font-semibold">Sponsor</th><th className="px-2 py-2.5 font-semibold">Seats</th><th className="px-2 py-2.5 font-semibold">Amount</th><th className="px-2 py-2.5 font-semibold">Status</th><th className="px-2 py-2.5 font-semibold">Receipt</th><th className="px-5 py-2.5" /></tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -249,7 +249,7 @@ function EventRow({ e, open, onToggle }: { e: PaymentEventItem; open: boolean; o
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-mono-ui text-[13px]">{e.eventType}</span>
-            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{e.provider}</span>
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold tracking-wider text-muted-foreground">{e.provider}</span>
             {e.signatureValid === true && <span className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-primary"><ShieldCheck className="h-3 w-3" />signed</span>}
             {e.signatureValid === false && <span className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-destructive"><ShieldAlert className="h-3 w-3" />bad signature</span>}
             {e.amountMinor != null && e.currency && <span className="font-mono-ui text-xs text-muted-foreground">{formatMoney(e.amountMinor, e.currency, true)}</span>}
@@ -261,7 +261,7 @@ function EventRow({ e, open, onToggle }: { e: PaymentEventItem; open: boolean; o
       </button>
       {open && (
         <Fragment>
-          <pre className="mx-5 mb-3 max-h-72 overflow-auto rounded-2xl bg-[#14142b] p-3 text-[11px] leading-relaxed text-[#e6e3f7]">
+          <pre className="mx-5 mb-3 max-h-72 overflow-auto rounded-2xl bg-[#0b2b30] p-3 text-[11px] leading-relaxed text-[#e4eeee]">
 {JSON.stringify({ id: e.externalId, status: e.status, pledgeId: e.pledgeId, payload: e.payload }, null, 2)}
           </pre>
         </Fragment>

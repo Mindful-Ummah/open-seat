@@ -47,7 +47,7 @@ export default function TestCheckoutPage() {
           </div>
           <div className="space-y-5 px-5 py-6">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Sadaqah · {p.partnerMasjidName}</p>
+              <p className="text-[13px] font-semibold text-accent">Sadaqah · {p.partnerMasjidName}</p>
               <p className="font-display mt-1 text-4xl">{formatMoney(p.amountMinor, p.currency, true)}</p>
               <p className="mt-1 text-sm text-muted-foreground">{p.seats} iftar seat{p.seats === 1 ? '' : 's'} for {p.mealDate}</p>
             </div>

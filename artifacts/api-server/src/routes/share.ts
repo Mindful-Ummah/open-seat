@@ -186,7 +186,7 @@ async function buildCard(id: string): Promise<Card> {
 function renderPage(card: Card, origin: string, sharePath: string): string {
   const title = escapeHtml(card.title);
   const description = escapeHtml(card.description);
-  const image = escapeHtml(`${origin}/images/share-card.png`);
+  const image = escapeHtml(`${origin}/images/og-open-seat.png`);
   // og:url / canonical stay on this page: crawlers that re-fetch the canonical URL would
   // otherwise land on the static SPA shell and lose the per-table tags.
   const shareUrl = escapeHtml(`${origin}${sharePath}`);

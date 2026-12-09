@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=DM+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&family=DM+Mono:wght@400;500&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
@@ -61,10 +61,13 @@
   --font-serif: var(--app-font-serif);
   --font-mono: var(--app-font-mono);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* One soft radius scale: 8 / 10 / 12 / 14 / 20 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+  --radius-3xl: 20px;
 }
 
 /* LIGHT MODE */
@@ -79,72 +82,47 @@
   --elevate-1: rgba(0, 0, 0, 0.03);
   --elevate-2: rgba(0, 0, 0, 0.08);
 
-  --background: 38 45% 94%;
-
-  --foreground: 238 38% 16%;
-
-  --border: 36 28% 82%;
-
-  --card: 40 50% 97%;
-
-  --card-foreground: 238 38% 16%;
-
-  --card-border: 36 28% 84%;
-
-  --sidebar: 38 40% 92%;
-
-  --sidebar-foreground: 238 38% 16%;
-
-  --sidebar-border: 36 28% 82%;
-
-  --sidebar-primary: 238 42% 22%;
-
-  --sidebar-primary-foreground: 40 50% 96%;
-
-  --sidebar-accent: 34 60% 86%;
-
-  --sidebar-accent-foreground: 238 38% 16%;
-
-  --sidebar-ring: 32 78% 48%;
-
-  --popover: 40 50% 97%;
-
-  --popover-foreground: 238 38% 16%;
-
-  --popover-border: 36 28% 82%;
-
-  --primary: 238 42% 22%;
-
-  --primary-foreground: 40 50% 96%;
-
-  --secondary: 36 45% 88%;
-
-  --secondary-foreground: 238 38% 18%;
-
-  --muted: 37 32% 89%;
-
-  --muted-foreground: 236 14% 40%;
-
-  --accent: 32 78% 52%;
-
-  --accent-foreground: 238 45% 12%;
-
-  --destructive: 4 62% 44%;
-
-  --destructive-foreground: 40 50% 96%;
-
-  --input: 36 24% 76%;
-  --ring: 32 78% 48%;
-  --chart-1: 32 78% 52%;
-  --chart-2: 238 42% 30%;
-  --chart-3: 18 55% 48%;
-  --chart-4: 42 55% 60%;
+  /* Teal on paper. Ink and action share one deep teal; the warm gold is kept for the sun only. */
+  --background: 150 14% 97%;
+  --foreground: 187 69% 15%;
+  --border: 160 14% 88%;
+  --card: 0 0% 100%;
+  --card-foreground: 187 69% 15%;
+  --card-border: 160 14% 88%;
+  --sidebar: 156 14% 93%;
+  --sidebar-foreground: 187 69% 15%;
+  --sidebar-border: 160 14% 88%;
+  --sidebar-primary: 187 88% 19%;
+  --sidebar-primary-foreground: 150 14% 97%;
+  --sidebar-accent: 156 14% 93%;
+  --sidebar-accent-foreground: 187 69% 15%;
+  --sidebar-ring: 187 88% 19%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 187 69% 15%;
+  --popover-border: 160 14% 88%;
+  --primary: 187 88% 19%;
+  --primary-foreground: 150 14% 97%;
+  --secondary: 156 14% 93%;
+  --secondary-foreground: 187 69% 15%;
+  --muted: 156 14% 93%;
+  --muted-foreground: 186 20% 38%;
+  --accent: 187 70% 26%;
+  --accent-foreground: 150 14% 97%;
+  --destructive: 4 66% 42%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 162 14% 81%;
+  --ring: 187 88% 19%;
+  --chart-1: 187 88% 19%;
+  --chart-2: 187 45% 45%;
+  --chart-3: 36 85% 55%;
+  --chart-4: 160 30% 60%;
   --chart-5: 200 30% 40%;
+  --sun: 36 88% 60%;
 
-  --app-font-sans: 'DM Sans', system-ui, sans-serif;
-  --app-font-serif: 'Fraunces', Georgia, serif;
-  --app-font-mono: 'Spline Sans Mono', monospace;
-  --radius: 0.875rem; /* 8px */
+  --app-font-sans: 'Urbanist', system-ui, sans-serif;
+  --app-font-serif: 'Urbanist', system-ui, sans-serif;
+  --app-font-mono: 'DM Mono', ui-monospace, Menlo, monospace;
+  --radius: 10px;
   --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0); /*replace with H S L */
   --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0); /*replace with H S L */
   --shadow-sm:
@@ -433,12 +411,12 @@
   }
 }
 
-.font-display { font-family: var(--app-font-serif); font-optical-sizing: auto; letter-spacing: -0.01em; }
-.font-mono-ui { font-family: var(--app-font-mono); }
-body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:60; opacity:.06;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.dusk-sky { background: linear-gradient(180deg, hsl(238 45% 14%) 0%, hsl(240 38% 24%) 55%, hsl(28 45% 42%) 100%); }
-.lantern-glow { background: radial-gradient(circle at 50% 0%, hsl(32 90% 60% / .22), transparent 70%); }
+.font-display { font-family: var(--app-font-sans); font-weight: 500; letter-spacing: -0.03em; }
+h1.font-display { letter-spacing: -0.04em; }
+.font-mono-ui { font-family: var(--app-font-mono); font-weight: 500; letter-spacing: -0.02em; }
+body { font-size: 15.5px; font-feature-settings: 'ss01'; }
+.dusk-sky { background: hsl(187 88% 19%); }
+.lantern-glow { background: hsl(var(--card)); }
 @keyframes rise { from { opacity:0; transform: translateY(14px);} to {opacity:1; transform:none;} }
 .rise { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
 .rise-1 { animation-delay:.08s } .rise-2 { animation-delay:.16s } .rise-3 { animation-delay:.24s } .rise-4 { animation-delay:.32s }
@@ -468,8 +446,8 @@ body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index
   position: absolute; left: 50%; top: 46%; width: min(62%, 52vh); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 9999px;
   background:
     linear-gradient(112deg, transparent 47%, hsl(18 80% 60% / .55) 50%, transparent 53%),
-    radial-gradient(circle at 36% 34%, hsl(236 40% 22%) 0%, hsl(236 55% 9%) 62%, hsl(236 60% 5%) 100%);
-  box-shadow: 0 0 60px 6px hsl(232 60% 40% / .35), inset -18px -10px 40px hsl(236 70% 3% / .9);
+    radial-gradient(circle at 36% 34%, hsl(188 40% 22%) 0%, hsl(188 55% 9%) 62%, hsl(188 60% 5%) 100%);
+  box-shadow: 0 0 60px 6px hsl(188 60% 40% / .35), inset -18px -10px 40px hsl(188 70% 3% / .9);
 }
 .cinema-dot { width: 9px; height: 9px; flex: none; border-radius: 9999px; background: hsl(36 30% 40%); transition: background .6s, box-shadow .6s; }
 .cinema-dot-lit { background: hsl(var(--lantern)); box-shadow: 0 0 10px 2px hsl(var(--lantern) / .7); }
@@ -481,3 +459,14 @@ body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index
 @keyframes served-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); box-shadow: 0 0 0 rgba(244,169,64,0); } 60% { box-shadow: 0 0 60px rgba(244,169,64,0.45); } to { opacity: 1; transform: none; box-shadow: 0 0 0 rgba(244,169,64,0); } }
 .served-rise { animation: served-rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .served-rise { animation: none; } }
+
+/* Interaction layer: links and cards answer the pointer, buttons press. */
+a[href], button { -webkit-tap-highlight-color: transparent; }
+.lift { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -16px hsl(187 60% 15% / .35); }
+@media (prefers-reduced-motion: reduce) { .lift, .lift:hover { transition: none; transform: none; } }
+
+/* Page change: the new page rises in once. */
+@keyframes page-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: page-enter .5s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .page-enter, .rise { animation: none; } }

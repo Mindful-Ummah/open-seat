@@ -140,7 +140,7 @@ export function CinemaFrame({ scene, poster, className, skippable, onDone, eager
   const mountStage = supported && !failed && painted && seen;
 
   return (
-    <div ref={ref} className={cn('relative isolate overflow-hidden bg-[hsl(238_45%_10%)]', className)} onClick={running ? skip : undefined}>
+    <div ref={ref} className={cn('relative isolate overflow-hidden bg-[hsl(188_45%_10%)]', className)} onClick={running ? skip : undefined}>
       <div aria-hidden="true" className="absolute inset-0">
         <div className={cn('absolute inset-0 transition-opacity duration-700', live && !failed ? 'opacity-0' : 'opacity-100')}>
           {poster({ failed, reducedMotion })}
@@ -176,7 +176,7 @@ export function CinemaFrame({ scene, poster, className, skippable, onDone, eager
             skip();
           }}
           aria-label="Skip animation"
-          className="absolute right-3 top-3 z-10 rounded-full bg-black/35 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/85 backdrop-blur-sm transition-colors hover:bg-black/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(36_90%_62%)]"
+          className="absolute right-3 top-3 z-10 rounded-full bg-black/35 px-3 py-1.5 text-[13px] font-semibold text-white/85 backdrop-blur-sm transition-colors hover:bg-black/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(36_90%_62%)]"
         >
           Skip
         </button>

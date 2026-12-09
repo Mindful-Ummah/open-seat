@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminHostRequest,
   AdminSettings,
   AuthUserEnvelope,
   BeginBrowserLoginParams,
@@ -43,6 +44,9 @@ import type {
   HandleBrowserLoginCallbackParams,
   HealthStatus,
   HomeSummary,
+  HostRequest,
+  HostRequestDecision,
+  HostRequestInput,
   HostStatus,
   HostTableItem,
   IftarCalendarSummary,
@@ -65,6 +69,7 @@ import type {
   MobileTokenExchangeSuccess,
   MockPayInput,
   MyClaimItem,
+  MyHostRequest,
   NearbyCampaignsResponse,
   NightGift,
   NightGiftInput,
@@ -4296,6 +4301,355 @@ export const useTestPayNightGift = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getTestPayNightGiftMutationOptions(options), queryClient);
+    }
+
+export const getGetMyHostRequestUrl = () => {
+
+
+
+
+  return `/api/host/requests/mine`
+}
+
+/**
+ * @summary The signed-in person's latest request to be vouched for by the Open Seat team
+ */
+export const getMyHostRequest = async ( options?: Parameters<typeof customFetch>[1]): Promise<MyHostRequest> => {
+
+  return customFetch<MyHostRequest>(getGetMyHostRequestUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyHostRequestQueryKey = () => {
+    return [
+    `/api/host/requests/mine`
+    ] as const;
+    }
+
+
+export const getGetMyHostRequestQueryOptions = <TData = Awaited<ReturnType<typeof getMyHostRequest>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyHostRequest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyHostRequestQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyHostRequest>>> = ({ signal }) => getMyHostRequest({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyHostRequest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyHostRequestQueryResult = NonNullable<Awaited<ReturnType<typeof getMyHostRequest>>>
+export type GetMyHostRequestQueryError = ErrorType<unknown>
+
+
+/** @summary The signed-in person's latest request to be vouched for by the Open Seat team */
+export function useGetMyHostRequest<TData = Awaited<ReturnType<typeof getMyHostRequest>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyHostRequest>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyHostRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getMyHostRequest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's latest request to be vouched for by the Open Seat team */
+export function useGetMyHostRequest<TData = Awaited<ReturnType<typeof getMyHostRequest>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyHostRequest>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyHostRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getMyHostRequest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's latest request to be vouched for by the Open Seat team */
+export function useGetMyHostRequest<TData = Awaited<ReturnType<typeof getMyHostRequest>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyHostRequest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in person's latest request to be vouched for by the Open Seat team */
+export function useGetMyHostRequest<TData = Awaited<ReturnType<typeof getMyHostRequest>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyHostRequest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyHostRequestQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateHostRequestUrl = () => {
+
+
+
+
+  return `/api/host/requests`
+}
+
+/**
+ * @summary No masjid nearby? Ask the Open Seat team to vouch for you as a host
+ */
+export const createHostRequest = async (hostRequestInput: HostRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<MyHostRequest> => {
+
+  return customFetch<MyHostRequest>(getCreateHostRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(hostRequestInput)
+  }
+);}
+
+
+
+
+
+export const getCreateHostRequestMutationKey = () => ['createHostRequest'] as const;
+
+export const getCreateHostRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHostRequest>>, TError,CreateHostRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createHostRequest>>, TError,CreateHostRequestMutationVariables, TContext> => {
+
+const mutationKey = getCreateHostRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createHostRequest>>, CreateHostRequestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createHostRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateHostRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createHostRequest>>>
+    export type CreateHostRequestMutationBody = BodyType<HostRequestInput>
+    export type CreateHostRequestMutationError = ErrorType<unknown>
+    export type CreateHostRequestMutationVariables = {data: BodyType<HostRequestInput>}
+
+    /** @summary No masjid nearby? Ask the Open Seat team to vouch for you as a host */
+export const useCreateHostRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHostRequest>>, TError,CreateHostRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createHostRequest>>,
+        TError,
+        CreateHostRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateHostRequestMutationOptions(options), queryClient);
+    }
+
+export const getListHostRequestsUrl = () => {
+
+
+
+
+  return `/api/admin/host-requests`
+}
+
+/**
+ * @summary Requests from people with no masjid nearby
+ */
+export const listHostRequests = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminHostRequest[]> => {
+
+  return customFetch<AdminHostRequest[]>(getListHostRequestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHostRequestsQueryKey = () => {
+    return [
+    `/api/admin/host-requests`
+    ] as const;
+    }
+
+
+export const getListHostRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listHostRequests>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHostRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHostRequestsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHostRequests>>> = ({ signal }) => listHostRequests({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHostRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListHostRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listHostRequests>>>
+export type ListHostRequestsQueryError = ErrorType<unknown>
+
+
+/** @summary Requests from people with no masjid nearby */
+export function useListHostRequests<TData = Awaited<ReturnType<typeof listHostRequests>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHostRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHostRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listHostRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Requests from people with no masjid nearby */
+export function useListHostRequests<TData = Awaited<ReturnType<typeof listHostRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHostRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHostRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listHostRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Requests from people with no masjid nearby */
+export function useListHostRequests<TData = Awaited<ReturnType<typeof listHostRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHostRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Requests from people with no masjid nearby */
+export function useListHostRequests<TData = Awaited<ReturnType<typeof listHostRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHostRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListHostRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDecideHostRequestUrl = (id: string,
+    decision: 'approve' | 'decline',) => {
+
+
+
+
+  return `/api/admin/host-requests/${id}/${decision}`
+}
+
+/**
+ * @summary Approve (issues a single-use Open Seat code) or decline
+ */
+export const decideHostRequest = async (id: string,
+    decision: 'approve' | 'decline',
+    hostRequestDecision?: HostRequestDecision, options?: Parameters<typeof customFetch>[1]): Promise<HostRequest> => {
+
+  return customFetch<HostRequest>(getDecideHostRequestUrl(id,decision),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(hostRequestDecision)
+  }
+);}
+
+
+
+
+
+export const getDecideHostRequestMutationKey = () => ['decideHostRequest'] as const;
+
+export const getDecideHostRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideHostRequest>>, TError,DecideHostRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideHostRequest>>, TError,DecideHostRequestMutationVariables, TContext> => {
+
+const mutationKey = getDecideHostRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideHostRequest>>, DecideHostRequestMutationVariables> = (props) => {
+          const {id,decision,data} = props ?? {};
+
+          return  decideHostRequest(id,decision,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideHostRequestMutationResult = NonNullable<Awaited<ReturnType<typeof decideHostRequest>>>
+    export type DecideHostRequestMutationBody = BodyType<HostRequestDecision> | undefined
+    export type DecideHostRequestMutationError = ErrorType<unknown>
+    export type DecideHostRequestMutationVariables = {id: string;decision: 'approve' | 'decline';data?: BodyType<HostRequestDecision>}
+
+    /** @summary Approve (issues a single-use Open Seat code) or decline */
+export const useDecideHostRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideHostRequest>>, TError,DecideHostRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideHostRequest>>,
+        TError,
+        DecideHostRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideHostRequestMutationOptions(options), queryClient);
     }
 
 export const getLinkLaunchGoodPartnerUrl = () => {

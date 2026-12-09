@@ -25,8 +25,8 @@ export function createUniforms() {
     uLanternColor: { value: new THREE.Color(1.0, 0.45, 0.13) },
     uLanternGain: { value: 1.4 },
     uLanternFalloff: { value: 16 },
-    uHorizon: { value: new THREE.Color('#8a5a62') },
-    uZenith: { value: new THREE.Color('#141a3d') },
+    uHorizon: { value: new THREE.Color('#9a6a4c') },
+    uZenith: { value: new THREE.Color('#0b2a30') },
     uStarAlpha: { value: 0 },
     uSunDir: { value: new THREE.Vector3(1, 0.02, -0.25).normalize() },
     uSkyLevel: { value: 0.5 },
@@ -387,7 +387,7 @@ export function kilimTexture(): THREE.CanvasTexture {
   cv.height = h;
   const g = cv.getContext('2d')!;
   const red = '#5c1c15';
-  const deep = '#211c40';
+  const deep = '#16343a';
   const sand = '#a38c68';
   const ochre = '#86591f';
   g.fillStyle = red;

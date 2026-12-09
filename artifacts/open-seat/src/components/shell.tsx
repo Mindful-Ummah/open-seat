@@ -32,12 +32,12 @@ export function TypeBadge({ type }: { type: string }) {
   );
 }
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: ReactNode; title: string; children?: ReactNode }) {
+export function PageHeader({ eyebrow, title, children, compact = false }: { eyebrow?: ReactNode; title: string; children?: ReactNode; compact?: boolean }) {
   return (
-    <header className="rise px-5 pt-7 pb-5 md:px-0 md:pt-12 md:pb-8">
+    <header className={cn('rise px-5 md:px-0', compact ? 'pt-4 pb-3 md:pt-6 md:pb-4' : 'pt-7 pb-5 md:pt-12 md:pb-8')}>
       {eyebrow && <p className="flex items-center gap-2 text-[13px] font-semibold text-accent">{eyebrow}</p>}
-      <h1 className="font-display mt-2 text-[2.1rem] leading-[1.05] text-foreground md:text-[3rem]">{title}</h1>
-      {children && <div className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground md:text-base">{children}</div>}
+      <h1 className={cn('font-display text-foreground', compact ? 'mt-1 text-[1.8rem] leading-[1.1] md:text-[2.25rem]' : 'mt-2 text-[2.1rem] leading-[1.05] md:text-[3rem]')}>{title}</h1>
+      {children && <div className={cn('max-w-2xl text-[15px] leading-relaxed text-muted-foreground', compact ? 'mt-1.5' : 'mt-3 md:text-base')}>{children}</div>}
     </header>
   );
 }

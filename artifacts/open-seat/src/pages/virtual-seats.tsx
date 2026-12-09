@@ -110,16 +110,16 @@ export default function VirtualSeatsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow={<span className="inline-flex items-center gap-2">Virtual seats · with <LaunchGoodLogo className="h-3.5 text-foreground" /></span>} title="Give, near and far">
+      <PageHeader eyebrow={<span className="inline-flex items-center gap-2">Virtual seats · with <LaunchGoodLogo className="h-3.5 text-foreground" /></span>} title="Give, near and far" compact>
         Help close to home, sponsor a night at your masjid, or set a place at an iftar table abroad.
       </PageHeader>
 
-      <div className="sticky top-0 z-30 -mt-1 mb-6 bg-background/95 px-4 py-2 backdrop-blur-md md:top-16 md:px-0">
+      <div className="sticky top-0 z-30 mb-4 bg-background/95 px-4 py-1.5 backdrop-blur-md md:top-16 md:px-0">
         <div role="tablist" aria-label="Ways to give" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1" data-testid="nav-give-sections">
           {GIVE_TABS.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} aria-controls={`give-panel-${t.id}`} data-testid={`tab-give-${t.id}`}
               onClick={() => chooseTab(t.id)}
-              className={cn('flex min-h-[44px] shrink-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[14px] font-semibold transition-colors md:text-[15px]',
+              className={cn('flex min-h-[42px] shrink-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[14px] font-semibold transition-colors md:text-[15px]',
                 tab === t.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}>
               <t.icon className="h-4 w-4" />{t.label}
             </button>

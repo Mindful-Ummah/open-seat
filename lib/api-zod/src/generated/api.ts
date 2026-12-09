@@ -212,6 +212,7 @@ export const GetHomeSummaryResponse = zod.object({
   "openSeatsNearby": zod.int(),
   "openTablesCount": zod.int(),
   "vouchingMasjidsCount": zod.int(),
+  "guestsWelcomed": zod.int().optional().describe('People checked in at the door by a host or masjid (only real check-ins count)'),
   "donationMode": zod.string(),
   "approvedVerse": zod.union([zod.object({
   "id": zod.string(),
@@ -487,7 +488,8 @@ export const ListHostTablesResponseItem = zod.object({
   "partyKind": zod.enum(['group', 'family']),
   "allergyNote": zod.string().nullish(),
   "claimedByMasjidName": zod.string().nullish(),
-  "status": zod.enum(['confirmed', 'cancelled', 'no_show'])
+  "status": zod.enum(['confirmed', 'cancelled', 'no_show']),
+  "checkedInAt": zod.string().nullish()
 })),
   "virtualSeatsPledged": zod.int(),
   "virtualSeatsServed": zod.int()
@@ -1269,6 +1271,127 @@ export const TestPayNightGiftResponse = zod.object({
   "served": zod.boolean(),
   "paidAt": zod.string().nullish(),
   "createdAt": zod.string()
+})
+
+
+/**
+ * @summary The guest's seat pass (QR + short code shown at the door)
+ */
+export const GetSeatPassParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetSeatPassResponse = zod.object({
+  "claimId": zod.string(),
+  "code": zod.string(),
+  "guestFirstName": zod.string(),
+  "partySize": zod.int(),
+  "partyKind": zod.string(),
+  "status": zod.string(),
+  "checkedInAt": zod.string().nullish(),
+  "tableId": zod.string(),
+  "tableType": zod.string(),
+  "date": zod.string(),
+  "iftarTime": zod.string(),
+  "placeName": zod.string(),
+  "city": zod.string().nullish()
+})
+
+
+/**
+ * @summary Tables this person runs (yesterday to tomorrow) with their guest lists
+ */
+export const GetDoorResponseItem = zod.object({
+  "id": zod.string(),
+  "placeName": zod.string(),
+  "type": zod.string(),
+  "date": zod.string(),
+  "iftarTime": zod.string(),
+  "seatsTotal": zod.int(),
+  "seatsLeft": zod.int(),
+  "expected": zod.int(),
+  "arrived": zod.int(),
+  "guests": zod.array(zod.object({
+  "claimId": zod.string(),
+  "firstName": zod.string(),
+  "partySize": zod.int(),
+  "partyKind": zod.string(),
+  "allergyNote": zod.string().nullish(),
+  "status": zod.string(),
+  "checkedInAt": zod.string().nullish()
+}))
+})
+export const GetDoorResponse = zod.array(GetDoorResponseItem)
+
+
+/**
+ * @summary The seat a scanned pass or typed code points to (host or masjid only)
+ */
+export const LookupDoorCodeParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const LookupDoorCodeResponse = zod.object({
+  "guest": zod.object({
+  "claimId": zod.string(),
+  "firstName": zod.string(),
+  "partySize": zod.int(),
+  "partyKind": zod.string(),
+  "allergyNote": zod.string().nullish(),
+  "status": zod.string(),
+  "checkedInAt": zod.string().nullish()
+}),
+  "tableId": zod.string(),
+  "placeName": zod.string(),
+  "date": zod.string(),
+  "iftarTime": zod.string(),
+  "tableType": zod.string()
+})
+
+
+/**
+ * @summary Check a guest in by code (or by seat, from the guest list)
+ */
+export const CheckInGuestBody = zod.object({
+  "code": zod.string().nullish(),
+  "claimId": zod.string().nullish()
+})
+
+export const CheckInGuestResponse = zod.object({
+  "guest": zod.object({
+  "claimId": zod.string(),
+  "firstName": zod.string(),
+  "partySize": zod.int(),
+  "partyKind": zod.string(),
+  "allergyNote": zod.string().nullish(),
+  "status": zod.string(),
+  "checkedInAt": zod.string().nullish()
+}),
+  "tableId": zod.string(),
+  "placeName": zod.string(),
+  "date": zod.string(),
+  "iftarTime": zod.string(),
+  "tableType": zod.string()
+}).and(zod.object({
+  "alreadyCheckedIn": zod.boolean()
+}))
+
+
+/**
+ * @summary Undo a check-in made by mistake
+ */
+export const UndoCheckInBody = zod.object({
+  "claimId": zod.string()
+})
+
+export const UndoCheckInResponse = zod.object({
+  "claimId": zod.string(),
+  "firstName": zod.string(),
+  "partySize": zod.int(),
+  "partyKind": zod.string(),
+  "allergyNote": zod.string().nullish(),
+  "status": zod.string(),
+  "checkedInAt": zod.string().nullish()
 })
 
 

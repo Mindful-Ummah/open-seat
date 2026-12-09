@@ -18,4 +18,6 @@ export interface HostClaimSummary {
   /** @nullable */
   claimedByMasjidName?: string | null;
   status: HostClaimSummaryStatus;
+  /** @nullable */
+  checkedInAt?: string | null;
 }

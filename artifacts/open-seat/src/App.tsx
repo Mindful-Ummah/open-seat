@@ -19,6 +19,8 @@ import PledgePage from '@/pages/pledge';
 import AdminPaymentsPage from '@/pages/admin-payments';
 import SettingsPage from '@/pages/settings';
 import TestCheckoutPage from '@/pages/test-checkout';
+import DoorPage from '@/pages/door';
+import CheckInPage from '@/pages/check-in';
 import {
   Route,
   Switch,
@@ -44,6 +46,8 @@ function Router() {
         <Route path="/virtual-seats" component={VirtualSeatsPage} />
         <Route path="/auth" component={AuthPage} />
         <Route path="/host" component={HostPage} />
+        <Route path="/door" component={DoorPage} />
+        <Route path="/check-in/:code" component={CheckInPage} />
         <Route path="/masjid-admin" component={MasjidAdminPage} />
         <Route path="/masjids/:id" component={MasjidCalendarPage} />
         <Route path="/admin" component={AdminPage} />

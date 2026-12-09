@@ -161,6 +161,8 @@ export interface HomeSummary {
   openSeatsNearby: number;
   openTablesCount: number;
   vouchingMasjidsCount: number;
+  /** People checked in at the door by a host or masjid (only real check-ins count) */
+  guestsWelcomed?: number;
   donationMode: string;
   approvedVerse?: ApprovedContentCard | null;
 }
@@ -407,6 +409,8 @@ export interface HostClaimSummary {
   /** @nullable */
   claimedByMasjidName?: string | null;
   status: HostClaimSummaryStatus;
+  /** @nullable */
+  checkedInAt?: string | null;
 }
 
 export type HostTableItemType = typeof HostTableItemType[keyof typeof HostTableItemType];
@@ -987,6 +991,73 @@ export interface NightGift {
   /** @nullable */
   paidAt?: string | null;
   createdAt: string;
+}
+
+export interface SeatPass {
+  claimId: string;
+  code: string;
+  guestFirstName: string;
+  partySize: number;
+  partyKind: string;
+  status: string;
+  /** @nullable */
+  checkedInAt?: string | null;
+  tableId: string;
+  tableType: string;
+  date: string;
+  iftarTime: string;
+  placeName: string;
+  /** @nullable */
+  city?: string | null;
+}
+
+export interface DoorGuest {
+  claimId: string;
+  firstName: string;
+  partySize: number;
+  partyKind: string;
+  /** @nullable */
+  allergyNote?: string | null;
+  status: string;
+  /** @nullable */
+  checkedInAt?: string | null;
+}
+
+export interface DoorTable {
+  id: string;
+  placeName: string;
+  type: string;
+  date: string;
+  iftarTime: string;
+  seatsTotal: number;
+  seatsLeft: number;
+  expected: number;
+  arrived: number;
+  guests: DoorGuest[];
+}
+
+export interface DoorLookup {
+  guest: DoorGuest;
+  tableId: string;
+  placeName: string;
+  date: string;
+  iftarTime: string;
+  tableType: string;
+}
+
+export type DoorCheckInResult = DoorLookup & {
+  alreadyCheckedIn: boolean;
+};
+
+export interface DoorCheckInInput {
+  /** @nullable */
+  code?: string | null;
+  /** @nullable */
+  claimId?: string | null;
+}
+
+export interface DoorUndoInput {
+  claimId: string;
 }
 
 export type HostRequestStatus = typeof HostRequestStatus[keyof typeof HostRequestStatus];

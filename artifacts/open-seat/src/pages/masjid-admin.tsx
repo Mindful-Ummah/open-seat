@@ -73,6 +73,12 @@ function Codes({ masjid }: { masjid: Masjid }) {
           <p className="mt-1 text-sm text-muted-foreground">List your iftar nights and what one costs. People take a whole night or contribute a share, paid through PayGood.</p>
           <Link href={`/masjids/${masjid.id}`} className={btnPrimary + ' mt-3 w-full'} data-testid="link-masjid-calendar">Open your calendar</Link>
         </Panel>
+        <Panel className="mt-4">
+          <p className="text-[13px] font-semibold text-accent">Iftar night</p>
+          <p className="font-display mt-1 text-xl">Check guests in at the door</p>
+          <p className="mt-1 text-sm text-muted-foreground">Scan each guest's seat pass or type its code. Only checked-in seats count as meals shared.</p>
+          <Link href="/door" className={btnGhost + ' mt-3 w-full'} data-testid="link-masjid-door">Open the door list</Link>
+        </Panel>
       </div>
       <div className="lg:col-span-7">
         {codes.isLoading ? <SkeletonBlock className="h-32" /> : !codes.data?.length ? <Panel className="text-center text-sm text-muted-foreground">No codes yet. Generate one when a family offers to host.</Panel> : (

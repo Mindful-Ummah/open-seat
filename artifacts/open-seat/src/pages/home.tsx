@@ -1,6 +1,6 @@
 import { startJudgeTour } from '@/components/judge-tour';
 import { Link } from 'wouter';
-import { Compass, ArrowRight, MoonStar, UtensilsCrossed, DoorOpen, HeartHandshake, ShieldCheck, LockKeyhole } from 'lucide-react';
+import { Compass, ArrowRight, MoonStar, UtensilsCrossed, DoorOpen, HeartHandshake, ShieldCheck, LockKeyhole, ScanLine } from 'lucide-react';
 import { useGetCurrentUser, useGetHomeSummary, getGetHomeSummaryQueryKey } from '@workspace/api-client-react';
 import { Panel, SkeletonBlock, LogoMark, btnPrimary, btnGhost } from '@/components/shell';
 import { DuskTableHero } from '@/cinema';
@@ -140,6 +140,14 @@ export default function HomePage() {
               {data ? <> <span className="font-mono-ui text-primary-foreground" data-testid="text-masjids">{data.vouchingMasjidsCount}</span> masjids vouch for hosts today.</> : null}
             </p>
             <p className="mt-3 flex items-center gap-2 text-[14px] text-primary-foreground/80"><LockKeyhole className="h-4 w-4" />Addresses stay private until a seat is confirmed.</p>
+            {data && (
+              <p className="mt-2 flex items-center gap-2 text-[14px] text-primary-foreground/80" data-testid="text-guests-welcomed">
+                <ScanLine className="h-4 w-4" />
+                {data.guestsWelcomed
+                  ? <span><span className="font-mono-ui text-primary-foreground">{data.guestsWelcomed}</span> {data.guestsWelcomed === 1 ? 'guest' : 'guests'} checked in at the door so far.</span>
+                  : 'A meal counts only when the host checks the guest in at the door.'}
+              </p>
+            )}
           </Panel>
           <Panel>
             <p className="font-display text-[1.3rem]">Give, near and far</p>

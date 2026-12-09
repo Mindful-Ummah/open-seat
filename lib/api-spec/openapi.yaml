@@ -1149,6 +1149,89 @@ paths:
               schema:
                 $ref: "#/components/schemas/NightGift"
 
+  /claims/{id}/pass:
+    get:
+      operationId: getSeatPass
+      tags: [claims]
+      summary: The guest's seat pass (QR + short code shown at the door)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Seat pass
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeatPass"
+
+  /door:
+    get:
+      operationId: getDoor
+      tags: [door]
+      summary: Tables this person runs (yesterday to tomorrow) with their guest lists
+      responses:
+        "200":
+          description: Tables
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DoorTable"
+
+  /door/lookup/{code}:
+    get:
+      operationId: lookupDoorCode
+      tags: [door]
+      summary: The seat a scanned pass or typed code points to (host or masjid only)
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Seat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoorLookup"
+
+  /door/check-in:
+    post:
+      operationId: checkInGuest
+      tags: [door]
+      summary: Check a guest in by code (or by seat, from the guest list)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoorCheckInInput"
+      responses:
+        "200":
+          description: Checked in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoorCheckInResult"
+
+  /door/undo:
+    post:
+      operationId: undoCheckIn
+      tags: [door]
+      summary: Undo a check-in made by mistake
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoorUndoInput"
+      responses:
+        "200":
+          description: Guest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoorGuest"
+
   /host/requests/mine:
     get:
       operationId: getMyHostRequest
@@ -1823,6 +1906,9 @@ components:
           type: integer
         vouchingMasjidsCount:
           type: integer
+        guestsWelcomed:
+          type: integer
+          description: People checked in at the door by a host or masjid (only real check-ins count)
         donationMode:
           type: string
         approvedVerse:
@@ -2020,6 +2106,8 @@ components:
         status:
           type: string
           enum: [confirmed, cancelled, no_show]
+        checkedInAt:
+          type: ["string", "null"]
 
     HostTableItem:
       type: object
@@ -2624,6 +2712,86 @@ components:
         served: { type: boolean }
         paidAt: { type: ["string", "null"] }
         createdAt: { type: string }
+
+    SeatPass:
+      type: object
+      required: [claimId, code, guestFirstName, partySize, partyKind, status, tableId, tableType, date, iftarTime, placeName]
+      properties:
+        claimId: { type: string }
+        code: { type: string }
+        guestFirstName: { type: string }
+        partySize: { type: integer }
+        partyKind: { type: string }
+        status: { type: string }
+        checkedInAt: { type: ["string", "null"] }
+        tableId: { type: string }
+        tableType: { type: string }
+        date: { type: string }
+        iftarTime: { type: string }
+        placeName: { type: string }
+        city: { type: ["string", "null"] }
+
+    DoorGuest:
+      type: object
+      required: [claimId, firstName, partySize, partyKind, status]
+      properties:
+        claimId: { type: string }
+        firstName: { type: string }
+        partySize: { type: integer }
+        partyKind: { type: string }
+        allergyNote: { type: ["string", "null"] }
+        status: { type: string }
+        checkedInAt: { type: ["string", "null"] }
+
+    DoorTable:
+      type: object
+      required: [id, placeName, type, date, iftarTime, seatsTotal, seatsLeft, expected, arrived, guests]
+      properties:
+        id: { type: string }
+        placeName: { type: string }
+        type: { type: string }
+        date: { type: string }
+        iftarTime: { type: string }
+        seatsTotal: { type: integer }
+        seatsLeft: { type: integer }
+        expected: { type: integer }
+        arrived: { type: integer }
+        guests:
+          type: array
+          items:
+            $ref: "#/components/schemas/DoorGuest"
+
+    DoorLookup:
+      type: object
+      required: [guest, tableId, placeName, date, iftarTime, tableType]
+      properties:
+        guest:
+          $ref: "#/components/schemas/DoorGuest"
+        tableId: { type: string }
+        placeName: { type: string }
+        date: { type: string }
+        iftarTime: { type: string }
+        tableType: { type: string }
+
+    DoorCheckInResult:
+      allOf:
+        - $ref: "#/components/schemas/DoorLookup"
+        - type: object
+          required: [alreadyCheckedIn]
+          properties:
+            alreadyCheckedIn: { type: boolean }
+
+    DoorCheckInInput:
+      type: object
+      properties:
+        code: { type: ["string", "null"] }
+        claimId: { type: ["string", "null"] }
+
+    DoorUndoInput:
+      type: object
+      required: [claimId]
+      properties:
+        claimId: { type: string }
 
     HostRequest:
       type: object

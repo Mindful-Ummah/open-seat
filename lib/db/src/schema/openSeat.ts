@@ -133,6 +133,13 @@ export const claimsTable = pgTable("claims", {
   claimedByMasjidId: uuid("claimed_by_masjid_id").references(() => masjidsTable.id, { onDelete: "set null" }),
   allergyNote: text("allergy_note"),
   status: text("status").notNull().default("confirmed"), // "confirmed" | "cancelled" | "no_show"
+  // Seat pass: a short code the guest shows at the door (also inside the pass QR). Set when the
+  // host or masjid checks the guest in; only checked-in seats count as meals shared.
+  // Not a DB unique constraint (drizzle push would stop to ask on a non-empty table); the server
+  // checks for clashes before saving a code.
+  checkInCode: text("check_in_code"),
+  checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+  checkedInByUserId: uuid("checked_in_by_user_id").references(() => usersTable.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

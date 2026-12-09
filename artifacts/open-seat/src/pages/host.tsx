@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Landmark, Plus, X, MapPin, KeyRound, Compass, Clock3, CheckCircle2, ShieldCheck, LockKeyhole, Users } from 'lucide-react';
+import { Landmark, Plus, X, MapPin, KeyRound, Compass, Clock3, CheckCircle2, ShieldCheck, LockKeyhole, Users, ScanLine } from 'lucide-react';
 import {
   useGetCurrentUser, useGetHostStatus, getGetHostStatusQueryKey, useRedeemInviteCode,
   useListHostTables, getListHostTablesQueryKey, useCreateTable, getListTablesQueryKey,
@@ -68,6 +68,7 @@ export default function HostPage() {
                   <p className="font-display text-xl">Ready for tonight?</p>
                   <p className="text-sm text-muted-foreground">Share how many spare seats you have and what's on the table. Your street address stays private until a seat is confirmed.</p>
                   <button className={btnPrimary} onClick={() => setShowForm(true)} data-testid="button-post-table"><Plus className="h-4 w-4" />Post a table</button>
+                  <Link href="/door" className={btnGhost + ' h-12 w-full'} data-testid="link-door"><ScanLine className="h-4 w-4" />At the door: check guests in</Link>
                 </Panel>
               )}
             </div>
@@ -85,10 +86,10 @@ export default function HostPage() {
                     {t.claims.length === 0 ? <p className="text-xs text-muted-foreground">No claims yet.</p> : (
                       <ul className="space-y-2">{t.claims.map((c) => (
                         <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid={`row-claim-${c.id}`}>
-                          <span>{c.guestFirstName}{c.allergyNote ? <span className="text-xs text-muted-foreground"> · {c.allergyNote}</span> : null}</span>
+                          <span>{c.guestFirstName}{c.checkedInAt ? <span className="ml-2 rounded-md bg-[hsl(var(--sun)/0.25)] px-1.5 py-0.5 text-[12px] font-semibold">Arrived</span> : null}{c.allergyNote ? <span className="text-xs text-muted-foreground"> · {c.allergyNote}</span> : null}</span>
                           <div className="flex items-center gap-2">
                             <span className="text-muted-foreground">party of {c.partySize}{c.status !== 'confirmed' ? ` · ${c.status.replace('_', ' ')}` : ''}</span>
-                            {c.status === 'confirmed' && (
+                            {c.status === 'confirmed' && !c.checkedInAt && (
                               <>
                                 <button
                                   type="button"

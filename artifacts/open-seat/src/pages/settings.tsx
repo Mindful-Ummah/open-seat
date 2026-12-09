@@ -289,7 +289,7 @@ function SeatsSection() {
                 </div>
                 <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold tracking-wider',
                   c.status === 'confirmed' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground')}>
-                  {c.status.replace('_', ' ')}
+                  {c.status === 'confirmed' ? 'Seat pass' : c.status.replace('_', ' ')}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </Link>

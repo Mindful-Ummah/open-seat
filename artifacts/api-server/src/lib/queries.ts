@@ -1,3 +1,4 @@
+import { freeCheckInCode } from "./checkin";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import {
   db,
@@ -512,6 +513,7 @@ export async function claimSeatTransactional(params: {
         claimedForGender: params.user.gender!,
         allergyNote: params.allergyNote ?? null,
         status: "confirmed",
+        checkInCode: await freeCheckInCode(),
       })
       .returning({ id: claimsTable.id });
 

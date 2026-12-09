@@ -15,6 +15,8 @@ export interface HomeSummary {
   openSeatsNearby: number;
   openTablesCount: number;
   vouchingMasjidsCount: number;
+  /** People checked in at the door by a host or masjid (only real check-ins count) */
+  guestsWelcomed?: number;
   donationMode: string;
   approvedVerse?: ApprovedContentCard | null;
 }

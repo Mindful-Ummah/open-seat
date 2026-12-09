@@ -239,6 +239,10 @@ router.post("/claims/:id/cancel", async (req, res, next) => {
       res.status(400).json({ error: "This claim is no longer active." });
       return;
     }
+    if (row.claim.checkedInAt) {
+      res.status(409).json({ error: "This guest was already checked in at the door." });
+      return;
+    }
 
     await db.transaction(async (tx) => {
       await tx
@@ -314,6 +318,10 @@ router.post("/claims/:id/no-show", async (req, res, next) => {
 
     if (row.claim.status !== "confirmed") {
       res.status(400).json({ error: "Claim is not in confirmed state." });
+      return;
+    }
+    if (row.claim.checkedInAt) {
+      res.status(409).json({ error: "This guest was checked in at the door, so they came. Undo the check-in first." });
       return;
     }
 

@@ -13,6 +13,7 @@ import webhooksRouter from "./webhooks";
 import shareRouter from "./share";
 import nightsRouter from "./nights";
 import hostRequestsRouter from "./hostRequests";
+import doorRouter from "./door";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use(webhooksRouter);
 router.use(shareRouter);
 router.use(nightsRouter);
 router.use(hostRequestsRouter);
+router.use(doorRouter);
 
 export default router;

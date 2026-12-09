@@ -36,6 +36,12 @@ import type {
   ConfirmMealsResponse,
   DemoLoginInput,
   DirectoryResponse,
+  DoorCheckInInput,
+  DoorCheckInResult,
+  DoorGuest,
+  DoorLookup,
+  DoorTable,
+  DoorUndoInput,
   ErrorEnvelope,
   ErrorResponse,
   GeocodePlaceParams,
@@ -87,6 +93,7 @@ import type {
   ReportItem,
   ResolveReportInput,
   SearchLaunchGoodCampaignsParams,
+  SeatPass,
   SeedDemoResponse,
   SessionResponse,
   SetCalendarInput,
@@ -4301,6 +4308,453 @@ export const useTestPayNightGift = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getTestPayNightGiftMutationOptions(options), queryClient);
+    }
+
+export const getGetSeatPassUrl = (id: string,) => {
+
+
+
+
+  return `/api/claims/${id}/pass`
+}
+
+/**
+ * @summary The guest's seat pass (QR + short code shown at the door)
+ */
+export const getSeatPass = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<SeatPass> => {
+
+  return customFetch<SeatPass>(getGetSeatPassUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSeatPassQueryKey = (id: string,) => {
+    return [
+    `/api/claims/${id}/pass`
+    ] as const;
+    }
+
+
+export const getGetSeatPassQueryOptions = <TData = Awaited<ReturnType<typeof getSeatPass>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSeatPass>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSeatPassQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSeatPass>>> = ({ signal }) => getSeatPass(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSeatPass>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSeatPassQueryResult = NonNullable<Awaited<ReturnType<typeof getSeatPass>>>
+export type GetSeatPassQueryError = ErrorType<unknown>
+
+
+/** @summary The guest's seat pass (QR + short code shown at the door) */
+export function useGetSeatPass<TData = Awaited<ReturnType<typeof getSeatPass>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSeatPass>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSeatPass>>,
+          TError,
+          Awaited<ReturnType<typeof getSeatPass>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The guest's seat pass (QR + short code shown at the door) */
+export function useGetSeatPass<TData = Awaited<ReturnType<typeof getSeatPass>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSeatPass>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSeatPass>>,
+          TError,
+          Awaited<ReturnType<typeof getSeatPass>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The guest's seat pass (QR + short code shown at the door) */
+export function useGetSeatPass<TData = Awaited<ReturnType<typeof getSeatPass>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSeatPass>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The guest's seat pass (QR + short code shown at the door) */
+export function useGetSeatPass<TData = Awaited<ReturnType<typeof getSeatPass>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSeatPass>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSeatPassQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetDoorUrl = () => {
+
+
+
+
+  return `/api/door`
+}
+
+/**
+ * @summary Tables this person runs (yesterday to tomorrow) with their guest lists
+ */
+export const getDoor = async ( options?: Parameters<typeof customFetch>[1]): Promise<DoorTable[]> => {
+
+  return customFetch<DoorTable[]>(getGetDoorUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDoorQueryKey = () => {
+    return [
+    `/api/door`
+    ] as const;
+    }
+
+
+export const getGetDoorQueryOptions = <TData = Awaited<ReturnType<typeof getDoor>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDoor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDoorQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDoor>>> = ({ signal }) => getDoor({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDoor>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDoorQueryResult = NonNullable<Awaited<ReturnType<typeof getDoor>>>
+export type GetDoorQueryError = ErrorType<unknown>
+
+
+/** @summary Tables this person runs (yesterday to tomorrow) with their guest lists */
+export function useGetDoor<TData = Awaited<ReturnType<typeof getDoor>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDoor>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDoor>>,
+          TError,
+          Awaited<ReturnType<typeof getDoor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Tables this person runs (yesterday to tomorrow) with their guest lists */
+export function useGetDoor<TData = Awaited<ReturnType<typeof getDoor>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDoor>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDoor>>,
+          TError,
+          Awaited<ReturnType<typeof getDoor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Tables this person runs (yesterday to tomorrow) with their guest lists */
+export function useGetDoor<TData = Awaited<ReturnType<typeof getDoor>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDoor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Tables this person runs (yesterday to tomorrow) with their guest lists */
+export function useGetDoor<TData = Awaited<ReturnType<typeof getDoor>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDoor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDoorQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLookupDoorCodeUrl = (code: string,) => {
+
+
+
+
+  return `/api/door/lookup/${code}`
+}
+
+/**
+ * @summary The seat a scanned pass or typed code points to (host or masjid only)
+ */
+export const lookupDoorCode = async (code: string, options?: Parameters<typeof customFetch>[1]): Promise<DoorLookup> => {
+
+  return customFetch<DoorLookup>(getLookupDoorCodeUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLookupDoorCodeQueryKey = (code: string,) => {
+    return [
+    `/api/door/lookup/${code}`
+    ] as const;
+    }
+
+
+export const getLookupDoorCodeQueryOptions = <TData = Awaited<ReturnType<typeof lookupDoorCode>>, TError = ErrorType<unknown>>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupDoorCode>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLookupDoorCodeQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupDoorCode>>> = ({ signal }) => lookupDoorCode(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupDoorCode>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LookupDoorCodeQueryResult = NonNullable<Awaited<ReturnType<typeof lookupDoorCode>>>
+export type LookupDoorCodeQueryError = ErrorType<unknown>
+
+
+/** @summary The seat a scanned pass or typed code points to (host or masjid only) */
+export function useLookupDoorCode<TData = Awaited<ReturnType<typeof lookupDoorCode>>, TError = ErrorType<unknown>>(
+ code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupDoorCode>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof lookupDoorCode>>,
+          TError,
+          Awaited<ReturnType<typeof lookupDoorCode>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The seat a scanned pass or typed code points to (host or masjid only) */
+export function useLookupDoorCode<TData = Awaited<ReturnType<typeof lookupDoorCode>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupDoorCode>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof lookupDoorCode>>,
+          TError,
+          Awaited<ReturnType<typeof lookupDoorCode>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The seat a scanned pass or typed code points to (host or masjid only) */
+export function useLookupDoorCode<TData = Awaited<ReturnType<typeof lookupDoorCode>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupDoorCode>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The seat a scanned pass or typed code points to (host or masjid only) */
+export function useLookupDoorCode<TData = Awaited<ReturnType<typeof lookupDoorCode>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupDoorCode>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLookupDoorCodeQueryOptions(code,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCheckInGuestUrl = () => {
+
+
+
+
+  return `/api/door/check-in`
+}
+
+/**
+ * @summary Check a guest in by code (or by seat, from the guest list)
+ */
+export const checkInGuest = async (doorCheckInInput: DoorCheckInInput, options?: Parameters<typeof customFetch>[1]): Promise<DoorCheckInResult> => {
+
+  return customFetch<DoorCheckInResult>(getCheckInGuestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(doorCheckInInput)
+  }
+);}
+
+
+
+
+
+export const getCheckInGuestMutationKey = () => ['checkInGuest'] as const;
+
+export const getCheckInGuestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkInGuest>>, TError,CheckInGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkInGuest>>, TError,CheckInGuestMutationVariables, TContext> => {
+
+const mutationKey = getCheckInGuestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkInGuest>>, CheckInGuestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkInGuest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckInGuestMutationResult = NonNullable<Awaited<ReturnType<typeof checkInGuest>>>
+    export type CheckInGuestMutationBody = BodyType<DoorCheckInInput>
+    export type CheckInGuestMutationError = ErrorType<unknown>
+    export type CheckInGuestMutationVariables = {data: BodyType<DoorCheckInInput>}
+
+    /** @summary Check a guest in by code (or by seat, from the guest list) */
+export const useCheckInGuest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkInGuest>>, TError,CheckInGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkInGuest>>,
+        TError,
+        CheckInGuestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckInGuestMutationOptions(options), queryClient);
+    }
+
+export const getUndoCheckInUrl = () => {
+
+
+
+
+  return `/api/door/undo`
+}
+
+/**
+ * @summary Undo a check-in made by mistake
+ */
+export const undoCheckIn = async (doorUndoInput: DoorUndoInput, options?: Parameters<typeof customFetch>[1]): Promise<DoorGuest> => {
+
+  return customFetch<DoorGuest>(getUndoCheckInUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(doorUndoInput)
+  }
+);}
+
+
+
+
+
+export const getUndoCheckInMutationKey = () => ['undoCheckIn'] as const;
+
+export const getUndoCheckInMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof undoCheckIn>>, TError,UndoCheckInMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof undoCheckIn>>, TError,UndoCheckInMutationVariables, TContext> => {
+
+const mutationKey = getUndoCheckInMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof undoCheckIn>>, UndoCheckInMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  undoCheckIn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UndoCheckInMutationResult = NonNullable<Awaited<ReturnType<typeof undoCheckIn>>>
+    export type UndoCheckInMutationBody = BodyType<DoorUndoInput>
+    export type UndoCheckInMutationError = ErrorType<unknown>
+    export type UndoCheckInMutationVariables = {data: BodyType<DoorUndoInput>}
+
+    /** @summary Undo a check-in made by mistake */
+export const useUndoCheckIn = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof undoCheckIn>>, TError,UndoCheckInMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof undoCheckIn>>,
+        TError,
+        UndoCheckInMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUndoCheckInMutationOptions(options), queryClient);
     }
 
 export const getGetMyHostRequestUrl = () => {

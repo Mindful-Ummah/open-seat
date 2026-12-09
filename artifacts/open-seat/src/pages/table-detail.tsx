@@ -1,3 +1,4 @@
+import { SeatPass } from '@/components/seat-pass';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import {
   getListTablesQueryKey,
   getGetHomeSummaryQueryKey,
   getListMyClaimsQueryKey,
+  useGetSeatPass, getGetSeatPassQueryKey,
 } from '@workspace/api-client-react';
 import { Panel, SkeletonBlock, TypeBadge, btnPrimary, btnAmber, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { useToast } from '@/hooks/use-toast';
@@ -140,6 +142,9 @@ export default function TableDetailPage() {
   };
 
   const hasConfirmedClaim = t?.myClaim?.status === 'confirmed';
+  const passClaimId = hasConfirmedClaim ? t!.myClaim!.id : '';
+  const pass = useGetSeatPass(passClaimId, { query: { queryKey: getGetSeatPassQueryKey(passClaimId), enabled: !!passClaimId } });
+  const checkedIn = Boolean(pass.data?.checkedInAt);
   // Warm the 3D chunk while the user reads, so the "seat is taken" moment is instant.
   const canClaimNow = !!user && t?.status === 'open';
   useEffect(() => {
@@ -212,6 +217,7 @@ export default function TableDetailPage() {
                 caption={`Your lantern is lit: seat confirmed for a party of ${t.myClaim!.partySize}. ${t.seatsLeft} of ${t.seatsTotal} seats still open.`}
               />
             )}
+            {hasConfirmedClaim && <SeatPass claimId={t.myClaim!.id} />}
             {t.canRevealPrivateDetails && t.address ? (
               <Panel className="border-accent/50 space-y-4" data-testid="panel-private-details">
                 <div className="flex items-center gap-2 text-accent">
@@ -222,7 +228,7 @@ export default function TableDetailPage() {
                 </div>
                 <Row icon={<MapPin className="h-4 w-4" />} label="Address" value={t.address} testId="text-address" />
                 {t.contactValue && <Row icon={<Phone className="h-4 w-4" />} label={t.contactName ? `Contact · ${t.contactName}` : 'Contact'} value={t.contactValue} testId="text-contact" />}
-                {hasConfirmedClaim && (
+                {hasConfirmedClaim && !checkedIn && (
                   <div className="border-t border-border pt-3">
                     <button
                       type="button"

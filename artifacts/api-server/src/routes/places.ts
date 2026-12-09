@@ -139,9 +139,9 @@ router.get("/places/suggest", async (req, res, next) => {
       .filter((a) => (seenArea.has(`${a.name}|${a.context}`) ? false : (seenArea.add(`${a.name}|${a.context}`), true)))
       .sort((a, b) => Number(b.name.toLowerCase().startsWith(ql)) - Number(a.name.toLowerCase().startsWith(ql)));
     // OpenStreetMap suggestions add everything else, but never hold the answer up for long.
-    const remote = await Promise.race([
+    const remote: Awaited<ReturnType<typeof suggestPlaces>> = await Promise.race([
       suggestPlaces(q, near),
-      new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 2500)),
+      new Promise<Awaited<ReturnType<typeof suggestPlaces>>>((resolve) => setTimeout(() => resolve([]), 2500)),
     ]);
     const key = (p: { name: string; context: string }) => `${p.name}|${p.context.split(",")[0]}`.toLowerCase();
     const first = [...(hostMasjid ? [] : local), ...areas];

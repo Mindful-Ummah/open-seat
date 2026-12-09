@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
   db,
   tablesTable,
@@ -78,8 +78,15 @@ router.get("/summary", async (req, res, next) => {
     const openSeatsNearby = scope.reduce((acc, t) => acc + t.seatsLeft, 0);
     const openTablesCount = scope.length;
 
+    // Meals shared: only seats a host or masjid checked in at the door
+    const [welcomed] = await db
+      .select({ n: sql<number>`coalesce(sum(${claimsTable.partySize}), 0)::int` })
+      .from(claimsTable)
+      .where(and(eq(claimsTable.status, "confirmed"), isNotNull(claimsTable.checkedInAt)));
+
     const v = verseRows[0];
     res.json({
+      guestsWelcomed: welcomed?.n ?? 0,
       date: today,
       city,
       maghribTime,
@@ -595,6 +602,7 @@ router.get("/host/tables", async (req, res, next) => {
       allergyNote: string | null;
       claimedByMasjidName: string | null;
       status: string;
+      checkedInAt: string | null;
     }>>();
 
     if (tableIds.length > 0) {
@@ -617,6 +625,7 @@ router.get("/host/tables", async (req, res, next) => {
           allergyNote: r.claim.allergyNote,
           claimedByMasjidName: r.masjidName ?? null,
           status: r.claim.status,
+          checkedInAt: r.claim.checkedInAt ? r.claim.checkedInAt.toISOString() : null,
         });
         claimsByTable.set(r.claim.tableId, list);
       }

@@ -4,6 +4,7 @@ import { Compass, ArrowRight, MoonStar, UtensilsCrossed, DoorOpen, HeartHandshak
 import { useGetCurrentUser, useGetHomeSummary, getGetHomeSummaryQueryKey } from '@workspace/api-client-react';
 import { Panel, SkeletonBlock, LogoMark, btnPrimary, btnGhost } from '@/components/shell';
 import { DuskTableHero } from '@/cinema';
+import { GetTheApp } from '@/components/get-the-app';
 import { cn } from '@/lib/utils';
 
 const WAYS = [
@@ -99,6 +100,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <GetTheApp />
 
       <section className="mt-14 px-5 md:mt-20 md:px-0" aria-labelledby="ways">
         <h2 id="ways" className="font-display text-[1.7rem] md:text-[2.2rem]">Three ways to share iftar</h2>

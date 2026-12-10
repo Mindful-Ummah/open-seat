@@ -94,6 +94,13 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </div>
+          <a
+            href={`${import.meta.env.BASE_URL}#app`}
+            data-testid="link-nav-get-app"
+            className="rounded-lg px-3 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+          >
+            Get the app
+          </a>
           <Link
             href={account.href}
             data-testid={`link-nav-${account.label.toLowerCase()}`}

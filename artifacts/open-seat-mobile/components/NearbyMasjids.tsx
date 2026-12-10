@@ -99,7 +99,7 @@ export function NearbyMasjids() {
     <View style={{ gap: 10 }}>
       <View style={{ gap: 4, marginHorizontal: 4 }}>
         <Text accessibilityRole="header" style={[styles.title, { color: c.foreground }]}>
-          Masjids near you
+          No code yet? Masjids near you
         </Text>
         <Text style={[styles.body, { color: c.mutedForeground }]}>
           Ask a masjid on Open Seat for a single-use invite code. It only takes a message.

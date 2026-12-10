@@ -34,7 +34,7 @@ import { Button, Eyebrow, Panel, SUN_INK } from "@/components/ui";
 import { display, fonts } from "@/constants/fonts";
 import { useSession } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
-import { openInApp } from "@/lib/browser";
+import { closeInAppBrowser, openInApp } from "@/lib/browser";
 import { errorText, formatMoney } from "@/lib/money";
 import { siteUrl } from "@/lib/site";
 
@@ -300,6 +300,8 @@ function NightPanel({
   useEffect(() => {
     if (!status || status === "pending_payment") return;
     onChanged();
+    // Paid (or failed) while PayGood's page is still up: close it and show the result here
+    closeInAppBrowser();
     if (status === "paid") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 

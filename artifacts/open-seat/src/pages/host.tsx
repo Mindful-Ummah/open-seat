@@ -25,7 +25,8 @@ export default function HostPage() {
   const enabled = !!user;
   const status = useGetHostStatus({ query: { enabled, queryKey: getGetHostStatusQueryKey() } });
   const isHost = !!status.data?.isHost;
-  const tables = useListHostTables({ query: { enabled: enabled && isHost, queryKey: getListHostTablesQueryKey() } });
+  // Guests claim and cancel from their phones: keep the host's list fresh while the page is open
+  const tables = useListHostTables({ query: { enabled: enabled && isHost, queryKey: getListHostTablesQueryKey(), refetchInterval: 20_000, refetchOnWindowFocus: true } });
   const updateStatus = useUpdateTableStatus();
   const cancelClaim = useCancelClaim();
   const markNoShow = useMarkClaimNoShow();
@@ -195,7 +196,9 @@ function CreateTableForm({ allowed, onDone }: { allowed: string[]; onDone: () =>
   const qc = useQueryClient();
   const { toast } = useToast();
   const create = useCreateTable();
-  const today = new Date().toISOString().slice(0, 10);
+  // The host's own calendar day (toISOString is UTC: tomorrow's date in the American evening)
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const [f, setF] = useState({ type: (allowed[0] ?? '') as TableInputType | '', date: today, iftarTime: '', seatsTotal: '4', foodNote: '', rulesNote: '', householdNote: '', neighbourhood: '', address: '', contactName: '', contactValue: '' });
   const [err, setErr] = useState('');
   // Centre of the area picked from the suggestions: this, not the home, is what the public map pin uses.

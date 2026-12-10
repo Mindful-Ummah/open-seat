@@ -205,7 +205,35 @@ export interface InvoiceState {
   paidAt: string | null;
 }
 
+/**
+ * Status checks are polled (the app asks every few seconds while a checkout is open, and the
+ * background reconciler runs too), so they are rationed: one call per invoice every few seconds,
+ * and a pause after PayGood answers 429, so checks don't get throttled.
+ */
+const INVOICE_FRESH_MS = 8_000;
+const RATE_LIMIT_PAUSE_MS = 30_000;
+const invoiceCache = new Map<string, { at: number; value: InvoiceState }>();
+let rateLimitedUntil = 0;
+
 export async function getInvoice(invoiceId: string): Promise<InvoiceState> {
+  const cached = invoiceCache.get(invoiceId);
+  if (cached && Date.now() - cached.at < INVOICE_FRESH_MS) return cached.value;
+  if (Date.now() < rateLimitedUntil) {
+    if (cached) return cached.value;
+    throw new PayGoodError("PayGood asked us to slow down; trying again shortly.", 429, "too_many_requests");
+  }
+  try {
+    const value = await fetchInvoice(invoiceId);
+    invoiceCache.set(invoiceId, { at: Date.now(), value });
+    if (invoiceCache.size > 500) invoiceCache.delete(invoiceCache.keys().next().value!);
+    return value;
+  } catch (err) {
+    if (err instanceof PayGoodError && err.status === 429) rateLimitedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;
+    throw err;
+  }
+}
+
+async function fetchInvoice(invoiceId: string): Promise<InvoiceState> {
   const merchantId = getPayGoodMerchantId();
   if (!merchantId) throw new PayGoodError("PAYGOOD_MERCHANT_ID (mer_…) is not set.");
   const q = `?merchantId=${encodeURIComponent(merchantId)}`;

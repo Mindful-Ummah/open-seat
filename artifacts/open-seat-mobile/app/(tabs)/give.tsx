@@ -15,6 +15,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  getPledge,
   useCreateVirtualSeatPledge,
   useListCampaignsNearby,
   useListIftarCalendars,
@@ -24,7 +25,7 @@ import {
 import { LaunchGoodLogo } from "@/components/LaunchGoodLogo";
 import { ListGroup, ListRow, SUN_INK } from "@/components/ui";
 import { useSession } from "@/context/SessionContext";
-import { openInApp } from "@/lib/browser";
+import { closeInAppBrowser, openInApp } from "@/lib/browser";
 import { formatMoney } from "@/lib/money";
 import { useColors } from "@/hooks/useColors";
 import { useTabTopPadding } from "@/hooks/useTabTopPadding";
@@ -85,7 +86,25 @@ export default function GiveScreen() {
       const checkoutUrl =
         pledge.checkoutUrl || partner.campaignUrl || null;
       if (checkoutUrl && checkoutUrl.startsWith("http")) {
+        // PayGood's page has no "back to the app" link: watch the pledge and close the sheet once it's paid
+        let settled: string | null = null;
+        const watch = pledge.checkoutUrl
+          ? setInterval(() => {
+              getPledge(pledge.id)
+                .then((p) => {
+                  if (p.status === "pending_payment" || p.status === "awaiting_donation" || settled) return;
+                  settled = p.status;
+                  closeInAppBrowser();
+                })
+                .catch(() => undefined);
+            }, 5000)
+          : null;
         await openInApp(checkoutUrl);
+        if (watch) clearInterval(watch);
+        if (settled && settled !== "failed" && settled !== "expired") {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          Alert.alert("Thank you", `Your seat at ${partner.name} is paid. The masjid confirms it once the meal is served.`);
+        }
       } else {
         Alert.alert(
           "Pledge created",

@@ -610,7 +610,9 @@ router.post("/virtual-seats/pledges/:id/cancel", async (req, res, next) => {
       res.status(404).json({ error: "Pledge not found." });
       return;
     }
-    if (PENDING.has(row.pledge.status)) {
+    // Paid a moment ago? Ask PayGood first, so a paid pledge is never cancelled
+    const outcome = PENDING.has(row.pledge.status) ? await reconcilePledge(row.pledge) : null;
+    if (outcome && PENDING.has(outcome.after)) {
       await markPledgeFailed(row.pledge.id, "expired");
       if (row.pledge.paymentProvider === "paygood" && row.pledge.paymentReference?.startsWith("inv")) {
         paygood.voidInvoice(row.pledge.paymentReference).catch(() => undefined);

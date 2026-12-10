@@ -435,6 +435,12 @@ router.post("/night-gifts/:id/cancel", async (req, res, next) => {
   try {
     const row = await ownGift(req, res);
     if (!row) return;
+    // The sponsor may have paid a moment ago: ask PayGood first, so a paid gift is never cancelled
+    const latest = await reconcileGift(row.gift);
+    if (latest.status !== "pending_payment") {
+      res.json(sendGift(latest, row.night, row.masjid));
+      return;
+    }
     const failed = await markGiftFailed(row.gift.id);
     if (failed && row.gift.paymentProvider === "paygood" && row.gift.paymentReference) paygood.voidInvoice(row.gift.paymentReference).catch(() => undefined);
     res.json(sendGift(failed ?? row.gift, row.night, row.masjid));

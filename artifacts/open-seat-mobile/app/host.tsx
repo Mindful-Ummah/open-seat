@@ -123,7 +123,8 @@ export default function HostScreen() {
   const enabled = !!user;
   const status = useGetHostStatus({ query: { enabled, queryKey: getGetHostStatusQueryKey() } });
   const isHost = !!status.data?.isHost;
-  const tables = useListHostTables({ query: { enabled: enabled && isHost, queryKey: getListHostTablesQueryKey() } });
+  // Guests claim and cancel from their phones: keep the host's list fresh while this screen is open
+  const tables = useListHostTables({ query: { enabled: enabled && isHost, queryKey: getListHostTablesQueryKey(), refetchInterval: 20_000 } });
   const [showForm, setShowForm] = useState(false);
   const [postedId, setPostedId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -992,8 +993,9 @@ function BecomeHost() {
           </View>
         ))}
       </View>
-      <NearbyMasjids />
+      {/* The code box first: it stays put while the nearby list loads below it */}
       <RedeemForm />
+      <NearbyMasjids />
       <NoMasjidRequest />
     </>
   );

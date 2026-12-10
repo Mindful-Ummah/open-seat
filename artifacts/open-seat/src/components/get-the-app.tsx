@@ -18,6 +18,16 @@ const FEATURES = [
   { icon: Globe2, text: 'Tonight’s tables on a globe you can spin' },
 ];
 
+/** Every main screen of the app, captured from the iPhone build. */
+const SCREENS = [
+  { file: 'ios-seats.webp', title: 'Seats near you', text: 'Tonight’s tables you can join, by city.', alt: 'The Seats tab: a list of tonight’s iftar tables in Toronto with their time and open seats' },
+  { file: 'ios-map.webp', title: 'The map', text: 'Every open table and masjid iftar around you.', alt: 'The map: open tables around Fairfax, Virginia, with seat counts on each pin' },
+  { file: 'ios-table.webp', title: 'A table', text: 'The food, iftar time and who vouched for the host.', alt: 'A table at Southwest Houston Community Masjid: iftar 5:23 PM, 51 of 79 seats left, and the seat pass' },
+  { file: 'ios-post.webp', title: 'Set a table', text: 'Open seats at your own iftar in under a minute.', alt: 'The Post a table form: table type, date, iftar time, seats and what is on the table' },
+  { file: 'ios-door.webp', title: 'At the door', text: 'Scan a guest’s pass, or type their code.', alt: 'The At the door screen: scan a seat pass with the camera or type its code' },
+  { file: 'ios-give.webp', title: 'Give', text: 'Sponsor a seat abroad or at your masjid.', alt: 'The Give tab: virtual seats at partner masjids in Uganda, California and Sudan' },
+];
+
 function BetaButton({
   href,
   icon: Icon,
@@ -147,6 +157,21 @@ export function GetTheApp() {
               />
             </div>
           </div>
+        </div>
+
+        <div className="relative border-t border-white/10 px-6 pb-12 pt-10 md:px-10 lg:px-14 lg:pb-16">
+          <h3 className="font-display text-[1.6rem] leading-tight md:text-[2rem]">Inside the app</h3>
+          <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-6" data-testid="app-screens">
+            {SCREENS.map((sc) => (
+              <li key={sc.file} className="flex flex-col">
+                <p className="text-[15px] font-semibold">{sc.title}</p>
+                <p className="mt-1 text-[13px] leading-snug text-white/65">{sc.text}</p>
+                <div className="mt-auto pt-4">
+                  <IPhone src={img(sc.file)} alt={sc.alt} className="mx-auto w-full max-w-[220px]" />
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform, StyleSheet, useColorScheme, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
@@ -9,8 +9,9 @@ import { SymbolView } from "expo-symbols";
 import { useColors } from "@/hooks/useColors";
 
 function NativeTabLayout() {
+  const colors = useColors();
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={colors.primary} labelStyle={{ fontFamily: "Urbanist_600SemiBold" }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon
           sf={{ default: "moon", selected: "moon.fill" }}
@@ -41,8 +42,6 @@ function NativeTabLayout() {
 
 function ClassicTabLayout() {
   const colors = useColors();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
 
@@ -50,6 +49,7 @@ function ClassicTabLayout() {
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
+        tabBarLabelStyle: { fontFamily: "Urbanist_600SemiBold", fontSize: 11 },
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: false,
         tabBarStyle: {
@@ -64,7 +64,7 @@ function ClassicTabLayout() {
           isIOS ? (
             <BlurView
               intensity={100}
-              tint={isDark ? "dark" : "light"}
+              tint="light"
               style={StyleSheet.absoluteFill}
             />
           ) : isWeb ? (

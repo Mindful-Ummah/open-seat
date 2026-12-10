@@ -52,7 +52,7 @@ export default function GiveScreen() {
 
   const pledgeMutation = useCreateVirtualSeatPledge();
 
-  const topPadding = Platform.OS === "web" ? 67 : insets.top + 12;
+  const topPadding = Platform.OS === "web" ? 24 : insets.top + 8;
   const bottomPadding = Platform.OS === "web" ? 110 : insets.bottom + 100;
 
   const handleSponsorSeat = async (partner: VirtualSeatPartner) => {
@@ -160,6 +160,8 @@ export default function GiveScreen() {
       </View>
 
       <ScrollView
+
+        contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
           { paddingBottom: bottomPadding },
@@ -459,10 +461,10 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 18, gap: 10, paddingBottom: 12 },
   eyebrow: {
     fontSize: 11,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Urbanist_700Bold",
     letterSpacing: 0.8,
   },
-  title: { fontSize: 24, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
+  title: { fontSize: 32, lineHeight: 36, fontFamily: "Urbanist_500Medium", letterSpacing: -1.1 },
   segmentBar: {
     flexDirection: "row",
     padding: 4,
@@ -476,7 +478,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 9,
   },
-  segmentText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  segmentText: { fontSize: 13, fontFamily: "Urbanist_600SemiBold" },
   content: { paddingHorizontal: 18, gap: 14 },
   loader: { marginTop: 40 },
   card: { padding: 16, borderWidth: 1, gap: 10 },
@@ -485,11 +487,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  partnerCity: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  partnerCity: { fontSize: 12, fontFamily: "Urbanist_600SemiBold" },
   priceBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
-  priceBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  cardTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  cardBody: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_400Regular" },
+  priceBadgeText: { fontSize: 12, fontFamily: "DMMono_500Medium" },
+  cardTitle: { fontSize: 19, fontFamily: "Urbanist_500Medium", letterSpacing: -0.5 },
+  cardBody: { fontSize: 14, lineHeight: 20, fontFamily: "Urbanist_400Regular" },
   metricsStrip: {
     flexDirection: "row",
     borderRadius: 10,
@@ -497,8 +499,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   metricCell: { flex: 1, alignItems: "center", gap: 2 },
-  metricNum: { fontSize: 17, fontFamily: "Inter_700Bold" },
-  metricLbl: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  metricNum: { fontSize: 19, fontFamily: "DMMono_500Medium" },
+  metricLbl: { fontSize: 11, fontFamily: "Urbanist_500Medium" },
   actionBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -507,7 +509,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  actionBtnText: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  actionBtnText: { fontSize: 15, fontFamily: "Urbanist_600SemiBold" },
   locationBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -519,8 +521,8 @@ const styles = StyleSheet.create({
   locationBannerText: {
     flex: 1,
     fontSize: 13,
-    fontFamily: "Inter_500Medium",
+    fontFamily: "Urbanist_500Medium",
   },
   emptyBox: { alignItems: "center", paddingVertical: 50, gap: 10 },
-  emptyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  emptyTitle: { fontSize: 15, fontFamily: "Urbanist_600SemiBold" },
 });

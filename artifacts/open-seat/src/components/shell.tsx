@@ -42,14 +42,18 @@ export function PageHeader({ eyebrow, title, children, compact = false }: { eyeb
   );
 }
 
-/** The Open Seat mark: an open arch (a seat at the table) under the evening crescent. */
+/** The Open Seat mark: the app icon (a lantern lit in an arched doorway) as a small rounded tile. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn('h-8 w-8', className)}>
-      <rect width="32" height="32" rx="9" fill="hsl(var(--primary))" />
-      <path d="M9.5 24v-6.5a6.5 6.5 0 0 1 13 0V24" fill="none" stroke="hsl(var(--primary-foreground))" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M21.6 6.4a3.6 3.6 0 1 0 3.9 4.6 2.9 2.9 0 1 1-3.9-4.6z" fill="hsl(var(--sun))" />
-    </svg>
+    <img
+      src={`${import.meta.env.BASE_URL}images/app/app-icon.webp`}
+      alt=""
+      aria-hidden
+      width={32}
+      height={32}
+      decoding="async"
+      className={cn('h-8 w-8 shrink-0', className)}
+    />
   );
 }
 

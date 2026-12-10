@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -17,6 +17,7 @@ import { Platform } from "react-native";
 import { setBaseUrl } from "@workspace/api-client-react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SessionProvider } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
@@ -94,11 +95,9 @@ export default function RootLayout() {
     DMMono_500Medium,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, fontError]);
+  // The native splash stays up until fonts load; then AnimatedSplash draws the same door on top
+  // of the app, hides the native one and plays its intro
+  const [introDone, setIntroDone] = useState(false);
 
   if (!fontsLoaded && !fontError) return null;
 
@@ -111,6 +110,9 @@ export default function RootLayout() {
               <KeyboardProvider>
                 <StatusBar style="dark" />
                 <RootLayoutNav />
+                {!introDone && (
+                  <AnimatedSplash onReady={() => SplashScreen.hideAsync()} onDone={() => setIntroDone(true)} />
+                )}
               </KeyboardProvider>
             </GestureHandlerRootView>
           </SessionProvider>

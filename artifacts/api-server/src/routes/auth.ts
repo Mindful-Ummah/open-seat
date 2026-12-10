@@ -6,8 +6,8 @@ import {
   GetCurrentAuthUserResponse,
   LogoutMobileSessionResponse,
 } from "@workspace/api-zod";
-import { db, userPasswordsTable, usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { claimsTable, db, tablesTable, userPasswordsTable, usersTable } from "@workspace/db";
+import { and, eq, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import * as oidc from "openid-client";
 import {
@@ -338,6 +338,7 @@ router.get("/mobile-auth/config", (_req: Request, res: Response) => {
   res.json({
     clientId: process.env["REPL_ID"]?.trim() || null,
     issuer: ISSUER_URL,
+    demoLoginEnabled: isDemoLoginEnabled(),
   });
 });
 
@@ -646,6 +647,47 @@ router.post("/auth/password-login", async (req, res, next) => {
 
 router.post("/auth/logout", async (req, res, next) => {
   try {
+    const sid = getSessionId(req);
+    await clearSession(res, sid);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete("/auth/account", async (req, res, next) => {
+  try {
+    if (!req.currentUser) {
+      res.status(401).json({ error: "Sign in required." });
+      return;
+    }
+    const demoEmails = new Set(Object.values(DEMO_USERS).map((u) => u.email.toLowerCase()));
+    if (req.currentUser.email && demoEmails.has(req.currentUser.email.toLowerCase())) {
+      res.status(403).json({ error: "Demo accounts can't be deleted. Log out instead." });
+      return;
+    }
+    const userId = req.currentUser.id;
+    await db.transaction(async (tx) => {
+      // Return any confirmed seats held by this account back to their tables before deleting the user
+      const activeClaims = await tx
+        .select({ id: claimsTable.id, tableId: claimsTable.tableId, partySize: claimsTable.partySize })
+        .from(claimsTable)
+        .where(and(eq(claimsTable.guestUserId, userId), eq(claimsTable.status, "confirmed")));
+
+      for (const cl of activeClaims) {
+        await tx
+          .update(claimsTable)
+          .set({ status: "cancelled", guestUserId: null })
+          .where(eq(claimsTable.id, cl.id));
+        await tx
+          .update(tablesTable)
+          .set({ seatsLeft: sql`least(${tablesTable.seatsTotal}, ${tablesTable.seatsLeft} + ${cl.partySize})` })
+          .where(eq(tablesTable.id, cl.tableId));
+      }
+
+      await tx.delete(usersTable).where(eq(usersTable.id, userId));
+    });
+
     const sid = getSessionId(req);
     await clearSession(res, sid);
     res.json({ ok: true });

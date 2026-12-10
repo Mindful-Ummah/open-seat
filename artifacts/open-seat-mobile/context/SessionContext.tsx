@@ -77,9 +77,13 @@ interface SessionContextValue {
   register: (input: { firstName: string; lastName?: string; email: string; password: string }) => Promise<void>;
   /** Whether OIDC sign-in is available (from build env or backend /api/mobile-auth/config). */
   replitSignInAvailable: boolean;
+  /** Whether one-tap demo accounts are enabled on the server. */
+  demoLoginEnabled: boolean;
   /** Real sign-in via OpenID Connect + PKCE. Resolves false if the person closed the sign-in sheet. */
   loginWithReplit: () => Promise<boolean>;
   logout: () => Promise<void>;
+  /** Permanently deletes the signed-in account and clears the local session. */
+  deleteAccount: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -100,18 +104,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [locationLoading, setLocationLoading] = useState<boolean>(false);
   const [oidcClientId, setOidcClientId] = useState<string | null>(BUILD_REPLIT_CLIENT_ID);
   const [oidcIssuer, setOidcIssuer] = useState<string>(DEFAULT_ISSUER);
+  const [demoLoginEnabled, setDemoLoginEnabled] = useState<boolean>(true);
 
   useEffect(() => {
-    if (BUILD_REPLIT_CLIENT_ID) return;
     let active = true;
     (async () => {
       try {
         const res = await fetch(`${getApiBase()}/api/mobile-auth/config`);
         if (!res.ok) return;
-        const data = (await res.json()) as { clientId?: string | null; issuer?: string | null };
+        const data = (await res.json()) as {
+          clientId?: string | null;
+          issuer?: string | null;
+          demoLoginEnabled?: boolean;
+        };
         if (!active) return;
-        if (data.clientId) setOidcClientId(data.clientId);
+        if (!BUILD_REPLIT_CLIENT_ID && data.clientId) setOidcClientId(data.clientId);
         if (data.issuer) setOidcIssuer(data.issuer);
+        if (typeof data.demoLoginEnabled === "boolean") setDemoLoginEnabled(data.demoLoginEnabled);
       } catch {
         // Offline or server unavailable; loginWithReplit will retry on demand
       }
@@ -352,6 +361,22 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     await queryClient.resetQueries();
   }, [queryClient]);
 
+  const deleteAccount = useCallback(async () => {
+    const base = getApiBase();
+    const res = await fetch(`${base}/api/auth/account`, {
+      method: "DELETE",
+      headers: inMemoryToken ? { Authorization: `Bearer ${inMemoryToken}` } : {},
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(data?.error ?? "Could not delete your account. Please try again.");
+    }
+    inMemoryToken = null;
+    setToken(null);
+    await AsyncStorage.removeItem(TOKEN_KEY);
+    await queryClient.resetQueries();
+  }, [queryClient]);
+
   const refreshUser = useCallback(async () => {
     await queryClient.invalidateQueries();
   }, [queryClient]);
@@ -376,8 +401,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         loginWithPassword,
         register,
         replitSignInAvailable: Boolean(oidcClientId),
+        demoLoginEnabled,
         loginWithReplit,
         logout,
+        deleteAccount,
         refreshUser,
       }}
     >

@@ -22,6 +22,8 @@ import { SignInForm } from "@/components/SignInForm";
 import { useSession } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
 import { useTabTopPadding } from "@/hooks/useTabTopPadding";
+import { openInApp } from "@/lib/browser";
+import { siteUrl } from "@/lib/site";
 
 /** The same quick accounts as the website's sign-in page. */
 const DEMO: { key: DemoLoginInputPersona; label: string; sub: string }[] = [
@@ -45,20 +47,34 @@ function shortDate(iso: string): string {
 export default function AccountScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { user, needsOnboarding, loginDemo, replitSignInAvailable, loginWithReplit, logout } = useSession();
+  const { user, needsOnboarding, loginDemo, demoLoginEnabled, logout, deleteAccount } = useSession();
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
-  const signInWithReplit = async () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setBusyKey("replit");
-    try {
-      const ok = await loginWithReplit();
-      if (ok) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (err) {
-      Alert.alert("Sign in failed", err instanceof Error ? err.message : "Could not sign in.");
-    } finally {
-      setBusyKey(null);
-    }
+  const confirmDeleteAccount = () => {
+    Alert.alert(
+      "Delete account?",
+      "This permanently removes your account, cancels any active seat claims, and signs you out. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            void (async () => {
+              setBusyKey("delete");
+              try {
+                await deleteAccount();
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              } catch (err) {
+                Alert.alert("Could not delete account", err instanceof Error ? err.message : "Please try again.");
+              } finally {
+                setBusyKey(null);
+              }
+            })();
+          },
+        },
+      ],
+    );
   };
 
   const claims = useListMyClaims({ query: { enabled: Boolean(user), retry: false } });
@@ -225,49 +241,84 @@ export default function AccountScreen() {
       ) : null}
 
       {user ? (
-        <Pressable
-          testID="account-logout-btn"
-          accessibilityRole="button"
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            void logout();
-          }}
-          style={({ pressed }) => [
-            styles.logout,
-            { backgroundColor: pressed ? c.secondary : c.card, borderColor: c.border },
-          ]}
-        >
-          <Text style={[styles.logoutText, { color: c.destructive }]}>Log out</Text>
-        </Pressable>
+        <View style={{ marginTop: 22, gap: 10 }}>
+          <Pressable
+            testID="account-logout-btn"
+            accessibilityRole="button"
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              void logout();
+            }}
+            style={({ pressed }) => [
+              styles.logout,
+              { marginTop: 0, backgroundColor: pressed ? c.secondary : c.card, borderColor: c.border },
+            ]}
+          >
+            <Text style={[styles.logoutText, { color: c.destructive }]}>Log out</Text>
+          </Pressable>
+          <Pressable
+            testID="account-delete-btn"
+            accessibilityRole="button"
+            disabled={busyKey === "delete"}
+            onPress={confirmDeleteAccount}
+            style={({ pressed }) => [
+              styles.deleteBtn,
+              { opacity: busyKey === "delete" || pressed ? 0.6 : 1 },
+            ]}
+          >
+            <Text style={[styles.small, { color: c.mutedForeground }]}>
+              {busyKey === "delete" ? "Deleting account…" : "Delete account"}
+            </Text>
+          </Pressable>
+        </View>
       ) : null}
 
+      <ListGroup header="Legal & help" style={{ marginTop: 22 }}>
+        <ListRow
+          testID="link-privacy"
+          icon={<Feather name="shield" size={17} color={c.primary} />}
+          title="Privacy policy"
+          subtitle="No profile photos, ~1 km area rounding, private addresses."
+          onPress={() => void openInApp(siteUrl("/privacy"))}
+        />
+        <ListRow
+          testID="link-support"
+          icon={<Feather name="help-circle" size={17} color={c.primary} />}
+          title="Help & safety"
+          subtitle="Contact the Open Seat team or report a concern."
+          onPress={() => void openInApp(siteUrl("/support"))}
+        />
+      </ListGroup>
+
       {/* Quick demo accounts */}
-      <Panel tone="secondary" style={{ marginTop: 22 }}>
-        <Eyebrow>Quick Demo Accounts</Eyebrow>
-        <Text style={[styles.small, { color: c.mutedForeground, marginTop: 4 }]}>
-          For judges and testers. One tap to switch role and check that brothers and sisters only see their own tables.
-        </Text>
-        <View style={styles.grid}>
-          {DEMO.map((p) => {
-            const busy = busyKey === p.key;
-            return (
-              <Pressable
-                key={p.key}
-                testID={`demo-login-${p.key}`}
-                disabled={busy}
-                onPress={() => void signIn(p.key)}
-                style={({ pressed }) => [
-                  styles.demo,
-                  { backgroundColor: c.card, borderColor: c.border, opacity: busy || pressed ? 0.7 : 1 },
-                ]}
-              >
-                <Text style={[styles.demoLabel, { color: c.foreground }]}>{p.label}</Text>
-                <Text style={[styles.tiny, { color: c.mutedForeground }]}>{busy ? "Signing in…" : p.sub}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Panel>
+      {demoLoginEnabled ? (
+        <Panel tone="secondary" style={{ marginTop: 22 }}>
+          <Eyebrow>Quick Demo Accounts</Eyebrow>
+          <Text style={[styles.small, { color: c.mutedForeground, marginTop: 4 }]}>
+            For judges and testers. One tap to switch role and check that brothers and sisters only see their own tables.
+          </Text>
+          <View style={styles.grid}>
+            {DEMO.map((p) => {
+              const busy = busyKey === p.key;
+              return (
+                <Pressable
+                  key={p.key}
+                  testID={`demo-login-${p.key}`}
+                  disabled={busy}
+                  onPress={() => void signIn(p.key)}
+                  style={({ pressed }) => [
+                    styles.demo,
+                    { backgroundColor: c.card, borderColor: c.border, opacity: busy || pressed ? 0.7 : 1 },
+                  ]}
+                >
+                  <Text style={[styles.demoLabel, { color: c.foreground }]}>{p.label}</Text>
+                  <Text style={[styles.tiny, { color: c.mutedForeground }]}>{busy ? "Signing in…" : p.sub}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Panel>
+      ) : null}
     </ScrollView>
   );
 }
@@ -282,6 +333,7 @@ const styles = StyleSheet.create({
   initial: { fontFamily: fonts.semibold, fontSize: 17 },
   logout: { marginTop: 22, borderWidth: 1, borderRadius: 16, minHeight: 50, alignItems: "center", justifyContent: "center" },
   logoutText: { fontFamily: fonts.semibold, fontSize: 15.5 },
+  deleteBtn: { minHeight: 40, alignItems: "center", justifyContent: "center" },
   status: {
     fontFamily: fonts.semibold,
     fontSize: 12,

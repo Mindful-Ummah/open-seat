@@ -1,9 +1,12 @@
+const FALLBACK_SITE_URL = "https://open-seat.replit.app";
+
 /** The Open Seat website (same host as the API), for pages the app opens in the browser and for seat-pass links. */
 export function siteBase(): string {
   const explicit = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, "");
   const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim();
-  return domain ? `https://${domain}` : "";
+  if (domain) return `https://${domain}`;
+  return FALLBACK_SITE_URL;
 }
 
 export function siteUrl(path: string): string {

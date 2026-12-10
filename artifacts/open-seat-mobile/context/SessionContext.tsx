@@ -11,6 +11,7 @@ import {
   type DemoLoginInputPersona,
   type User,
 } from "@workspace/api-client-react";
+import { siteBase } from "@/lib/site";
 
 const TOKEN_KEY = "openseat_session_token";
 const CITY_KEY = "openseat_city";
@@ -59,10 +60,7 @@ interface SessionContextValue {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 function getApiBase(): string {
-  const explicit = process.env.EXPO_PUBLIC_API_URL?.trim();
-  if (explicit) return explicit.replace(/\/$/, "");
-  const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim();
-  return domain ? `https://${domain}` : "";
+  return siteBase();
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {

@@ -20,17 +20,13 @@ import * as SplashScreen from "expo-splash-screen";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SessionProvider } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
+import { siteBase } from "@/lib/site";
 
 // Configure API base URL once at startup:
 // - Locally: set EXPO_PUBLIC_API_URL (e.g. http://localhost:8080 or http://<LAN-IP>:8080)
 // - On Replit / Expo Launch: EXPO_PUBLIC_DOMAIN is injected automatically
-const explicitApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
-const replitDomain = process.env.EXPO_PUBLIC_DOMAIN?.trim();
-if (explicitApiUrl) {
-  setBaseUrl(explicitApiUrl.replace(/\/$/, ""));
-} else if (replitDomain) {
-  setBaseUrl(`https://${replitDomain}`);
-}
+// - Fallback: https://open-seat.replit.app so native clients never fail on a relative /api URL
+setBaseUrl(siteBase());
 
 SplashScreen.preventAutoHideAsync();
 

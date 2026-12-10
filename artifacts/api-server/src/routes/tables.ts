@@ -35,16 +35,47 @@ const router: IRouter = Router();
 router.get("/summary", async (req, res, next) => {
   try {
     const parsed = GetHomeSummaryQueryParams.safeParse(req.query);
-    const lat = parsed.success && parsed.data.lat !== undefined ? parsed.data.lat : 43.6532;
-    const lng = parsed.success && parsed.data.lng !== undefined ? parsed.data.lng : -79.3832;
+    const hasCoords =
+      parsed.success &&
+      parsed.data.lat !== undefined &&
+      parsed.data.lng !== undefined;
+    let lat = hasCoords ? parsed.data.lat! : 43.6532;
+    let lng = hasCoords ? parsed.data.lng! : -79.3832;
     const city = (parsed.success && parsed.data.city) || "Toronto";
     const guestGender = (parsed.success ? parsed.data.guestGender : undefined) as UserGender | undefined;
 
-    const tzRaw = typeof req.query["tz"] === "string" ? req.query["tz"] : "America/Toronto";
+    let cityTz: string | null = null;
+    if (!hasCoords) {
+      const [cityMasjid] = await db
+        .select({
+          latitude: masjidsTable.latitude,
+          longitude: masjidsTable.longitude,
+          timeZone: masjidsTable.timeZone,
+        })
+        .from(masjidsTable)
+        .where(and(eq(masjidsTable.verified, true), sql`lower(${masjidsTable.city}) = lower(${city})`))
+        .limit(1);
+      if (cityMasjid) {
+        if (cityMasjid.latitude !== null && cityMasjid.longitude !== null) {
+          lat = cityMasjid.latitude;
+          lng = cityMasjid.longitude;
+        }
+        if (cityMasjid.timeZone) cityTz = cityMasjid.timeZone;
+      }
+    }
+
+    const tzRaw = typeof req.query["tz"] === "string" ? req.query["tz"] : "";
+    const isUtcFallback = !tzRaw || tzRaw === "UTC" || tzRaw === "Etc/UTC" || tzRaw === "GMT";
+    const candidateTz = cityTz && (!hasCoords || isUtcFallback)
+      ? cityTz
+      : isUtcFallback
+        ? "America/Toronto"
+        : tzRaw;
+
     let tz = "America/Toronto";
     try {
-      new Intl.DateTimeFormat("en-US", { timeZone: tzRaw });
-      tz = tzRaw;
+      new Intl.DateTimeFormat("en-US", { timeZone: candidateTz });
+      tz = candidateTz;
     } catch {
       /* keep default */
     }

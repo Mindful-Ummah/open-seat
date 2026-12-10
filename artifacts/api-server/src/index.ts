@@ -2,6 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { startPaymentReconciler } from "./lib/payments";
 import { ensureFeaturedCampaign } from "./lib/partners";
+import { seedDemoData } from "./lib/seed";
 
 const rawPort = process.env["PORT"];
 
@@ -26,4 +27,9 @@ app.listen(port, (err) => {
   logger.info({ port }, "Server listening");
   startPaymentReconciler();
   void ensureFeaturedCampaign();
+  if (process.env["DEMO_LOGIN"]?.toLowerCase() !== "off") {
+    void seedDemoData().catch((seedErr) =>
+      logger.warn({ err: seedErr }, "Startup demo seed failed"),
+    );
+  }
 });

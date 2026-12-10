@@ -1,7 +1,7 @@
 import React from "react";
 import {
   ActivityIndicator,
-  ImageBackground,
+  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -155,12 +155,13 @@ export default function TonightScreen() {
       </View>
 
       {/* The table at dusk, as the website's hero picture */}
-      <ImageBackground
-        source={require("@/assets/images/table-at-dusk.jpg")}
-        style={styles.heroImage}
-        imageStyle={{ borderRadius: 24 }}
-        accessibilityLabel="Lanterns on an iftar table at dusk"
-      >
+      <View style={styles.heroImage}>
+        <Image
+          source={require("@/assets/images/table-at-dusk.jpg")}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          accessibilityLabel="Lanterns on an iftar table at dusk"
+        />
         {data ? (
           <View style={styles.heroCaption}>
             <Text style={styles.heroCaptionText}>Tonight in {data.city}</Text>
@@ -169,7 +170,7 @@ export default function TonightScreen() {
             </Text>
           </View>
         ) : null}
-      </ImageBackground>
+      </View>
 
       {/* Your seat tonight */}
       {activeClaim ? (

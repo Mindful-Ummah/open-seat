@@ -5,15 +5,10 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "splash": {
-      "image": "./assets/images/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#f6faf8"
-    },
     "scheme": "open-seat-mobile",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "app.openseat.mobile",
+      "bundleIdentifier": "com.mindfulummah.openseat",
       "buildNumber": "1",
       "supportsTablet": false,
       "infoPlist": {
@@ -23,18 +18,32 @@
       }
     },
     "android": {
+      "package": "com.mindfulummah.openseat",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#f2e5d5"
+      },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"
       ]
     },
     "web": {
-      "favicon": "./assets/images/icon.png",
+      "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
     "plugins": [
       "expo-router",
       "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#f6faf8"
+        }
+      ],
       [
         "expo-camera",
         {

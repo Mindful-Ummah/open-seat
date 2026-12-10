@@ -121,10 +121,19 @@ export function GetTheApp() {
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_78%_18%,hsl(36_88%_60%/0.20),transparent_55%),radial-gradient(ellipse_at_10%_110%,hsl(187_55%_30%/0.45),transparent_60%)]" />
         <div className="relative grid grid-cols-1 items-center gap-12 px-6 py-10 md:px-10 md:py-14 lg:grid-cols-12 lg:gap-8 lg:px-14 lg:py-16">
           <div className="lg:col-span-5">
-            <p className="flex items-center gap-2 text-[14px] font-semibold text-[hsl(var(--sun))]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--sun))]" aria-hidden />
-              Now on iPhone and Android
-            </p>
+            <div className="flex items-center gap-4">
+              <img
+                src={img('app-icon.webp')}
+                alt="The Open Seat app icon: a lantern lit inside a green arched doorway"
+                width={64}
+                height={64}
+                className="h-16 w-16 shrink-0 shadow-[0_12px_30px_-10px_rgba(0,0,0,.7)]"
+              />
+              <p className="flex items-center gap-2 text-[14px] font-semibold text-[hsl(var(--sun))]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--sun))]" aria-hidden />
+                Now on iPhone and Android
+              </p>
+            </div>
             <h2 id="app-heading" className="font-display mt-3 text-[2.1rem] leading-[1.05] md:text-[2.9rem]">
               The Open Seat app, for the walk to iftar
             </h2>

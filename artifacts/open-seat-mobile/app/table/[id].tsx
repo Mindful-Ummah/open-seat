@@ -155,6 +155,7 @@ export default function TableDetailScreen() {
 
   return (
     <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1, backgroundColor: c.background }}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
       showsVerticalScrollIndicator={false}
@@ -347,12 +348,26 @@ export default function TableDetailScreen() {
         icon={<Feather name="share-2" size={16} color={c.primary} />}
         onPress={() => void Share.share({ message: `An iftar seat on Open Seat: ${siteUrl(`/tables/${t.id}`)}` })}
       />
+
+      {user ? (
+        <Pressable
+          testID="button-open-report"
+          onPress={() => router.push(`/report/${t.id}`)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.reportLink, pressed && { opacity: 0.6 }]}
+        >
+          <Feather name="flag" size={14} color={c.mutedForeground} />
+          <Text style={[styles.reportText, { color: c.mutedForeground }]}>Report a safety issue</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 12 },
+  reportLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10 },
+  reportText: { fontFamily: fonts.medium, fontSize: 13 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
   inline: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
   flag: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: 0.4 },

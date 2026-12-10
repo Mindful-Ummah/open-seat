@@ -11,7 +11,11 @@ import { useColors } from "@/hooks/useColors";
 function NativeTabLayout() {
   const colors = useColors();
   return (
-    <NativeTabs tintColor={colors.primary} labelStyle={{ fontFamily: "Urbanist_600SemiBold" }}>
+    <NativeTabs
+      tintColor={colors.primary}
+      labelStyle={{ fontFamily: "Urbanist_600SemiBold" }}
+      minimizeBehavior="onScrollDown"
+    >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon
           sf={{ default: "moon", selected: "moon.fill" }}
@@ -20,7 +24,7 @@ function NativeTabLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="seats">
         <NativeTabs.Trigger.Icon
-          sf={{ default: "fork.knife", selected: "fork.knife" }}
+          sf={{ default: "fork.knife", selected: "fork.knife.circle.fill" }}
         />
         <NativeTabs.Trigger.Label>Seats</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

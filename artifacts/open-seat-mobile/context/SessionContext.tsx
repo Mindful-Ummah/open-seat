@@ -1,6 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as AuthSession from "expo-auth-session";
+import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
+import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   setAuthTokenGetter,
@@ -11,6 +14,18 @@ import {
 
 const TOKEN_KEY = "openseat_session_token";
 const CITY_KEY = "openseat_city";
+const GUEST_GENDER_KEY = "openseat_guest_gender";
+
+/** Signed out, the person says whether they're a brother or a sister, as on the website, so we show tables they may join. */
+export type GuestGender = "brother" | "sister";
+
+// Lets the sign-in browser hand control back to the app
+WebBrowser.maybeCompleteAuthSession();
+
+/** Replit's OpenID Connect sign-in. The Replit build passes the app's REPL_ID in (package.json "dev"). */
+const REPLIT_CLIENT_ID = process.env.EXPO_PUBLIC_REPL_ID?.trim() || null;
+const REPLIT_ISSUER = process.env.EXPO_PUBLIC_ISSUER_URL?.trim() || "https://replit.com/oidc";
+export const replitSignInAvailable = Boolean(REPLIT_CLIENT_ID);
 
 let inMemoryToken: string | null = null;
 setAuthTokenGetter(() => inMemoryToken);
@@ -28,10 +43,15 @@ interface SessionContextValue {
   isLoadingUser: boolean;
   city: string;
   setCity: (city: string) => void;
+  /** Signed out: the brother/sister choice. Signed in: the account's own. */
+  viewerGender: GuestGender;
+  setGuestGender: (g: GuestGender) => void;
   coords: Coords | null;
   locationLoading: boolean;
   requestLocation: () => Promise<Coords | null>;
   loginDemo: (persona: DemoLoginInputPersona) => Promise<void>;
+  /** Real sign-in with Replit. Resolves false if the person closed the sign-in sheet. */
+  loginWithReplit: () => Promise<boolean>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -50,6 +70,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState<boolean>(false);
   const [city, setCityState] = useState<string>("Toronto");
+  const [guestGender, setGuestGenderState] = useState<GuestGender>("brother");
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locationLoading, setLocationLoading] = useState<boolean>(false);
 
@@ -57,14 +78,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     (async () => {
       try {
-        const [savedToken, savedCity] = await Promise.all([
+        const [savedToken, savedCity, savedGender] = await Promise.all([
           AsyncStorage.getItem(TOKEN_KEY),
           AsyncStorage.getItem(CITY_KEY),
+          AsyncStorage.getItem(GUEST_GENDER_KEY),
         ]);
         if (!active) return;
         inMemoryToken = savedToken;
         setToken(savedToken);
         if (savedCity) setCityState(savedCity);
+        if (savedGender === "brother" || savedGender === "sister") setGuestGenderState(savedGender);
       } finally {
         if (active) setReady(true);
       }
@@ -84,6 +107,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const setCity = useCallback((next: string) => {
     setCityState(next);
     void AsyncStorage.setItem(CITY_KEY, next);
+  }, []);
+
+  const setGuestGender = useCallback((next: GuestGender) => {
+    setGuestGenderState(next);
+    void AsyncStorage.setItem(GUEST_GENDER_KEY, next);
   }, []);
 
   const requestLocation = useCallback(async (): Promise<Coords | null> => {
@@ -133,6 +161,44 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [queryClient],
   );
 
+  const saveToken = useCallback(
+    async (next: string) => {
+      inMemoryToken = next;
+      setToken(next);
+      await AsyncStorage.setItem(TOKEN_KEY, next);
+      await queryClient.invalidateQueries();
+    },
+    [queryClient],
+  );
+
+  const loginWithReplit = useCallback(async (): Promise<boolean> => {
+    if (!REPLIT_CLIENT_ID) throw new Error("Replit sign-in works in the Replit build of the app. Use a demo account here.");
+    const discovery = await AuthSession.fetchDiscoveryAsync(REPLIT_ISSUER);
+    const redirectUri = AuthSession.makeRedirectUri({ scheme: "open-seat-mobile", path: "auth" });
+    const nonce = Crypto.randomUUID();
+    const request = new AuthSession.AuthRequest({
+      clientId: REPLIT_CLIENT_ID,
+      redirectUri,
+      scopes: ["openid", "email", "profile", "offline_access"],
+      usePKCE: true,
+      extraParams: { nonce, prompt: "login consent" },
+    });
+    const result = await request.promptAsync(discovery, { preferEphemeralSession: false });
+    if (result.type !== "success") return false;
+    const code = result.params.code;
+    if (!code || !request.codeVerifier) throw new Error("Replit didn't return a sign-in code. Please try again.");
+    // The server checks the code with Replit (PKCE) and opens an Open Seat session
+    const res = await fetch(`${getApiBase()}/api/mobile-auth/token-exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, code_verifier: request.codeVerifier, redirect_uri: redirectUri, state: request.state, nonce }),
+    });
+    const data = (await res.json().catch(() => null)) as { token?: string; error?: string } | null;
+    if (!res.ok || !data?.token) throw new Error(data?.error ?? "Could not finish signing in.");
+    await saveToken(data.token);
+    return true;
+  }, [saveToken]);
+
   const logout = useCallback(async () => {
     const base = getApiBase();
     try {
@@ -146,7 +212,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     inMemoryToken = null;
     setToken(null);
     await AsyncStorage.removeItem(TOKEN_KEY);
-    await queryClient.invalidateQueries();
+    // Drop everything cached for the last person (their seats, passes, gifts), then refetch as a guest
+    await queryClient.resetQueries();
   }, [queryClient]);
 
   const refreshUser = useCallback(async () => {
@@ -163,10 +230,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         isLoadingUser: !ready || meQuery.isLoading,
         city,
         setCity,
+        viewerGender: meQuery.data?.user?.gender === "sister" ? "sister" : meQuery.data?.user?.gender === "brother" ? "brother" : guestGender,
+        setGuestGender,
         coords,
         locationLoading,
         requestLocation,
         loginDemo,
+        loginWithReplit,
         logout,
         refreshUser,
       }}

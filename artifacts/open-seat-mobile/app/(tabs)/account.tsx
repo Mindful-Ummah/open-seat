@@ -15,10 +15,12 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useListMyClaims, type DemoLoginInputPersona } from "@workspace/api-client-react";
-import { Button, Eyebrow, Panel, TypeBadge } from "@/components/ui";
+import { Button, Eyebrow, ListGroup, ListRow, Panel, SUN_INK, TYPE_TONE } from "@/components/ui";
 import { display, fonts } from "@/constants/fonts";
-import { useSession } from "@/context/SessionContext";
+import { Onboarding } from "@/components/Onboarding";
+import { replitSignInAvailable, useSession } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
+import { useTabTopPadding } from "@/hooks/useTabTopPadding";
 
 /** The same quick accounts as the website's sign-in page. */
 const DEMO: { key: DemoLoginInputPersona; label: string; sub: string }[] = [
@@ -32,16 +34,36 @@ const DEMO: { key: DemoLoginInputPersona; label: string; sub: string }[] = [
 
 const STATUS_LABEL: Record<string, string> = { confirmed: "Seat pass", cancelled: "Cancelled", no_show: "No-show" };
 
+/** "2026-12-09" → "Wed, Dec 9" (read as a local calendar day). */
+function shortDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
 export default function AccountScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { user, loginDemo, logout } = useSession();
+  const { user, needsOnboarding, loginDemo, loginWithReplit, logout } = useSession();
   const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  const signInWithReplit = async () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setBusyKey("replit");
+    try {
+      const ok = await loginWithReplit();
+      if (ok) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (err) {
+      Alert.alert("Sign in failed", err instanceof Error ? err.message : "Could not sign in.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
 
   const claims = useListMyClaims({ query: { enabled: Boolean(user), retry: false } });
   const runsTables = Boolean(user && (user.isVouchedHost || user.isAdmin || (user.masjidAdminForIds?.length ?? 0) > 0));
 
-  const topPadding = Platform.OS === "web" ? 24 : insets.top + 8;
+  const topPadding = useTabTopPadding({ scrollRoot: true });
   const bottomPadding = Platform.OS === "web" ? 110 : insets.bottom + 100;
 
   const signIn = async (persona: DemoLoginInputPersona) => {
@@ -58,7 +80,7 @@ export default function AccountScreen() {
 
   return (
     <ScrollView
-      contentInsetAdjustmentBehavior="never"
+      contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1, backgroundColor: c.background }}
       contentContainerStyle={[styles.content, { paddingTop: topPadding, paddingBottom: bottomPadding }]}
       refreshControl={
@@ -74,7 +96,7 @@ export default function AccountScreen() {
     >
       <Text style={[styles.kicker, { color: c.accent }]}>Account</Text>
       <Text accessibilityRole="header" style={[display(38, 1.05), { color: c.foreground, marginTop: 6 }]}>
-        {user ? `Salaam, ${user.firstName}` : "Log in"}
+        {user && needsOnboarding ? "A few details" : user ? `Salaam, ${user.firstName}` : "Log in"}
       </Text>
       {!user ? (
         <Text style={[styles.body, { color: c.mutedForeground, marginTop: 8 }]}>
@@ -82,109 +104,146 @@ export default function AccountScreen() {
         </Text>
       ) : null}
 
-      {user ? (
-        <Panel style={{ marginTop: 20, gap: 12 }}>
-          <Text style={[styles.body, { color: c.mutedForeground }]}>
-            {user.email} · {user.gender === "sister" ? "Sister" : "Brother"}
-            {user.isVouchedHost ? " · Vouched host" : ""}
-            {user.isAdmin ? " · Admin" : ""}
-          </Text>
-          <Button
-            testID="account-logout-btn"
-            variant="ghost"
-            label="Log out"
-            onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              void logout();
-            }}
-          />
-        </Panel>
+      {!user && replitSignInAvailable ? (
+        <Button
+          testID="button-replit-login"
+          label={busyKey === "replit" ? "Opening Replit…" : "Continue with Replit"}
+          disabled={busyKey === "replit"}
+          onPress={() => void signInWithReplit()}
+          style={{ marginTop: 20 }}
+          icon={<Feather name="log-in" size={17} color={c.primaryForeground} />}
+        />
       ) : null}
 
-      {/* At the door, for hosts and masjids */}
-      {runsTables ? (
-        <Pressable
-          testID="link-door"
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push("/door");
-          }}
-          style={({ pressed }) => [{ marginTop: 12, opacity: pressed ? 0.88 : 1 }]}
-        >
-          <Panel tone="primary">
-            <View style={styles.rowBetween}>
-              <View style={[styles.inline, { gap: 12, flex: 1 }]}>
-                <View style={styles.doorIcon}>
-                  <Feather name="maximize" size={20} color={c.primaryForeground} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[display(20, 1.2), { color: c.primaryForeground }]}>At the door</Text>
-                  <Text style={[styles.small, { color: c.primaryForeground, opacity: 0.8 }]}>
-                    Scan each guest's seat pass as they arrive.
-                  </Text>
-                </View>
-              </View>
-              <Feather name="chevron-right" size={20} color={c.primaryForeground} />
-            </View>
-          </Panel>
-        </Pressable>
+      {user && needsOnboarding ? (
+        <View style={{ marginTop: 20 }}>
+          <Onboarding user={user} />
+        </View>
+      ) : null}
+
+      {user ? (
+        <ListGroup style={{ marginTop: 20 }}>
+          <ListRow
+            icon={<Text style={[styles.initial, { color: c.primary }]}>{(user.firstName || user.email || "?").slice(0, 1).toUpperCase()}</Text>}
+            title={user.firstName || user.email || "You"}
+            subtitle={[
+              user.email,
+              user.gender === "sister" ? "Sister" : "Brother",
+              user.isVouchedHost ? "Vouched host" : null,
+              user.isAdmin ? "Admin" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            trailing={null}
+          />
+        </ListGroup>
+      ) : null}
+
+      {/* Hosting: the door scanner and the host page */}
+      {user && !needsOnboarding ? (
+        <ListGroup header="Hosting" style={{ marginTop: 22 }}>
+          {runsTables ? (
+            <ListRow
+              testID="link-door"
+              icon={<Feather name="maximize" size={18} color={c.primaryForeground} />}
+              tint={c.primary}
+              title="At the door"
+              subtitle="Scan each guest's seat pass as they arrive."
+              onPress={() => router.push("/door")}
+            />
+          ) : null}
+          <ListRow
+            testID="link-host"
+            icon={<Feather name="home" size={18} color={SUN_INK} />}
+            tint={c.sun}
+            title={user.isVouchedHost ? "Your tables" : "Host a table"}
+            subtitle={
+              user.isVouchedHost
+                ? "Post tonight's table and see who's coming."
+                : "Open your home for iftar with a code from your masjid."
+            }
+            onPress={() => router.push("/host")}
+          />
+        </ListGroup>
       ) : null}
 
       {/* My seats */}
-      {user ? (
-        <Panel style={{ marginTop: 12, gap: 12 }}>
-          <Text style={[display(21, 1.2), { color: c.foreground }]}>My seats</Text>
+      {user && !needsOnboarding ? (
+        <ListGroup header="My seats" style={{ marginTop: 22 }}>
           {claims.isLoading ? (
-            <ActivityIndicator color={c.primary} />
-          ) : (claims.data ?? []).length === 0 ? (
-            <View style={{ gap: 12 }}>
-              <Text style={[styles.body, { color: c.mutedForeground }]}>
-                No seats yet. Tonight's tables are a tap away.
-              </Text>
-              <Button label="Find a seat" onPress={() => router.push("/(tabs)/seats")} />
+            <View style={{ paddingVertical: 18 }}>
+              <ActivityIndicator color={c.primary} />
             </View>
+          ) : (claims.data ?? []).length === 0 ? (
+            <ListRow
+              icon={<Feather name="search" size={18} color={c.primary} />}
+              title="Find a seat"
+              subtitle="No seats yet. Tonight's tables are a tap away."
+              onPress={() => router.push("/(tabs)/seats")}
+            />
           ) : (
             (claims.data ?? []).map((cl) => {
+              const tone = TYPE_TONE[cl.tableType] ?? TYPE_TONE.family;
               const isPass = cl.status === "confirmed";
               return (
-                <Pressable
+                <ListRow
                   key={cl.id}
                   testID={`claim-${cl.id}`}
-                  onPress={() => router.push(`/table/${cl.tableId}`)}
-                  style={({ pressed }) => [
-                    styles.claimRow,
-                    { borderColor: c.border, backgroundColor: c.background, opacity: pressed ? 0.8 : 1 },
-                  ]}
-                >
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <View style={[styles.inline, { gap: 8 }]}>
-                      <TypeBadge type={cl.tableType} />
-                      <Text
-                        style={[
-                          styles.status,
-                          isPass
-                            ? { color: c.primaryForeground, backgroundColor: c.primary }
-                            : { color: c.mutedForeground, backgroundColor: c.secondary },
-                        ]}
-                      >
-                        {STATUS_LABEL[cl.status] ?? cl.status}
-                      </Text>
-                    </View>
-                    <Text style={[styles.claimTitle, { color: c.foreground }]}>{cl.neighbourhood}</Text>
-                    <Text style={[styles.small, { color: c.mutedForeground }]}>
-                      {cl.date} · iftar <Text style={{ fontFamily: fonts.mono }}>{cl.iftarTime}</Text> · party of {cl.partySize}
+                  accessibilityLabel={`${tone.label} table in ${cl.neighbourhood}, ${cl.date}, iftar ${cl.iftarTime}, party of ${cl.partySize}, ${STATUS_LABEL[cl.status] ?? cl.status}`}
+                  icon={
+                    <Feather
+                      name={isPass ? "check-circle" : cl.status === "cancelled" ? "x-circle" : "clock"}
+                      size={18}
+                      color={tone.fg}
+                    />
+                  }
+                  tint={tone.bg}
+                  title={cl.neighbourhood}
+                  subtitle={
+                    <Text style={[styles.small, { color: c.mutedForeground }]} numberOfLines={1}>
+                      {shortDate(cl.date)} · <Text style={{ fontFamily: fonts.mono, fontSize: 12.5 }}>{cl.iftarTime}</Text> · {cl.partySize}{" "}
+                      {cl.partySize === 1 ? "guest" : "guests"}
                     </Text>
-                  </View>
-                  <Feather name="chevron-right" size={18} color={c.primary} />
-                </Pressable>
+                  }
+                  trailing={
+                    <Text
+                      style={[
+                        styles.status,
+                        isPass
+                          ? { color: c.primaryForeground, backgroundColor: c.primary }
+                          : { color: c.mutedForeground, backgroundColor: c.secondary },
+                      ]}
+                    >
+                      {STATUS_LABEL[cl.status] ?? cl.status}
+                    </Text>
+                  }
+                  onPress={() => router.push(isPass ? `/pass/${cl.id}` : `/table/${cl.tableId}`)}
+                />
               );
             })
           )}
-        </Panel>
+        </ListGroup>
+      ) : null}
+
+      {user ? (
+        <Pressable
+          testID="account-logout-btn"
+          accessibilityRole="button"
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void logout();
+          }}
+          style={({ pressed }) => [
+            styles.logout,
+            { backgroundColor: pressed ? c.secondary : c.card, borderColor: c.border },
+          ]}
+        >
+          <Text style={[styles.logoutText, { color: c.destructive }]}>Log out</Text>
+        </Pressable>
       ) : null}
 
       {/* Quick demo accounts */}
-      <Panel tone="secondary" style={{ marginTop: 12 }}>
+      <Panel tone="secondary" style={{ marginTop: 22 }}>
         <Eyebrow>Quick Demo Accounts</Eyebrow>
         <Text style={[styles.small, { color: c.mutedForeground, marginTop: 4 }]}>
           For judges and testers. One tap to switch role and check that brothers and sisters only see their own tables.
@@ -221,17 +280,9 @@ const styles = StyleSheet.create({
   small: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19 },
   tiny: { fontFamily: fonts.regular, fontSize: 12, marginTop: 2 },
   inline: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
-  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  doorIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  claimRow: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 14, padding: 14 },
-  claimTitle: { fontFamily: fonts.semibold, fontSize: 16 },
+  initial: { fontFamily: fonts.semibold, fontSize: 17 },
+  logout: { marginTop: 22, borderWidth: 1, borderRadius: 16, minHeight: 50, alignItems: "center", justifyContent: "center" },
+  logoutText: { fontFamily: fonts.semibold, fontSize: 15.5 },
   status: {
     fontFamily: fonts.semibold,
     fontSize: 12,

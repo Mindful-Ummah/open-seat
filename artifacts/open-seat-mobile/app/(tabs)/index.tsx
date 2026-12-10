@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -13,15 +13,17 @@ import {
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
+import { LinearGradient } from "expo-linear-gradient";
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, Easing } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useGetHomeSummary, useListMyClaims } from "@workspace/api-client-react";
+import { useGetHomeSummary, useListDemoCities, useListMyClaims } from "@workspace/api-client-react";
+import { Globe } from "@/components/Globe";
 import { LogoMark } from "@/components/LogoMark";
-import { Button, Eyebrow, Panel } from "@/components/ui";
+import { Button, Eyebrow, ListGroup, ListRow, Panel } from "@/components/ui";
 import { display, fonts } from "@/constants/fonts";
 import { useSession } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
-import { siteUrl } from "@/lib/site";
+import { useTabTopPadding } from "@/hooks/useTabTopPadding";
 
 const WAYS = [
   { key: "seat", icon: "utensils", title: "Take a seat", line: "Open iftar tables near you tonight, at homes and at the masjid." },
@@ -35,6 +37,31 @@ const DEMO = [
   { key: "brother_host", label: "Brother host", sub: "Vouched host" },
   { key: "masjid_admin", label: "Masjid admin", sub: "Issues invite codes" },
 ] as const;
+
+/** Sections rise in one after another on first load, like the website's hero entrance. */
+function Rise({ i, children, style }: { i: number; children: React.ReactNode; style?: object }) {
+  const reduce = useReducedMotion();
+  return (
+    <Animated.View entering={reduce ? undefined : FadeIn.delay(i * 40).duration(280)} style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** The day's progress toward Maghrib, filling in on load. */
+function DayBar({ fraction, color, track }: { fraction: number; color: string; track: string }) {
+  const w = useSharedValue(0);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    w.value = reduce ? fraction : withDelay(450, withTiming(fraction, { duration: 1400, easing: Easing.out(Easing.cubic) }));
+  }, [fraction, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const st = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
+  return (
+    <View style={[styles.track, { backgroundColor: track }]}>
+      <Animated.View style={[styles.fill, { backgroundColor: color }, st]} />
+    </View>
+  );
+}
 
 function longDate(iso?: string) {
   if (!iso) return "";
@@ -56,10 +83,14 @@ export default function TonightScreen() {
   });
   const claimsQuery = useListMyClaims({ query: { enabled: Boolean(user), retry: false } });
   const activeClaim = (claimsQuery.data ?? []).find((x) => x.status === "confirmed");
+  const cities = useListDemoCities({ query: { staleTime: 60_000 } });
+  const lit = (cities.data ?? []).filter((x) => x.openSeats > 0);
+  const here = coords ? { lat: coords.lat, lng: coords.lng } : { lat: 43.65, lng: -79.38 };
+  const busiest = [...lit].sort((a, b) => b.openSeats - a.openSeats).find((x) => Math.abs(x.lat - here.lat) + Math.abs(x.lng - here.lng) > 5);
 
   const data = summary.data;
   const fraction = Math.min(1, Math.max(0, data?.fractionUntilMaghrib ?? 0));
-  const topPadding = Platform.OS === "web" ? 24 : insets.top + 8;
+  const topPadding = useTabTopPadding({ scrollRoot: true });
   const bottomPadding = Platform.OS === "web" ? 110 : insets.bottom + 100;
 
   const onRefresh = async () => {
@@ -68,12 +99,12 @@ export default function TonightScreen() {
   const openWay = (key: (typeof WAYS)[number]["key"]) => {
     if (key === "seat") router.push("/(tabs)/seats");
     else if (key === "give") router.push("/(tabs)/give");
-    else void WebBrowser.openBrowserAsync(siteUrl("/host"));
+    else router.push("/host");
   };
 
   return (
     <ScrollView
-      contentInsetAdjustmentBehavior="never"
+      contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1, backgroundColor: c.background }}
       contentContainerStyle={[styles.content, { paddingTop: topPadding, paddingBottom: bottomPadding }]}
       refreshControl={<RefreshControl refreshing={summary.isRefetching} onRefresh={onRefresh} tintColor={c.primary} />}
@@ -82,7 +113,7 @@ export default function TonightScreen() {
       {/* Header, as the website's phone header */}
       <View style={styles.headerRow}>
         <View style={styles.brandRow}>
-          <LogoMark size={28} />
+          <LogoMark size={26} />
           <Text style={[styles.brand, { color: c.foreground }]}>Open Seat</Text>
         </View>
         {user ? (
@@ -95,9 +126,9 @@ export default function TonightScreen() {
       </View>
 
       {/* Hero */}
-      <View style={{ marginTop: 20 }}>
+      <Rise i={0} style={{ marginTop: 14 }}>
         {summary.isLoading ? (
-          <ActivityIndicator color={c.primary} style={{ alignSelf: "flex-start", marginVertical: 12 }} />
+          <ActivityIndicator color={c.primary} style={{ alignSelf: "flex-start", marginVertical: 6 }} />
         ) : summary.isError ? (
           <Pressable onPress={() => void summary.refetch()}>
             <Text style={[styles.retry, { color: c.primary }]}>Couldn't load tonight. Tap to retry.</Text>
@@ -110,207 +141,168 @@ export default function TonightScreen() {
             </Text>
           </View>
         ) : null}
-        <Text accessibilityRole="header" style={[display(40, 1.04), { color: c.foreground, marginTop: 12 }]}>
+        <Text accessibilityRole="header" style={[display(31, 1.06), { color: c.foreground, marginTop: 8 }]}>
           Iftar seats near you, vouched for by your masjid.
         </Text>
         <Text style={[styles.lede, { color: c.mutedForeground }]}>
-          Take a seat at someone's table or open one at yours. Every host has a code from their masjid, and the address
-          stays private until your seat is confirmed.
+          Every host has a code from their masjid. The address stays private until your seat is confirmed.
         </Text>
-      </View>
+      </Rise>
 
       {data ? (
-        <View style={[styles.stats, { backgroundColor: c.card, borderColor: c.border }]}>
-          <View style={styles.statsRow}>
-            {[
-              { label: "Maghrib", value: data.maghribTime, color: c.foreground },
-              { label: "Open seats", value: String(data.openSeatsNearby), color: c.primary },
-              { label: "Tables", value: String(data.openTablesCount), color: c.foreground },
-            ].map((s, i) => (
-              <View key={s.label} style={[styles.stat, i > 0 && { borderLeftWidth: 1, borderLeftColor: c.border }]}>
-                <Text style={[styles.statLabel, { color: c.mutedForeground }]}>{s.label}</Text>
-                <Text style={[styles.statValue, { color: s.color }]} numberOfLines={1} adjustsFontSizeToFit>
-                  {s.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-          <View style={[styles.dayRow, { borderTopColor: c.border }]}>
-            <Text style={[styles.dayLabel, { color: c.mutedForeground }]}>Day</Text>
-            <View style={[styles.track, { backgroundColor: c.secondary }]}>
-              <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: c.sun }]} />
+        <Rise i={1}>
+          <View style={[styles.stats, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={styles.statsRow}>
+              {[
+                { label: "Maghrib", value: data.maghribTime, color: c.foreground },
+                { label: "Open seats", value: String(data.openSeatsNearby), color: c.primary },
+                { label: "Tables", value: String(data.openTablesCount), color: c.foreground },
+              ].map((s, i) => (
+                <View key={s.label} style={[styles.stat, i > 0 && { borderLeftWidth: 1, borderLeftColor: c.border }]}>
+                  <Text style={[styles.statLabel, { color: c.mutedForeground }]}>{s.label}</Text>
+                  <Text style={[styles.statValue, { color: s.color }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {s.value}
+                  </Text>
+                </View>
+              ))}
             </View>
-            <Text style={[styles.dayLabel, { color: c.mutedForeground }]}>Maghrib</Text>
+            <View style={[styles.dayRow, { borderTopColor: c.border }]}>
+              <Text style={[styles.dayLabel, { color: c.mutedForeground }]}>Day</Text>
+              <DayBar fraction={fraction} color={c.sun} track={c.secondary} />
+              <Text style={[styles.dayLabel, { color: c.mutedForeground }]}>Maghrib</Text>
+            </View>
           </View>
-        </View>
+        </Rise>
       ) : null}
 
-      <View style={{ gap: 10, marginTop: 22 }}>
+      <Rise i={2} style={styles.ctaRow}>
         <Button
           testID="tonight-find-seat-btn"
           label="Find a seat"
           icon={<Feather name="arrow-right" size={17} color={c.primaryForeground} />}
           onPress={() => router.push("/(tabs)/seats")}
+          style={{ flex: 1.3 }}
         />
-        <Button testID="tonight-set-table-btn" label="Set a table" variant="ghost" onPress={() => openWay("host")} />
-      </View>
+        <Button testID="tonight-set-table-btn" label="Set a table" variant="ghost" onPress={() => openWay("host")} style={{ flex: 1 }} />
+      </Rise>
 
-      {/* The table at dusk, as the website's hero picture */}
-      <View style={styles.heroImage}>
-        <Image
-          source={require("@/assets/images/table-at-dusk.jpg")}
-          style={StyleSheet.absoluteFill}
-          resizeMode="cover"
-          accessibilityLabel="Lanterns on an iftar table at dusk"
-        />
-        {data ? (
-          <View style={styles.heroCaption}>
-            <Text style={styles.heroCaptionText}>Tonight in {data.city}</Text>
-            <Text style={[styles.heroCaptionText, { fontFamily: fonts.mono }]}>
-              {data.openSeatsNearby} lanterns lit
-            </Text>
-          </View>
-        ) : null}
-      </View>
-
-      {/* Your seat tonight */}
+      {/* Your seat tonight: straight to the ticket */}
       {activeClaim ? (
+        <Rise i={3} style={{ marginTop: 12 }}>
+          <ListGroup>
+            <ListRow
+              testID="tonight-active-claim"
+              icon={<MaterialCommunityIcons name="ticket-confirmation-outline" size={20} color="#092F34" />}
+              tint={c.sun}
+              title={`Your seat tonight · ${activeClaim.neighbourhood}`}
+              subtitle={`Iftar ${activeClaim.iftarTime} · tap to hold up your seat pass`}
+              onPress={() => router.push(`/pass/${activeClaim.id}`)}
+            />
+          </ListGroup>
+        </Rise>
+      ) : null}
+
+      {/* The Maghrib wave: tonight's cities on a globe at dusk, as in the website's film */}
+      <Rise i={4}>
         <Pressable
-          testID="tonight-active-claim"
+          testID="tonight-globe"
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push(`/table/${activeClaim.tableId}`);
+            router.push("/map");
           }}
-          style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1, marginTop: 16 }]}
+          accessibilityRole="button"
+          accessibilityLabel={`Tonight's map: ${lit.length} cities with open iftar tables. Opens the map.`}
+          style={({ pressed }) => [styles.globeCard, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
         >
-          <Panel style={{ borderColor: c.primary }}>
-            <View style={styles.rowBetween}>
-              <Eyebrow icon={<Feather name="check-circle" size={14} color={c.accent} />}>Your seat tonight</Eyebrow>
-              <Feather name="chevron-right" size={18} color={c.primary} />
-            </View>
-            <Text style={[display(22, 1.2), { color: c.foreground, marginTop: 8 }]}>{activeClaim.neighbourhood}</Text>
-            <Text style={[styles.body, { color: c.mutedForeground, marginTop: 4 }]}>
-              Iftar at <Text style={{ fontFamily: fonts.mono, color: c.foreground }}>{activeClaim.iftarTime}</Text>. Open your
-              seat pass for the address and the code for the door.
-            </Text>
-          </Panel>
-        </Pressable>
-      ) : null}
-
-      {/* Three ways to share iftar */}
-      <Text accessibilityRole="header" style={[display(27, 1.15), { color: c.foreground, marginTop: 40 }]}>
-        Three ways to share iftar
-      </Text>
-      <View style={{ gap: 12, marginTop: 16 }}>
-        {WAYS.map((w) => (
-          <Pressable
-            key={w.key}
-            testID={`card-way-${w.key}`}
-            onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              openWay(w.key);
-            }}
-            style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]}
-          >
-            <Panel>
-              <View style={[styles.wayIcon, { backgroundColor: c.secondary }]}>
-                {w.icon === "utensils" ? (
-                  <MaterialCommunityIcons name="silverware-fork-knife" size={20} color={c.primary} />
-                ) : (
-                  <Feather name={w.icon} size={20} color={c.primary} />
-                )}
-              </View>
-              <Text style={[display(22, 1.2), { color: c.foreground, marginTop: 18 }]}>{w.title}</Text>
-              <Text style={[styles.body, { color: c.mutedForeground, marginTop: 6 }]}>{w.line}</Text>
-              <View style={[styles.dateRow, { marginTop: 14, gap: 4 }]}>
-                <Text style={[styles.link, { color: c.primary }]}>Open</Text>
-                <Feather name="arrow-right" size={15} color={c.primary} />
-              </View>
-            </Panel>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* At maghrib */}
-      {data?.approvedVerse ? (
-        <Panel style={{ marginTop: 16 }}>
-          <Eyebrow icon={<Feather name="moon" size={15} color={c.accent} />}>At maghrib</Eyebrow>
-          {data.approvedVerse.textArabic ? (
-            <Text style={[styles.arabic, { color: c.primary }]}>{data.approvedVerse.textArabic}</Text>
-          ) : null}
-          <Text style={[display(20, 1.3), { color: c.foreground, marginTop: 12 }]}>
-            "{data.approvedVerse.textTranslation}"
-          </Text>
-          <Text style={[styles.small, { color: c.mutedForeground, marginTop: 12 }]}>
-            {data.approvedVerse.sourceName} · {data.approvedVerse.reference}
-            {data.approvedVerse.grading ? ` · ${data.approvedVerse.grading}` : ""}
-          </Text>
-        </Panel>
-      ) : null}
-
-      {/* Every host is vouched for */}
-      <Panel tone="primary" style={{ marginTop: 12 }}>
-        <View style={[styles.dateRow, { gap: 12 }]}>
-          <View style={styles.trustIcon}>
-            <Feather name="shield" size={20} color={c.primaryForeground} />
+          <LinearGradient colors={["#06171B", "#0B2A31", "#123E46"]} style={StyleSheet.absoluteFill} />
+          <View style={styles.globeWrap} pointerEvents="none">
+            <Globe
+              size={290}
+              lanterns={lit.map((x) => ({ lat: x.lat, lng: x.lng, label: x.city }))}
+              arc={busiest ? { from: here, to: { lat: busiest.lat, lng: busiest.lng } } : null}
+              focus={here}
+              interactive={false}
+            />
           </View>
-          <Text style={[display(21, 1.2), { color: c.primaryForeground }]}>Every host is vouched for</Text>
-        </View>
-        <Text style={[styles.body, styles.onPrimary, { marginTop: 12 }]}>
-          A host can only set a table with a single-use code from their masjid.
-          {data ? (
-            <>
-              {" "}
-              <Text style={{ fontFamily: fonts.mono, color: c.primaryForeground }}>{data.vouchingMasjidsCount}</Text> masjids
-              vouch for hosts today.
-            </>
-          ) : null}
-        </Text>
-        <View style={[styles.trustLine, { marginTop: 12 }]}>
-          <Feather name="lock" size={15} color="rgba(246,248,247,0.8)" />
-          <Text style={[styles.small, styles.onPrimary, { flex: 1 }]}>Addresses stay private until a seat is confirmed.</Text>
-        </View>
-        {data ? (
-          <View style={[styles.trustLine, { marginTop: 8 }]}>
-            <Feather name="maximize" size={15} color="rgba(246,248,247,0.8)" />
-            <Text style={[styles.small, styles.onPrimary, { flex: 1 }]}>
-              {data.guestsWelcomed ? (
+          <View style={styles.globeHead}>
+            <Text style={styles.globeKicker}>The Maghrib wave</Text>
+            <Text style={[display(22, 1.12), { color: "#F6FAF8" }]}>
+              {lit.length > 0 ? `Lanterns lit in\n${lit.length} ${lit.length === 1 ? "city" : "cities"} tonight` : "Tonight, around\nthe world"}
+            </Text>
+            <Text style={styles.globeFootText}>Gold marks where the sun is setting now.</Text>
+          </View>
+          <View style={styles.globeCta}>
+            <Feather name="map" size={14} color="#092F34" />
+            <Text style={styles.globeCtaText}>Map</Text>
+          </View>
+        </Pressable>
+      </Rise>
+
+      {/* Three ways to share iftar, as compact rows */}
+      <Rise i={5} style={{ marginTop: 22 }}>
+        <ListGroup header="Three ways to share iftar">
+          {WAYS.map((w) => (
+            <ListRow
+              key={w.key}
+              testID={`card-way-${w.key}`}
+              icon={
+                w.icon === "utensils" ? (
+                  <MaterialCommunityIcons name="silverware-fork-knife" size={18} color={c.primary} />
+                ) : (
+                  <Feather name={w.icon} size={18} color={c.primary} />
+                )
+              }
+              title={w.title}
+              subtitle={w.line}
+              onPress={() => openWay(w.key)}
+            />
+          ))}
+        </ListGroup>
+      </Rise>
+
+      {/* Every host is vouched for, in one band */}
+      <Rise i={6} style={{ marginTop: 12 }}>
+        <View style={[styles.trust, { backgroundColor: c.primary }]}>
+          <View style={styles.trustIcon}>
+            <Feather name="shield" size={18} color={c.primaryForeground} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[styles.trustTitle, { color: c.primaryForeground }]}>Every host is vouched for</Text>
+            <Text style={[styles.small, styles.onPrimary]}>
+              {data ? (
                 <>
-                  <Text style={{ fontFamily: fonts.mono, color: c.primaryForeground }}>{data.guestsWelcomed}</Text>{" "}
-                  {data.guestsWelcomed === 1 ? "guest" : "guests"} checked in at the door so far.
+                  <Text style={styles.monoOn}>{data.vouchingMasjidsCount}</Text> masjids vouch for hosts ·{" "}
+                  <Text style={styles.monoOn}>{data.guestsWelcomed ?? 0}</Text> guests checked in so far
                 </>
               ) : (
-                "A meal counts only when the host checks the guest in at the door."
+                "A single-use code from their masjid. Addresses stay private."
               )}
             </Text>
           </View>
-        ) : null}
-      </Panel>
-
-      {/* Give, near and far */}
-      <Panel style={{ marginTop: 12 }}>
-        <Text style={[display(21, 1.2), { color: c.foreground }]}>Give, near and far</Text>
-        <View style={{ gap: 8, marginTop: 12 }}>
-          {["See what’s needed near you", "Sponsor a seat abroad"].map((label) => (
-            <Pressable
-              key={label}
-              onPress={() => router.push("/(tabs)/give")}
-              style={({ pressed }) => [styles.giveLink, { backgroundColor: c.secondary, opacity: pressed ? 0.8 : 1 }]}
-            >
-              <Text style={[styles.link, { color: c.primary, fontSize: 15 }]}>{label}</Text>
-              <Feather name="arrow-right" size={16} color={c.primary} />
-            </Pressable>
-          ))}
         </View>
-      </Panel>
+      </Rise>
+
+      {/* At maghrib */}
+      {data?.approvedVerse ? (
+        <Rise i={7} style={{ marginTop: 12 }}>
+          <Panel style={{ padding: 16, gap: 6 }}>
+            <Eyebrow icon={<Feather name="moon" size={14} color={c.accent} />}>At maghrib</Eyebrow>
+            {data.approvedVerse.textArabic ? (
+              <Text style={[styles.arabic, { color: c.primary }]}>{data.approvedVerse.textArabic}</Text>
+            ) : null}
+            <Text style={[styles.verse, { color: c.foreground }]}>“{data.approvedVerse.textTranslation}”</Text>
+            <Text style={[styles.tiny, { color: c.mutedForeground }]}>
+              {data.approvedVerse.sourceName} · {data.approvedVerse.reference}
+              {data.approvedVerse.grading ? ` · ${data.approvedVerse.grading}` : ""}
+            </Text>
+          </Panel>
+        </Rise>
+      ) : null}
 
       {/* Demo accounts, as on the website's sign-in page */}
       {!user ? (
-        <Panel tone="secondary" style={{ marginTop: 12 }}>
-          <Text style={[styles.link, { color: c.accent, fontSize: 13 }]}>Quick Demo Accounts</Text>
-          <Text style={[styles.small, { color: c.mutedForeground, marginTop: 4 }]}>
-            For judges and testers. One tap to switch role and check that brothers and sisters only see their own tables.
-          </Text>
+        <View style={{ marginTop: 22 }}>
+          <Text style={[styles.groupHeader, { color: c.mutedForeground }]}>Quick demo accounts · for judges</Text>
           <View style={styles.demoGrid}>
             {DEMO.map((p) => (
               <Pressable
@@ -320,23 +312,28 @@ export default function TonightScreen() {
                   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   void loginDemo(p.key);
                 }}
-                style={({ pressed }) => [
-                  styles.demoChip,
-                  { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.7 : 1 },
-                ]}
+                style={({ pressed }) => [styles.demoChip, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.7 : 1 }]}
               >
                 <Text style={[styles.link, { color: c.foreground, fontSize: 14 }]}>{p.label}</Text>
                 <Text style={[styles.tiny, { color: c.mutedForeground }]}>{p.sub}</Text>
               </Pressable>
             ))}
           </View>
-        </Panel>
+        </View>
       ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  globeCard: { marginTop: 12, borderRadius: 22, overflow: "hidden", height: 232 },
+  globeHead: { position: "absolute", left: 18, top: 18, width: "58%", gap: 6 },
+  globeKicker: { color: "#F3AB3F", fontFamily: fonts.semibold, fontSize: 13 },
+  globeWrap: { position: "absolute", right: -92, top: -18 },
+  globeFoot: { paddingHorizontal: 20, paddingBottom: 18, gap: 12, marginTop: 4 },
+  globeFootText: { color: "rgba(246,250,248,0.7)", fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17 },
+  globeCta: { position: "absolute", left: 18, bottom: 16, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F3AB3F", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  globeCtaText: { color: "#092F34", fontFamily: fonts.semibold, fontSize: 14 },
   content: { paddingHorizontal: 20 },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -347,13 +344,14 @@ const styles = StyleSheet.create({
   dateRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   sunDot: { width: 6, height: 6, borderRadius: 3 },
   date: { fontFamily: fonts.semibold, fontSize: 14 },
-  lede: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, marginTop: 14 },
-  stats: { borderWidth: 1, borderRadius: 16, marginTop: 26, overflow: "hidden" },
+  lede: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, marginTop: 8 },
+  stats: { borderWidth: 1, borderRadius: 16, marginTop: 16, overflow: "hidden" },
+  ctaRow: { flexDirection: "row", gap: 10, marginTop: 12 },
   statsRow: { flexDirection: "row" },
-  stat: { flex: 1, paddingHorizontal: 14, paddingVertical: 13 },
+  stat: { flex: 1, paddingHorizontal: 14, paddingVertical: 10 },
   statLabel: { fontFamily: fonts.medium, fontSize: 12 },
   statValue: { fontFamily: fonts.mono, fontSize: 19, marginTop: 2, letterSpacing: -0.4 },
-  dayRow: { flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, paddingHorizontal: 14, paddingVertical: 10 },
+  dayRow: { flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
   dayLabel: { fontFamily: fonts.regular, fontSize: 12 },
   track: { flex: 1, height: 6, borderRadius: 3, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },
@@ -374,10 +372,15 @@ const styles = StyleSheet.create({
   small: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 20 },
   tiny: { fontFamily: fonts.regular, fontSize: 12, marginTop: 2 },
   link: { fontFamily: fonts.semibold, fontSize: 14 },
-  arabic: { fontSize: 24, lineHeight: 46, textAlign: "right", writingDirection: "rtl", marginTop: 14 },
+  arabic: { fontSize: 20, lineHeight: 36, textAlign: "right", writingDirection: "rtl" },
+  verse: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21 },
+  trust: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  trustTitle: { fontFamily: fonts.semibold, fontSize: 15.5 },
+  monoOn: { fontFamily: fonts.mono, color: "#f6faf8" },
+  groupHeader: { fontFamily: fonts.semibold, fontSize: 13, marginBottom: 8, marginLeft: 4 },
   trustIcon: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -393,6 +396,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  demoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  demoChip: { width: "48.5%", borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  demoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  demoChip: { width: "48.6%", borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
 });

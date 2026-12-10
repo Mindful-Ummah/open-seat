@@ -12,6 +12,8 @@ import {
 } from "@expo-google-fonts/urbanist";
 import { DMMono_400Regular, DMMono_500Medium } from "@expo-google-fonts/dm-mono";
 import { StatusBar } from "expo-status-bar";
+import { isLiquidGlassAvailable } from "expo-glass-effect";
+import { Platform } from "react-native";
 import { setBaseUrl } from "@workspace/api-client-react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -34,6 +36,11 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
+// iOS: headers float over the content. On iOS 26 the system draws Liquid Glass and the scroll-edge
+// blur itself; on older iOS a chrome-material blur stands in.
+const ios = Platform.OS === "ios";
+const glass = ios && isLiquidGlassAvailable();
+
 function RootLayoutNav() {
   const colors = useColors();
   return (
@@ -41,7 +48,9 @@ function RootLayoutNav() {
       screenOptions={{
         headerBackTitle: "Back",
         headerTintColor: colors.primary,
-        headerStyle: { backgroundColor: colors.background },
+        headerTransparent: ios,
+        headerBlurEffect: ios && !glass ? "systemChromeMaterialLight" : undefined,
+        headerStyle: { backgroundColor: ios ? "transparent" : colors.background },
         headerTitleStyle: {
           color: colors.foreground,
           fontFamily: "Urbanist_600SemiBold",
@@ -56,6 +65,25 @@ function RootLayoutNav() {
         options={{ title: "Table" }}
       />
       <Stack.Screen name="door" options={{ title: "At the door" }} />
+      <Stack.Screen name="masjid/[id]" options={{ title: "Ramadan calendar" }} />
+      <Stack.Screen name="host" options={{ title: "Host" }} />
+      <Stack.Screen name="map" options={{ title: "Tables near you", headerLargeTitle: false }} />
+      <Stack.Screen
+        name="report/[tableId]"
+        options={{
+          title: "Report a concern",
+          presentation: "formSheet",
+          sheetAllowedDetents: [0.75, 1],
+          sheetGrabberVisible: true,
+          sheetCornerRadius: 28,
+          headerTransparent: false,
+          headerStyle: { backgroundColor: colors.background },
+        }}
+      />
+      <Stack.Screen
+        name="pass/[claimId]"
+        options={{ title: "Seat pass", headerShown: false, animation: "fade", animationDuration: 280 }}
+      />
     </Stack>
   );
 }

@@ -6,6 +6,8 @@ import {
   hostsTable,
   tablesTable,
   integrationSettingsTable,
+  inviteCodesTable,
+  iftarNightsTable,
 } from "@workspace/db";
 import { calculateMaghribInZone, getLocalDateString } from "./prayerTime";
 
@@ -29,7 +31,15 @@ interface DemoCity {
   timeZone: string;
   lat: number;
   lng: number;
-  masjids: { name: string; dLat: number; dLng: number }[];
+  masjids: {
+    name: string;
+    dLat: number;
+    dLng: number;
+    /** Single-use host invite codes this demo masjid hands out */
+    codes?: string[];
+    /** Sponsor-a-night calendar: the next 30 nights, each this much to cover */
+    nights?: { costMinor: number; currency: string; meals: number };
+  }[];
   hoods: Neighbourhood[];
   phonePrefix?: string; // only for NANP cities, uses fictional 555-01xx numbers
 }
@@ -56,6 +66,14 @@ const CITIES: DemoCity[] = [
   { key: "dc", city: "Washington", region: "DC", country: "USA", timeZone: "America/New_York", lat: 38.9072, lng: -77.0369, phonePrefix: "(202) 555-01",
     masjids: [{ name: "Capitol Hill Community Masjid", dLat: -0.017, dLng: 0.03 }, { name: "Falls Church Community Masjid (VA)", dLat: -0.025, dLng: -0.15 }],
     hoods: [["Columbia Heights", 0.02, -0.005], ["Capitol Hill", -0.017, 0.035], ["Shaw", 0.006, -0.015], ["Silver Spring (MD)", 0.085, 0.01]] },
+  // Fairfax County, Virginia: Fair Lakes and Fair Oaks
+  { key: "fairfax", city: "Fairfax", region: "VA", country: "USA", timeZone: "America/New_York", lat: 38.858, lng: -77.37, phonePrefix: "(703) 555-01",
+    masjids: [
+      { name: "Fair Lakes Community Masjid", dLat: -0.004, dLng: -0.02, codes: ["FAIRLAKES-A1", "FAIRLAKES-B2", "FAIRLAKES-C3"], nights: { costMinor: 60000, currency: "USD", meals: 150 } },
+      { name: "Fair Oaks Community Masjid", dLat: 0.006, dLng: 0.014, codes: ["FAIROAKS-A1", "FAIROAKS-B2"], nights: { costMinor: 45000, currency: "USD", meals: 110 } },
+    ],
+    hoods: [["Fair Lakes", -0.005, -0.018], ["Fair Oaks", 0.004, 0.012], ["Chantilly", 0.036, -0.061], ["Centreville", -0.018, -0.059],
+      ["Oakton", 0.023, 0.069], ["Fairfax City", -0.012, 0.064], ["Burke", -0.065, 0.098], ["Herndon", 0.112, -0.016]] },
   { key: "dearborn", city: "Dearborn", region: "MI", country: "USA", timeZone: "America/Detroit", lat: 42.3223, lng: -83.1763, phonePrefix: "(313) 555-01",
     masjids: [{ name: "Warren Avenue Community Masjid", dLat: 0.02, dLng: 0.01 }, { name: "Hamtramck Community Masjid", dLat: 0.08, dLng: 0.12 }],
     hoods: [["East Dearborn", 0.01, 0.03], ["West Dearborn", 0.0, -0.05], ["Hamtramck", 0.08, 0.12], ["Ann Arbor", -0.04, -0.57], ["Detroit Midtown", 0.03, 0.11]] },
@@ -180,7 +198,9 @@ const SEED_MARKER_KEY = "world_seed";
 
 function localDatesSignature(): string {
   const zones = Array.from(new Set(CITIES.map((c) => c.timeZone)));
-  return zones.map((z) => `${z}=${getLocalDateString(z)}`).sort().join("|");
+  // The city list is part of the signature, so adding a city seeds it on the next run, not tomorrow
+  const cities = CITIES.map((c) => c.key).join(",");
+  return `${cities}#${zones.map((z) => `${z}=${getLocalDateString(z)}`).sort().join("|")}`;
 }
 
 /** Idempotent. Skips quickly when every city already has tables for its local "tonight". */
@@ -230,6 +250,20 @@ export async function seedWorldDemoData(): Promise<{ masjidsCreated: number; tab
         masjidsCreated++;
       }
       masjidRows.push(row!);
+
+      for (const code of m.codes ?? []) {
+        await db.insert(inviteCodesTable).values({ masjidId: row!.id, code }).onConflictDoNothing();
+      }
+      if (m.nights) {
+        for (let i = 0; i < 30; i++) {
+          const d = new Date(`${today}T12:00:00Z`);
+          d.setUTCDate(d.getUTCDate() + i);
+          await db
+            .insert(iftarNightsTable)
+            .values({ masjidId: row!.id, date: d.toISOString().slice(0, 10), costMinor: m.nights.costMinor, currency: m.nights.currency, mealsPlanned: m.nights.meals })
+            .onConflictDoNothing();
+        }
+      }
     }
 
     // Hosts (one demo user per neighbourhood host), vouched by the city's first masjid

@@ -306,6 +306,13 @@ router.get("/logout", async (req: Request, res: Response) => {
   res.redirect(endSessionUrl.href);
 });
 
+router.get("/mobile-auth/config", (_req: Request, res: Response) => {
+  res.json({
+    clientId: process.env["REPL_ID"]?.trim() || null,
+    issuer: ISSUER_URL,
+  });
+});
+
 router.post(
   "/mobile-auth/token-exchange",
   async (req: Request, res: Response) => {

@@ -18,7 +18,7 @@ import { useListMyClaims, type DemoLoginInputPersona } from "@workspace/api-clie
 import { Button, Eyebrow, ListGroup, ListRow, Panel, SUN_INK, TYPE_TONE } from "@/components/ui";
 import { display, fonts } from "@/constants/fonts";
 import { Onboarding } from "@/components/Onboarding";
-import { replitSignInAvailable, useSession } from "@/context/SessionContext";
+import { useSession } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
 import { useTabTopPadding } from "@/hooks/useTabTopPadding";
 
@@ -44,7 +44,7 @@ function shortDate(iso: string): string {
 export default function AccountScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { user, needsOnboarding, loginDemo, loginWithReplit, logout } = useSession();
+  const { user, needsOnboarding, loginDemo, replitSignInAvailable, loginWithReplit, logout } = useSession();
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const signInWithReplit = async () => {
@@ -107,7 +107,7 @@ export default function AccountScreen() {
       {!user && replitSignInAvailable ? (
         <Button
           testID="button-replit-login"
-          label={busyKey === "replit" ? "Opening Replit…" : "Continue with Replit"}
+          label={busyKey === "replit" ? "Opening sign-in…" : "Log in"}
           disabled={busyKey === "replit"}
           onPress={() => void signInWithReplit()}
           style={{ marginTop: 20 }}

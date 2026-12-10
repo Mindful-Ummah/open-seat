@@ -23,10 +23,9 @@ export type GuestGender = "brother" | "sister";
 // Lets the sign-in browser hand control back to the app
 WebBrowser.maybeCompleteAuthSession();
 
-/** Replit's OpenID Connect sign-in. The Replit build passes the app's REPL_ID in (package.json "dev"). */
-const REPLIT_CLIENT_ID = process.env.EXPO_PUBLIC_REPL_ID?.trim() || null;
-const REPLIT_ISSUER = process.env.EXPO_PUBLIC_ISSUER_URL?.trim() || "https://replit.com/oidc";
-export const replitSignInAvailable = Boolean(REPLIT_CLIENT_ID);
+/** OpenID Connect sign-in config. Build-time EXPO_PUBLIC_REPL_ID is used when present, otherwise fetched from /api/mobile-auth/config. */
+const BUILD_REPLIT_CLIENT_ID = process.env.EXPO_PUBLIC_REPL_ID?.trim() || null;
+const DEFAULT_ISSUER = process.env.EXPO_PUBLIC_ISSUER_URL?.trim() || "https://replit.com/oidc";
 
 let inMemoryToken: string | null = null;
 setAuthTokenGetter(() => inMemoryToken);
@@ -51,7 +50,9 @@ interface SessionContextValue {
   locationLoading: boolean;
   requestLocation: () => Promise<Coords | null>;
   loginDemo: (persona: DemoLoginInputPersona) => Promise<void>;
-  /** Real sign-in with Replit. Resolves false if the person closed the sign-in sheet. */
+  /** Whether OIDC sign-in is available (from build env or backend /api/mobile-auth/config). */
+  replitSignInAvailable: boolean;
+  /** Real sign-in via OpenID Connect + PKCE. Resolves false if the person closed the sign-in sheet. */
   loginWithReplit: () => Promise<boolean>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -71,6 +72,28 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [guestGender, setGuestGenderState] = useState<GuestGender>("brother");
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locationLoading, setLocationLoading] = useState<boolean>(false);
+  const [oidcClientId, setOidcClientId] = useState<string | null>(BUILD_REPLIT_CLIENT_ID);
+  const [oidcIssuer, setOidcIssuer] = useState<string>(DEFAULT_ISSUER);
+
+  useEffect(() => {
+    if (BUILD_REPLIT_CLIENT_ID) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`${getApiBase()}/api/mobile-auth/config`);
+        if (!res.ok) return;
+        const data = (await res.json()) as { clientId?: string | null; issuer?: string | null };
+        if (!active) return;
+        if (data.clientId) setOidcClientId(data.clientId);
+        if (data.issuer) setOidcIssuer(data.issuer);
+      } catch {
+        // Offline or server unavailable; loginWithReplit will retry on demand
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -170,32 +193,51 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
 
   const loginWithReplit = useCallback(async (): Promise<boolean> => {
-    if (!REPLIT_CLIENT_ID) throw new Error("Replit sign-in works in the Replit build of the app. Use a demo account here.");
-    const discovery = await AuthSession.fetchDiscoveryAsync(REPLIT_ISSUER);
-    const redirectUri = AuthSession.makeRedirectUri({ scheme: "open-seat-mobile", path: "auth" });
+    let clientId = oidcClientId;
+    let issuer = oidcIssuer;
+    if (!clientId) {
+      const cfgRes = await fetch(`${getApiBase()}/api/mobile-auth/config`).catch(() => null);
+      if (cfgRes?.ok) {
+        const cfg = (await cfgRes.json().catch(() => null)) as { clientId?: string | null; issuer?: string | null } | null;
+        if (cfg?.clientId) {
+          clientId = cfg.clientId;
+          setOidcClientId(cfg.clientId);
+        }
+        if (cfg?.issuer) {
+          issuer = cfg.issuer;
+          setOidcIssuer(cfg.issuer);
+        }
+      }
+    }
+    if (!clientId) throw new Error("Sign-in is not configured on this server yet. Use a demo account or try again after publishing.");
+    const discovery = await AuthSession.fetchDiscoveryAsync(issuer);
+    const redirectUri = AuthSession.makeRedirectUri();
     const nonce = Crypto.randomUUID();
     const request = new AuthSession.AuthRequest({
-      clientId: REPLIT_CLIENT_ID,
+      clientId,
       redirectUri,
       scopes: ["openid", "email", "profile", "offline_access"],
       usePKCE: true,
-      extraParams: { nonce, prompt: "login consent" },
+      prompt: AuthSession.Prompt.Login,
+      extraParams: { nonce },
     });
-    const result = await request.promptAsync(discovery, { preferEphemeralSession: false });
+    const result = await request.promptAsync(discovery);
     if (result.type !== "success") return false;
     const code = result.params.code;
-    if (!code || !request.codeVerifier) throw new Error("Replit didn't return a sign-in code. Please try again.");
-    // The server checks the code with Replit (PKCE) and opens an Open Seat session
+    const state = result.params.state ?? request.state;
+    if (!code || !request.codeVerifier || !state) {
+      throw new Error("Sign-in didn't return a valid authorization code. Please try again.");
+    }
     const res = await fetch(`${getApiBase()}/api/mobile-auth/token-exchange`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, code_verifier: request.codeVerifier, redirect_uri: redirectUri, state: request.state, nonce }),
+      body: JSON.stringify({ code, code_verifier: request.codeVerifier, redirect_uri: redirectUri, state, nonce }),
     });
     const data = (await res.json().catch(() => null)) as { token?: string; error?: string } | null;
     if (!res.ok || !data?.token) throw new Error(data?.error ?? "Could not finish signing in.");
     await saveToken(data.token);
     return true;
-  }, [saveToken]);
+  }, [oidcClientId, oidcIssuer, saveToken]);
 
   const logout = useCallback(async () => {
     const base = getApiBase();
@@ -234,6 +276,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         locationLoading,
         requestLocation,
         loginDemo,
+        replitSignInAvailable: Boolean(oidcClientId),
         loginWithReplit,
         logout,
         refreshUser,

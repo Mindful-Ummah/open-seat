@@ -58,6 +58,7 @@ export default function AccountScreen() {
 
   return (
     <ScrollView
+      contentInsetAdjustmentBehavior="never"
       style={{ flex: 1, backgroundColor: c.background }}
       contentContainerStyle={[styles.content, { paddingTop: topPadding, paddingBottom: bottomPadding }]}
       refreshControl={

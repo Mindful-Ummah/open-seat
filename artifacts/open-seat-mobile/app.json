@@ -15,7 +15,8 @@
     "ios": {
       "supportsTablet": false,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Open Seat uses your approximate area (rounded to ~1 km, never stored) to find nearby iftar seats and local LaunchGood campaigns."
+        "NSLocationWhenInUseUsageDescription": "Open Seat uses your approximate area (rounded to ~1 km, never stored) to find nearby iftar seats and local LaunchGood campaigns.",
+        "UIUserInterfaceStyle": "Light"
       }
     },
     "android": {

@@ -47,6 +47,7 @@ function RootLayoutNav() {
           fontFamily: "Urbanist_600SemiBold",
         },
         headerShadowVisible: false,
+        statusBarStyle: "dark",
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

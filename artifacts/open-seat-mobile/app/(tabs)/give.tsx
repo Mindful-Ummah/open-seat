@@ -52,7 +52,7 @@ export default function GiveScreen() {
 
   const pledgeMutation = useCreateVirtualSeatPledge();
 
-  const topPadding = Platform.OS === "web" ? 67 : insets.top + 12;
+  const topPadding = Platform.OS === "web" ? 24 : insets.top + 8;
   const bottomPadding = Platform.OS === "web" ? 110 : insets.bottom + 100;
 
   const handleSponsorSeat = async (partner: VirtualSeatPartner) => {
@@ -160,6 +160,8 @@ export default function GiveScreen() {
       </View>
 
       <ScrollView
+
+        contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
           { paddingBottom: bottomPadding },

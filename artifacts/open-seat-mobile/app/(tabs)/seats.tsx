@@ -50,7 +50,7 @@ export default function SeatsScreen() {
     [citiesQuery.data],
   );
 
-  const topPadding = Platform.OS === "web" ? 67 : insets.top + 12;
+  const topPadding = Platform.OS === "web" ? 24 : insets.top + 8;
   const bottomPadding = Platform.OS === "web" ? 110 : insets.bottom + 100;
 
   const handleUseLocation = async () => {
@@ -279,6 +279,7 @@ export default function SeatsScreen() {
         </View>
       ) : (
         <FlatList
+          contentInsetAdjustmentBehavior="never"
           data={tables}
           keyExtractor={(item) => item.id}
           renderItem={renderTable}

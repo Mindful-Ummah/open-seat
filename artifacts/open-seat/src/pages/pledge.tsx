@@ -122,13 +122,31 @@ export default function PledgePage() {
     return () => window.clearInterval(t);
   }, [p?.id, served]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Server-side sync on an interval while pending (webhooks usually beat it)
+  // Server-side sync on an interval AND immediately when returning from PayGood's checkout tab
   useEffect(() => {
     if (!pending(p)) return;
-    const t = window.setInterval(() => {
-      syncPledge(id).then((fresh) => qc.setQueryData(getGetPledgeQueryKey(id), fresh)).catch(() => undefined);
-    }, p?.status === 'awaiting_donation' || p?.verified === false ? 20000 : 8000);
-    return () => window.clearInterval(t);
+    const poll = () => {
+      syncPledge(id)
+        .then((fresh) => {
+          qc.setQueryData(getGetPledgeQueryKey(id), fresh);
+          if (!pending(fresh)) {
+            qc.invalidateQueries({ queryKey: getListMyPledgesQueryKey() });
+            qc.invalidateQueries({ queryKey: getListVirtualSeatPartnersQueryKey() });
+          }
+        })
+        .catch(() => undefined);
+    };
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') poll();
+    };
+    window.addEventListener('focus', poll);
+    document.addEventListener('visibilitychange', onReturn);
+    const t = window.setInterval(poll, p?.status === 'awaiting_donation' || p?.verified === false ? 15000 : 4000);
+    return () => {
+      window.removeEventListener('focus', poll);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.clearInterval(t);
+    };
   }, [id, p?.status, p?.verified]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refreshEverything = (fresh: PledgeItem) => {
@@ -282,7 +300,10 @@ export default function PledgePage() {
               )}
             </div>
             <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />This page updates on its own.
+              <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+              {p.status === 'pending_payment' && !internalCheckout
+                ? 'PayGood opens in a new tab and won’t redirect back — switch back here once you’ve paid and this page updates automatically.'
+                : 'This page updates on its own.'}
             </p>
           </div>
         )}

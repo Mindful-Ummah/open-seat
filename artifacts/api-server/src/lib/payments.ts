@@ -188,7 +188,7 @@ export interface ReconcileOutcome {
   message: string;
 }
 
-export async function reconcilePledge(pledge: PledgeRecord): Promise<ReconcileOutcome> {
+export async function reconcilePledge(pledge: PledgeRecord, opts: { fresh?: boolean } = {}): Promise<ReconcileOutcome> {
   const before = pledge.status;
   const done = (after: string, message: string): ReconcileOutcome => ({ pledgeId: pledge.id, before, after, message });
   const attestedUnverified =
@@ -200,8 +200,9 @@ export async function reconcilePledge(pledge: PledgeRecord): Promise<ReconcileOu
   // PayGood invoice
   if (pledge.paymentProvider === "paygood" && pledge.paymentReference?.startsWith("inv")) {
     try {
-      const inv = await paygood.getInvoice(pledge.paymentReference);
-      if (inv.status === "paid") {
+      const inv = await paygood.getInvoice(pledge.paymentReference, opts);
+      const isPaid = inv.status.toLowerCase() === "paid" || (inv.amountPaidMinor > 0 && inv.amountRemainingMinor === 0);
+      if (isPaid) {
         const evt = await recordPaymentEvent({
           provider: "paygood",
           eventType: "reconcile.InvoicePaid",

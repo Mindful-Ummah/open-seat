@@ -212,14 +212,14 @@ export interface InvoiceState {
  * background reconciler runs too), so they are rationed: one call per invoice every few seconds,
  * and a pause after PayGood answers 429, so checks don't get throttled.
  */
-const INVOICE_FRESH_MS = 8_000;
+const INVOICE_FRESH_MS = 3_000;
 const RATE_LIMIT_PAUSE_MS = 30_000;
 const invoiceCache = new Map<string, { at: number; value: InvoiceState }>();
 let rateLimitedUntil = 0;
 
-export async function getInvoice(invoiceId: string): Promise<InvoiceState> {
+export async function getInvoice(invoiceId: string, opts: { fresh?: boolean } = {}): Promise<InvoiceState> {
   const cached = invoiceCache.get(invoiceId);
-  if (cached && Date.now() - cached.at < INVOICE_FRESH_MS) return cached.value;
+  if (!opts.fresh && cached && Date.now() - cached.at < INVOICE_FRESH_MS) return cached.value;
   if (Date.now() < rateLimitedUntil) {
     if (cached) return cached.value;
     throw new PayGoodError("PayGood asked us to slow down; trying again shortly.", 429, "too_many_requests");

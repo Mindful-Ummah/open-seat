@@ -301,10 +301,18 @@ router.get("/virtual-seats/pledges/:id", async (req, res, next) => {
       res.status(401).json({ error: "Sign in required." });
       return;
     }
-    const row = await loadOwnPledge(String(req.params["id"]), req.currentUser.id);
+    let row = await loadOwnPledge(String(req.params["id"]), req.currentUser.id);
     if (!row) {
       res.status(404).json({ error: "Pledge not found." });
       return;
+    }
+    // While pending, ask PayGood / LaunchGood directly (cached 3 s) so web and mobile auto-update even without webhooks
+    const needsCheck =
+      PENDING.has(row.pledge.status) ||
+      (row.pledge.paymentProvider === "launchgood_link" && row.pledge.status === "pledged" && !row.pledge.verified);
+    if (needsCheck) {
+      await reconcilePledge(row.pledge).catch(() => undefined);
+      row = (await loadOwnPledge(row.pledge.id, req.currentUser.id)) ?? row;
     }
     res.json(await sendPledge(row.pledge, row.partner));
   } catch (err) {
@@ -502,7 +510,7 @@ router.post("/virtual-seats/pledges/:id/sync", async (req, res, next) => {
       res.status(404).json({ error: "Pledge not found." });
       return;
     }
-    await reconcilePledge(row.pledge);
+    await reconcilePledge(row.pledge, { fresh: true });
     const fresh = await loadOwnPledge(row.pledge.id, req.currentUser.id);
     res.json(await sendPledge(fresh!.pledge, fresh!.partner));
   } catch (err) {

@@ -28,6 +28,16 @@ export const usersTable = pgTable("users", {
     .$onUpdate(() => new Date()),
 });
 
+// Email + password sign-in. Kept apart from users so a password hash can never ride along in a user row.
+export const userPasswordsTable = pgTable("user_passwords", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => usersTable.id, { onDelete: "cascade" }),
+  passwordHash: text("password_hash").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+
 export const masjidsTable = pgTable("masjids", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),

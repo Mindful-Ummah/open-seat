@@ -423,6 +423,7 @@ router.post("/virtual-seats/pledge", async (req, res, next) => {
           partnerCity: `${partner.city}, ${partner.country}`,
           mealDate,
           sponsorFirstName: req.currentUser.firstName || "Sponsor",
+          sponsorLastName: req.currentUser.lastName,
           // Demo personas get a reserved example.org address so PayGood never emails a stranger
           customerEmail: isDemoEmail ? `sponsor+${pledge.id.slice(0, 8)}@example.org` : email,
         });

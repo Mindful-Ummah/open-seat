@@ -123,6 +123,8 @@ export async function createInvoiceCheckout(params: {
   partnerCity: string;
   mealDate: string;
   sponsorFirstName: string;
+  /** The person's own last name when we have one (PayGood requires one, so "Sponsor" stands in). */
+  sponsorLastName?: string | null;
   customerEmail: string;
   /** Overrides for things other than virtual seats (e.g. sponsoring a masjid's iftar night). */
   description?: string;
@@ -144,7 +146,7 @@ export async function createInvoiceCheckout(params: {
       body: {
         entityType: "individual",
         firstName: params.sponsorFirstName || "Open Seat",
-        lastName: "Sponsor",
+        lastName: params.sponsorLastName?.trim() || "Sponsor",
         email: params.customerEmail,
       },
     },

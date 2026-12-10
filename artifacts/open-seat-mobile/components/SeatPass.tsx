@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Link } from "expo-router";
+import Reanimated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { getGetSeatPassQueryKey, useGetSeatPass, type SeatPass as SeatPassData } from "@workspace/api-client-react";
 import { QrCode } from "@/components/QrCode";
 import { SUN_INK, TypeBadge } from "@/components/ui";
@@ -62,6 +63,28 @@ export function TicketFace({
         </Text>
       </View>
 
+      <TicketBody p={p} inside={inside} qrSize={qrSize} pop={pop} bare={bare} />
+    </View>
+  );
+}
+
+/** The tear line, QR code and door code: the part of the ticket that folds away on the table page. */
+function TicketBody({
+  p,
+  inside,
+  qrSize = 208,
+  pop,
+  bare,
+}: {
+  p: SeatPassData;
+  inside: boolean;
+  qrSize?: number;
+  pop?: Animated.Value;
+  bare?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <>
       {/* the ticket's tear line */}
       <View style={styles.tear}>
         <View style={[styles.notch, { left: -12, backgroundColor: bare ? "#0b2a31" : c.background, borderColor: bare ? "transparent" : c.border }]} />
@@ -92,7 +115,7 @@ export function TicketFace({
           </Text>
         </View>
       </View>
-    </View>
+    </>
   );
 }
 
@@ -107,12 +130,15 @@ export function SeatPass({ claimId }: { claimId: string }) {
   const inside = Boolean(p?.checkedInAt);
   const wasIn = useRef<boolean | null>(null);
   const pop = useRef(new Animated.Value(inside ? 1 : 0)).current;
+  // Folded to its header by default; the QR button opens the full-screen pass for the door
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!p) return;
     if (wasIn.current === false && inside) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       pop.setValue(0);
+      setOpen(true);
     }
     Animated.spring(pop, { toValue: inside ? 1 : 0, useNativeDriver: true, friction: 6 }).start();
     wasIn.current = inside;
@@ -120,28 +146,75 @@ export function SeatPass({ claimId }: { claimId: string }) {
 
   if (pass.isLoading) {
     return (
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border, height: 420, justifyContent: "center" }]}>
+      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border, height: 132, justifyContent: "center" }]}>
         <ActivityIndicator color={c.primary} />
       </View>
     );
   }
   if (!p || p.status !== "confirmed") return null;
 
+  const head = inside ? { bg: c.sun, fg: SUN_INK } : { bg: c.primary, fg: c.primaryForeground };
+
   return (
-    <View style={{ gap: 8 }}>
-      <Link href={`/pass/${claimId}`} asChild>
+    <Reanimated.View layout={LinearTransition.duration(220)} style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <View style={[styles.head, styles.headRow, { backgroundColor: head.bg }]}>
+        <Pressable
+          testID="seat-pass-toggle"
+          onPress={() => {
+            void Haptics.selectionAsync();
+            setOpen((v) => !v);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${inside ? "Seat pass, checked in" : "Seat pass"}, ${p.placeName}, iftar ${p.iftarTime}, party of ${p.partySize}`}
+          accessibilityHint={open ? "Hides the QR code" : "Shows the QR code and door code"}
+          style={{ flex: 1 }}
+        >
+          <View style={[styles.row, { gap: 8 }]}>
+            <Text style={[styles.kicker, { color: head.fg }]}>{inside ? "Checked in" : "Seat pass"}</Text>
+            <TypeBadge type={p.tableType} />
+          </View>
+          <Text numberOfLines={2} style={[display(20, 1.2), { color: head.fg, marginTop: 6 }]}>
+            {inside ? `Welcome, ${p.guestFirstName}.` : p.placeName}
+          </Text>
+          <Text style={[styles.meta, { color: head.fg }]}>
+            {inside ? `Checked in at ${formatCheckInTime(p.checkedInAt!)}` : `Iftar ${p.iftarTime}`} · party of {p.partySize}
+          </Text>
+          <View style={[styles.row, { marginTop: 10 }]}>
+            <Feather name={open ? "chevron-up" : "chevron-down"} size={15} color={head.fg} style={{ opacity: 0.85 }} />
+            <Text style={[styles.toggleText, { color: head.fg }]}>{open ? "Hide code" : "Show code"}</Text>
+          </View>
+        </Pressable>
+        <Link href={`/pass/${claimId}`} asChild>
           <Pressable
             testID="seat-pass"
             accessibilityRole="button"
-            accessibilityLabel={inside ? "Seat pass, checked in. Opens the full-screen ticket" : "Seat pass. Opens the full-screen ticket"}
+            accessibilityLabel="Open the full-screen seat pass to show at the door"
             onPressIn={() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
-            style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+            hitSlop={6}
           >
-            <TicketFace p={p} inside={inside} pop={pop} />
+            <View style={styles.qrButton}>
+              <MaterialCommunityIcons name="qrcode" size={34} color={c.foreground} />
+            </View>
           </Pressable>
-      </Link>
-      <Text style={[styles.open, { color: c.mutedForeground }]}>Tap the pass to show it full screen at the door</Text>
-    </View>
+        </Link>
+      </View>
+
+      {open ? (
+        <Reanimated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)}>
+          <Link href={`/pass/${claimId}`} asChild>
+            <Pressable
+              testID="seat-pass-body"
+              accessibilityRole="button"
+              accessibilityLabel={`Door code ${p.code}. Opens the full-screen pass`}
+              style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
+            >
+              <TicketBody p={p} inside={inside} pop={pop} qrSize={188} />
+            </Pressable>
+          </Link>
+        </Reanimated.View>
+      ) : null}
+    </Reanimated.View>
   );
 }
 
@@ -160,5 +233,7 @@ const styles = StyleSheet.create({
   code: { fontFamily: fonts.mono, fontSize: 30, letterSpacing: 5, marginTop: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   hint: { fontFamily: fonts.regular, fontSize: 13, textAlign: "center", flexShrink: 1 },
-  open: { fontFamily: fonts.medium, fontSize: 12, textAlign: "center" },
+  headRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  toggleText: { fontFamily: fonts.medium, fontSize: 13, opacity: 0.85 },
+  qrButton: { width: 64, height: 64, borderRadius: 16, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center" },
 });

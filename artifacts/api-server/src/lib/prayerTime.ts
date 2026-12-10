@@ -167,6 +167,15 @@ export function calculateMaghribInZone(
     const fallback = calculateMaghrib(dateStr, lat, lng, now);
     return { ...fallback, maghribAt: null };
   }
+  return maghribFromInstant(at, timeZone, now);
+}
+
+/** Formats a known Maghrib instant (e.g. from AlAdhan) in the place's own clock. */
+export function maghribFromInstant(
+  at: Date,
+  timeZone: string,
+  now: Date = new Date(),
+): { maghribTime: string; maghrib24h: string; fractionUntilMaghrib: number; maghribAt: Date | null } {
   const fmt = (opts: Intl.DateTimeFormatOptions) => {
     try {
       return new Intl.DateTimeFormat("en-US", { timeZone, ...opts }).format(at);

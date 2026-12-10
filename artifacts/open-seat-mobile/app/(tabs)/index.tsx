@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -9,10 +9,13 @@ import {
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
+  useWindowDimensions,
 } from "react-native";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
+import * as Location from "expo-location";
+import { router, useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, Easing } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,10 +42,20 @@ const DEMO = [
 ] as const;
 
 /** Sections rise in one after another on first load, like the website's hero entrance. */
-function Rise({ i, children, style }: { i: number; children: React.ReactNode; style?: object }) {
+function Rise({
+  i,
+  children,
+  style,
+  onLayout,
+}: {
+  i: number;
+  children: React.ReactNode;
+  style?: object;
+  onLayout?: (e: LayoutChangeEvent) => void;
+}) {
   const reduce = useReducedMotion();
   return (
-    <Animated.View entering={reduce ? undefined : FadeIn.delay(i * 40).duration(280)} style={style}>
+    <Animated.View entering={reduce ? undefined : FadeIn.delay(i * 40).duration(280)} style={style} onLayout={onLayout}>
       {children}
     </Animated.View>
   );
@@ -71,7 +84,17 @@ function longDate(iso?: string) {
 export default function TonightScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { user, city, coords, loginDemo } = useSession();
+  const { user, city, coords, placeName, requestLocation, loginDemo } = useSession();
+
+  // Tonight is about where you are: ask once for location (iOS shows its own prompt only the first time)
+  useEffect(() => {
+    if (coords) return;
+    void (async () => {
+      const { status, canAskAgain } = await Location.getForegroundPermissionsAsync().catch(() => ({ status: "denied", canAskAgain: false }));
+      if (status === "undetermined" && canAskAgain) await requestLocation();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
   const summary = useGetHomeSummary({
@@ -86,7 +109,32 @@ export default function TonightScreen() {
   const cities = useListDemoCities({ query: { staleTime: 60_000 } });
   const lit = (cities.data ?? []).filter((x) => x.openSeats > 0);
   const here = coords ? { lat: coords.lat, lng: coords.lng } : { lat: 43.65, lng: -79.38 };
-  const busiest = [...lit].sort((a, b) => b.openSeats - a.openSeats).find((x) => Math.abs(x.lat - here.lat) + Math.abs(x.lng - here.lng) > 5);
+  // Threads of light from you to tonight's busiest cities further afield
+  const threads = [...lit]
+    .sort((a, b) => b.openSeats - a.openSeats)
+    .filter((x) => Math.abs(x.lat - here.lat) + Math.abs(x.lng - here.lng) > 5)
+    .slice(0, 5)
+    .map((x) => ({ from: here, to: { lat: x.lat, lng: x.lng, label: x.city } }));
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+
+  // The globe draws every frame, so it rests while the page scrolls, when it's off screen and
+  // when another screen (the map, a table) covers Tonight
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  const [scrolling, setScrolling] = useState(false);
+  const [globeOnScreen, setGlobeOnScreen] = useState(true);
+  const globeBox = useRef({ y: 0, h: 0 });
+  const settle = (offsetY: number) => {
+    setScrolling(false);
+    const { y, h } = globeBox.current;
+    setGlobeOnScreen(h === 0 || (offsetY < y + h && offsetY + screenHeight > y));
+  };
+  const globeSize = Math.min(380, screenWidth - 40);
 
   const data = summary.data;
   const fraction = Math.min(1, Math.max(0, data?.fractionUntilMaghrib ?? 0));
@@ -109,6 +157,14 @@ export default function TonightScreen() {
       contentContainerStyle={[styles.content, { paddingTop: topPadding, paddingBottom: bottomPadding }]}
       refreshControl={<RefreshControl refreshing={summary.isRefetching} onRefresh={onRefresh} tintColor={c.primary} />}
       showsVerticalScrollIndicator={false}
+      onScrollBeginDrag={() => setScrolling(true)}
+      onScrollEndDrag={(e) => {
+        // No fling: the scroll ends here; with one, onMomentumScrollEnd follows
+        const v = e.nativeEvent.velocity?.y ?? 0;
+        if (Math.abs(v) < 0.05) settle(e.nativeEvent.contentOffset.y);
+      }}
+      onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={16}
     >
       {/* Header, as the website's phone header */}
       <View style={styles.headerRow}>
@@ -137,7 +193,7 @@ export default function TonightScreen() {
           <View style={styles.dateRow}>
             <View style={[styles.sunDot, { backgroundColor: c.sun }]} />
             <Text style={[styles.date, { color: c.accent }]}>
-              {longDate(data.date)} · {data.city}
+              {longDate(data.date)} · {coords ? placeName ?? data.city : data.city}
             </Text>
           </View>
         ) : null}
@@ -203,37 +259,45 @@ export default function TonightScreen() {
       ) : null}
 
       {/* The Maghrib wave: tonight's cities on a globe at dusk, as in the website's film */}
-      <Rise i={4}>
+      <Rise
+        i={4}
+        onLayout={(e: LayoutChangeEvent) => {
+          globeBox.current = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height };
+        }}
+      >
         <Pressable
           testID="tonight-globe"
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push("/map");
+            router.push("/map?view=globe");
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Tonight's map: ${lit.length} cities with open iftar tables. Opens the map.`}
-          style={({ pressed }) => [styles.globeCard, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+          accessibilityLabel={`Tonight's map: ${lit.length} cities with open iftar tables. Opens the map as a globe.`}
+          style={({ pressed }) => [styles.globeCard, { height: globeSize + 96, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
         >
           <LinearGradient colors={["#06171B", "#0B2A31", "#123E46"]} style={StyleSheet.absoluteFill} />
-          <View style={styles.globeWrap} pointerEvents="none">
+          <View style={styles.globeTop}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={styles.globeKicker}>The Maghrib wave</Text>
+              <Text style={[display(22, 1.12), { color: "#F6FAF8" }]}>
+                {lit.length > 0 ? `Lanterns lit in ${lit.length} ${lit.length === 1 ? "city" : "cities"} tonight` : "Tonight, around the world"}
+              </Text>
+              <Text style={styles.globeFootText}>Gold marks where the sun is setting now. Drag to spin.</Text>
+            </View>
+            <View style={styles.globeCta}>
+              <Feather name="globe" size={14} color="#092F34" />
+              <Text style={styles.globeCtaText}>Map</Text>
+            </View>
+          </View>
+          <View style={styles.globeWrap}>
             <Globe
-              size={290}
+              size={globeSize}
               lanterns={lit.map((x) => ({ lat: x.lat, lng: x.lng, label: x.city }))}
-              arc={busiest ? { from: here, to: { lat: busiest.lat, lng: busiest.lng } } : null}
+              arcs={threads}
               focus={here}
-              interactive={false}
+              interactive
+              paused={!focused || scrolling || !globeOnScreen}
             />
-          </View>
-          <View style={styles.globeHead}>
-            <Text style={styles.globeKicker}>The Maghrib wave</Text>
-            <Text style={[display(22, 1.12), { color: "#F6FAF8" }]}>
-              {lit.length > 0 ? `Lanterns lit in\n${lit.length} ${lit.length === 1 ? "city" : "cities"} tonight` : "Tonight, around\nthe world"}
-            </Text>
-            <Text style={styles.globeFootText}>Gold marks where the sun is setting now.</Text>
-          </View>
-          <View style={styles.globeCta}>
-            <Feather name="map" size={14} color="#092F34" />
-            <Text style={styles.globeCtaText}>Map</Text>
           </View>
         </Pressable>
       </Rise>
@@ -326,13 +390,13 @@ export default function TonightScreen() {
 }
 
 const styles = StyleSheet.create({
-  globeCard: { marginTop: 12, borderRadius: 22, overflow: "hidden", height: 232 },
-  globeHead: { position: "absolute", left: 18, top: 18, width: "58%", gap: 6 },
+  globeCard: { marginTop: 12, borderRadius: 22, overflow: "hidden" },
+  globeTop: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 18, paddingTop: 18 },
   globeKicker: { color: "#F3AB3F", fontFamily: fonts.semibold, fontSize: 13 },
-  globeWrap: { position: "absolute", right: -92, top: -18 },
+  globeWrap: { alignItems: "center", marginTop: -14 },
   globeFoot: { paddingHorizontal: 20, paddingBottom: 18, gap: 12, marginTop: 4 },
   globeFootText: { color: "rgba(246,250,248,0.7)", fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17 },
-  globeCta: { position: "absolute", left: 18, bottom: 16, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F3AB3F", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  globeCta: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F3AB3F", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   globeCtaText: { color: "#092F34", fontFamily: fonts.semibold, fontSize: 14 },
   content: { paddingHorizontal: 20 },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 },

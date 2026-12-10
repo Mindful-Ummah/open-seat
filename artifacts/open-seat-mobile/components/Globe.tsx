@@ -41,12 +41,16 @@ export type GlobeProps = {
   lanterns?: GlobePoint[];
   /** Thread of light drawn progressively along the great circle. */
   arc?: { from: GlobePoint; to: GlobePoint } | null;
+  /** Several threads (e.g. from you to tonight's busiest cities), drawn one after another. */
+  arcs?: { from: GlobePoint; to: GlobePoint }[];
   /** Point to centre on initially (default Toronto). */
   focus?: GlobePoint;
   /** Slow auto-rotation, about one revolution a minute. Default true. */
   autoRotate?: boolean;
   /** Pan to spin with inertia. Default true. */
   interactive?: boolean;
+  /** Stop all per-frame work (off screen, while the page scrolls, behind another screen). */
+  paused?: boolean;
 };
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -68,6 +72,9 @@ const LAND_SPACING_DEG = 2.9;
 
 const ARC_START = 0.5;
 const ARC_DURATION = 2.6;
+/** Delay between successive threads when several are drawn. */
+const ARC_STAGGER = 0.75;
+const MAX_ARCS = 6;
 const LANTERN_START = 1.2;
 const LANTERN_STEP = 0.55;
 const LANTERN_RAMP = 0.9;
@@ -530,20 +537,22 @@ type ArcProps = {
   radius: number;
   centre: number;
   glowId: string;
+  /** Seconds after mount this thread starts drawing. */
+  start?: number;
 };
 
-function ArcOfLight({ samples, yaw, pitch, clock, radius, centre, glowId }: ArcProps) {
+function ArcOfLight({ samples, yaw, pitch, clock, radius, centre, glowId, start = ARC_START }: ArcProps) {
   const frame = useDerivedValue(() => {
-    const p = easeInOutCubic(clamp01((clock.value - ARC_START) / ARC_DURATION));
+    const p = easeInOutCubic(clamp01((clock.value - start) / ARC_DURATION));
     return buildArc(samples, p, yaw.value, pitch.value, radius, centre);
   });
   const glow = useAnimatedProps(() => ({ d: frame.value.d }));
   const core = useAnimatedProps(() => ({ d: frame.value.d }));
   const head = useAnimatedProps(() => {
-    const done = clock.value - (ARC_START + ARC_DURATION);
+    const done = clock.value - (start + ARC_DURATION);
     const fade = done < 0 ? 1 : clamp01(1 - done / 0.8);
     const f = frame.value;
-    return { cx: f.hx, cy: f.hy, opacity: f.head * fade * (clock.value > ARC_START ? 1 : 0) };
+    return { cx: f.hx, cy: f.hy, opacity: f.head * fade * (clock.value > start ? 1 : 0) };
   });
   const from = useAnimatedProps(() => {
     const f = frame.value;
@@ -551,7 +560,7 @@ function ArcOfLight({ samples, yaw, pitch, clock, radius, centre, glowId }: ArcP
   });
   const to = useAnimatedProps(() => {
     const f = frame.value;
-    const arrive = smoothstep(ARC_START + ARC_DURATION - 0.15, ARC_START + ARC_DURATION + 0.3, clock.value);
+    const arrive = smoothstep(start + ARC_DURATION - 0.15, start + ARC_DURATION + 0.3, clock.value);
     return { cx: f.bx, cy: f.by, opacity: f.bv * (0.35 + 0.65 * arrive) };
   });
   const dotR = Math.max(1.6, radius * 0.02);
@@ -586,9 +595,11 @@ export function Globe({
   size,
   lanterns = DEFAULT_LANTERNS,
   arc = null,
+  arcs,
   focus = TORONTO,
   autoRotate = true,
   interactive = true,
+  paused = false,
 }: GlobeProps): React.JSX.Element {
   const reduced = useReducedMotion();
   const radius = size * 0.4;
@@ -638,7 +649,10 @@ export function Globe({
     () => lanterns.slice(0, 24).map((p) => toUnit(p.lat, p.lng)),
     [lanterns],
   );
-  const arcPts = useMemo(() => (arc ? arcSamples(arc.from, arc.to) : null), [arc]);
+  const arcList = useMemo(() => {
+    const list = arcs && arcs.length > 0 ? arcs.slice(0, MAX_ARCS) : arc ? [arc] : [];
+    return list.map((a) => arcSamples(a.from, a.to)).filter((pts): pts is number[] => pts !== null);
+  }, [arc, arcs]);
 
   const spins = autoRotate && !reduced;
 
@@ -683,7 +697,10 @@ export function Globe({
     },
     [reduced, spins, basePitch, radius, centre, clock, dragging, yaw, velocity, pitch, drawn, sunVersion, paths, sun],
   );
-  useFrameCallback(onFrame);
+  const frameLoop = useFrameCallback(onFrame, !paused);
+  useEffect(() => {
+    frameLoop.setActive(!paused);
+  }, [paused, frameLoop]);
 
   const pan = usePanGesture({
     enabled: interactive,
@@ -801,17 +818,19 @@ export function Globe({
 
       <Circle cx={centre} cy={centre} r={radius} fill={`url(#${ids.rim})`} />
 
-      {arcPts ? (
+      {arcList.map((samples, i) => (
         <ArcOfLight
-          samples={arcPts}
+          key={i}
+          samples={samples}
           yaw={yaw}
           pitch={pitch}
           clock={clock}
           radius={radius}
           centre={centre}
           glowId={ids.lantern}
+          start={ARC_START + i * ARC_STAGGER}
         />
-      ) : null}
+      ))}
 
       {lanternPoints.map((point, i) => (
         <Lantern

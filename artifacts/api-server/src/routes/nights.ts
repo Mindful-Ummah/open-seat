@@ -347,6 +347,7 @@ router.post("/iftar-nights/:id/gifts", async (req, res, next) => {
           partnerCity: masjid.city,
           mealDate: night.date,
           sponsorFirstName: user.firstName || "Sponsor",
+          sponsorLastName: user.lastName,
           // Demo personas get a reserved example.org address so PayGood never emails a stranger
           customerEmail: isDemoEmail ? `sponsor+${gift.id.slice(0, 8)}@example.org` : email,
           description: `Open Seat · ${what} at ${masjid.name}, ${masjid.city} (${night.date}) · sadaqah`,

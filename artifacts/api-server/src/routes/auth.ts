@@ -6,7 +6,7 @@ import {
   GetCurrentAuthUserResponse,
   LogoutMobileSessionResponse,
 } from "@workspace/api-zod";
-import { db, usersTable } from "@workspace/db";
+import { db, userPasswordsTable, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import * as oidc from "openid-client";
@@ -23,6 +23,16 @@ import {
 } from "../lib/auth";
 import { loadCurrentUser, serializeUser } from "../lib/authMiddleware";
 import { DEMO_USERS, seedDemoData } from "../lib/seed";
+import {
+  clearSignInFailures,
+  decoyPasswordHash,
+  hashPassword,
+  isSignInLocked,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  recordSignInFailure,
+  verifyPassword,
+} from "../lib/passwords";
 
 const OIDC_COOKIE_TTL = 10 * 60 * 1000;
 
@@ -177,6 +187,10 @@ async function upsertUser(claims: Record<string, unknown>) {
   return created!;
 }
 
+/** Phone sign-ins: their OIDC state starts with this, and /callback sends them back to the app. */
+const MOBILE_STATE_PREFIX = "mobile.";
+const MOBILE_RETURN_URL = "open-seat-mobile://auth";
+
 // Replit Auth standard endpoints
 router.get("/auth/user", (req: Request, res: Response) => {
   res.json(
@@ -218,6 +232,20 @@ router.get("/login", async (req: Request, res: Response) => {
 // Query params are not validated because the OIDC provider may include
 // parameters not expressed in the schema.
 router.get("/callback", async (req: Request, res: Response) => {
+  // A phone sign-in uses this same callback (Replit only returns to the app's own domain).
+  // Its state starts with "mobile." (never in a web state, which is base64url): hand the result
+  // back to the app, which holds the PKCE verifier and finishes at /mobile-auth/token-exchange.
+  const queryState = typeof req.query["state"] === "string" ? req.query["state"] : "";
+  if (queryState.startsWith(MOBILE_STATE_PREFIX)) {
+    const back = new URLSearchParams();
+    for (const key of ["code", "state", "error", "error_description"]) {
+      const value = req.query[key];
+      if (typeof value === "string") back.set(key, value);
+    }
+    res.redirect(`${MOBILE_RETURN_URL}?${back.toString()}`);
+    return;
+  }
+
   const config = await getOidcConfig();
   const callbackUrl = `${getOrigin(req)}/api/callback`;
 
@@ -489,6 +517,128 @@ router.post("/auth/demo-login", async (req, res, next) => {
 
     const loaded = await loadCurrentUser(userRow.id);
     res.json({ user: serializeUser(loaded), needsOnboarding: false, token: sid });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Email + password accounts, next to Replit sign-in. Both answer like demo-login: a cookie for the
+// website and a token for the app.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function readEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  return email.length <= 254 && EMAIL_RE.test(email) ? email : null;
+}
+
+function clientIp(req: Request): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
+  return first || req.ip || "unknown";
+}
+
+async function startPasswordSession(req: Request, res: Response, user: typeof usersTable.$inferSelect) {
+  const oldSid = getSessionId(req);
+  if (oldSid) await deleteSession(oldSid);
+  const sid = await createSession({
+    user: {
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName || null,
+      lastName: user.lastName ?? null,
+      profileImageUrl: null,
+    },
+    access_token: "password-session",
+  });
+  setSessionCookie(res, sid);
+  const loaded = await loadCurrentUser(user.id);
+  const needsOnboarding = Boolean(loaded && (!loaded.firstName || !loaded.gender || !loaded.isAdult));
+  res.json({ user: serializeUser(loaded), needsOnboarding, token: sid });
+}
+
+router.post("/auth/register", async (req, res, next) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const email = readEmail(body["email"]);
+    const password = typeof body["password"] === "string" ? body["password"] : "";
+    const firstName = typeof body["firstName"] === "string" ? body["firstName"].trim().slice(0, 60) : "";
+    const lastName = typeof body["lastName"] === "string" ? body["lastName"].trim().slice(0, 60) || null : null;
+    if (!firstName) {
+      res.status(400).json({ error: "Please enter your first name." });
+      return;
+    }
+    if (!email) {
+      res.status(400).json({ error: "Please enter a valid email address." });
+      return;
+    }
+    if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+      res.status(400).json({ error: `Use a password of at least ${PASSWORD_MIN} characters.` });
+      return;
+    }
+
+    // An email that already has an account (a password, Replit or a demo account) is never taken
+    // over by setting a new password on it.
+    const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email)).limit(1);
+    if (existing) {
+      res.status(409).json({ error: "An account with this email already exists. Log in instead." });
+      return;
+    }
+
+    const passwordHash = await hashPassword(password);
+    const created = await db.transaction(async (tx) => {
+      const [user] = await tx
+        .insert(usersTable)
+        .values({ email, firstName, lastName, gender: null, isAdult: false, isAdmin: false, blocked: false })
+        .returning();
+      await tx.insert(userPasswordsTable).values({ userId: user!.id, passwordHash });
+      return user!;
+    });
+    await startPasswordSession(req, res, created);
+  } catch (err) {
+    // Two sign-ups racing for one email: the unique index decides
+    if ((err as { code?: string })?.code === "23505") {
+      res.status(409).json({ error: "An account with this email already exists. Log in instead." });
+      return;
+    }
+    next(err);
+  }
+});
+
+router.post("/auth/password-login", async (req, res, next) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const email = readEmail(body["email"]);
+    const password = typeof body["password"] === "string" ? body["password"] : "";
+    const ip = clientIp(req);
+    if (!email || !password || password.length > PASSWORD_MAX) {
+      res.status(400).json({ error: "Enter your email and password." });
+      return;
+    }
+    if (isSignInLocked(email, ip)) {
+      res.status(429).json({ error: "Too many tries. Wait 15 minutes, then try again." });
+      return;
+    }
+
+    const [row] = await db
+      .select({ user: usersTable, passwordHash: userPasswordsTable.passwordHash })
+      .from(usersTable)
+      .innerJoin(userPasswordsTable, eq(userPasswordsTable.userId, usersTable.id))
+      .where(eq(usersTable.email, email))
+      .limit(1);
+
+    const ok = await verifyPassword(password, row?.passwordHash ?? (await decoyPasswordHash()));
+    if (!row || !ok) {
+      recordSignInFailure(email, ip);
+      res.status(401).json({ error: "Email or password is incorrect." });
+      return;
+    }
+    if (row.user.blocked) {
+      res.status(403).json({ error: "This account has been blocked. Contact the Open Seat team." });
+      return;
+    }
+    clearSignInFailures(email);
+    await startPasswordSession(req, res, row.user);
   } catch (err) {
     next(err);
   }

@@ -5,7 +5,7 @@ import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import Animated, { FadeIn, FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getListMapTablesQueryKey, useListMapTables, type ListMapTablesParams, type MapMarker } from "@workspace/api-client-react";
@@ -16,6 +16,10 @@ import { useColors } from "@/hooks/useColors";
 
 const LANTERN = "#F3AB3F";
 const TORONTO = { latitude: 43.6532, longitude: -79.3832 };
+/** Camera height (metres) at which Apple's flyover map shows the whole Earth as a ball. */
+const GLOBE_ALTITUDE = 40_000_000;
+/** Apple Maps draws a 3D globe only in its flyover styles; elsewhere the dark flat map. */
+const globeAvailable = Platform.OS === "ios";
 const glass = Platform.OS === "ios" && isLiquidGlassAvailable();
 
 /** A floating control surface: Liquid Glass on iOS 26, frosted blur before that. */
@@ -74,6 +78,9 @@ export default function MapScreen() {
   const mapRef = useRef<MapView>(null);
   const [selected, setSelected] = useState<MapMarker | null>(null);
   const [masjidOnly, setMasjidOnly] = useState(false);
+  // From the Tonight globe the map opens as the whole Earth; pinch in to reach the streets
+  const { view } = useLocalSearchParams<{ view?: string }>();
+  const [globe, setGlobe] = useState(globeAvailable && view === "globe");
 
   const params: ListMapTablesParams = {};
   if (masjidOnly) params.masjidOnly = true;
@@ -115,10 +122,22 @@ export default function MapScreen() {
     setSelected(null);
   };
 
-  const initial: Region = {
-    ...(coords ? { latitude: coords.lat, longitude: coords.lng } : TORONTO),
-    latitudeDelta: 0.22,
-    longitudeDelta: 0.22,
+  const home = coords ? { latitude: coords.lat, longitude: coords.lng } : TORONTO;
+  const initial: Region = { ...home, latitudeDelta: 0.22, longitudeDelta: 0.22 };
+
+  const toggleGlobe = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelected(null);
+    const next = !globe;
+    setGlobe(next);
+    // Move the camera once the new map style has loaded, or MapKit drops the animation
+    setTimeout(() => {
+      if (next) {
+        mapRef.current?.animateCamera({ center: home, altitude: GLOBE_ALTITUDE, pitch: 0, heading: 0 }, { duration: 1200 });
+      } else {
+        mapRef.current?.animateToRegion(initial, 900);
+      }
+    }, 120);
   };
 
   return (
@@ -128,9 +147,10 @@ export default function MapScreen() {
         ref={mapRef}
         provider={PROVIDER_DEFAULT}
         style={StyleSheet.absoluteFill}
-        initialRegion={initial}
+        initialRegion={globe ? undefined : initial}
+        initialCamera={globe ? { center: home, altitude: GLOBE_ALTITUDE, pitch: 0, heading: 0, zoom: 1 } : undefined}
         userInterfaceStyle="dark"
-        mapType={Platform.OS === "ios" ? "mutedStandard" : "standard"}
+        mapType={Platform.OS === "ios" ? (globe ? "hybridFlyover" : "mutedStandard") : "standard"}
         showsUserLocation={Boolean(coords)}
         showsCompass={false}
         showsPointsOfInterests={false}
@@ -198,6 +218,20 @@ export default function MapScreen() {
             <Text style={[styles.filterText, masjidOnly && { color: LANTERN }]}>Masjid iftars only</Text>
           </Glass>
         </Pressable>
+        {globeAvailable ? (
+          <Pressable
+            testID="map-globe-toggle"
+            onPress={toggleGlobe}
+            accessibilityRole="switch"
+            accessibilityLabel="Globe view"
+            accessibilityState={{ checked: globe }}
+          >
+            <Glass style={[styles.filter, globe && { borderColor: LANTERN, borderWidth: 1 }]}>
+              <Feather name={globe ? "map" : "globe"} size={13} color="#fff" />
+              <Text style={styles.filterText}>{globe ? "Flat map" : "Globe"}</Text>
+            </Glass>
+          </Pressable>
+        ) : null}
         <Glass style={styles.filter}>
           <View style={[styles.dot, { backgroundColor: LANTERN }]} />
           <Text style={styles.filterText}>Home table · ~1 km area</Text>

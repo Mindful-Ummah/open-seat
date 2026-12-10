@@ -18,6 +18,7 @@ import { useListMyClaims, type DemoLoginInputPersona } from "@workspace/api-clie
 import { Button, Eyebrow, ListGroup, ListRow, Panel, SUN_INK, TYPE_TONE } from "@/components/ui";
 import { display, fonts } from "@/constants/fonts";
 import { Onboarding } from "@/components/Onboarding";
+import { SignInForm } from "@/components/SignInForm";
 import { useSession } from "@/context/SessionContext";
 import { useColors } from "@/hooks/useColors";
 import { useTabTopPadding } from "@/hooks/useTabTopPadding";
@@ -81,6 +82,9 @@ export default function AccountScreen() {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
+      // A tap on "Log in" while the keyboard is up submits, instead of only closing the keyboard
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
       style={{ flex: 1, backgroundColor: c.background }}
       contentContainerStyle={[styles.content, { paddingTop: topPadding, paddingBottom: bottomPadding }]}
       refreshControl={
@@ -104,15 +108,10 @@ export default function AccountScreen() {
         </Text>
       ) : null}
 
-      {!user && replitSignInAvailable ? (
-        <Button
-          testID="button-replit-login"
-          label={busyKey === "replit" ? "Opening sign-in…" : "Log in"}
-          disabled={busyKey === "replit"}
-          onPress={() => void signInWithReplit()}
-          style={{ marginTop: 20 }}
-          icon={<Feather name="log-in" size={17} color={c.primaryForeground} />}
-        />
+      {!user ? (
+        <View style={{ marginTop: 20 }}>
+          <SignInForm />
+        </View>
       ) : null}
 
       {user && needsOnboarding ? (

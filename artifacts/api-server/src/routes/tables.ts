@@ -25,7 +25,8 @@ import {
   type TableType,
   type UserGender,
 } from "../lib/permissions";
-import { calculateMaghrib, calculateMaghribInZone, getLocalDateString, getTodayDateString, haversineKm } from "../lib/prayerTime";
+import { calculateMaghrib, calculateMaghribInZone, getLocalDateString, getTodayDateString, haversineKm, maghribFromInstant } from "../lib/prayerTime";
+import { maghribFromAladhan } from "../integrations/aladhan";
 import { listPermittedTables, listMapMarkers } from "../lib/queries";
 import { geocode } from "../integrations/osm";
 import { paygood } from "../integrations";
@@ -41,7 +42,7 @@ router.get("/summary", async (req, res, next) => {
       parsed.data.lng !== undefined;
     let lat = hasCoords ? parsed.data.lat! : 43.6532;
     let lng = hasCoords ? parsed.data.lng! : -79.3832;
-    const city = (parsed.success && parsed.data.city) || "Toronto";
+    let city = (parsed.success && parsed.data.city) || "Toronto";
     const guestGender = (parsed.success ? parsed.data.guestGender : undefined) as UserGender | undefined;
 
     let cityTz: string | null = null;
@@ -64,6 +65,21 @@ router.get("/summary", async (req, res, next) => {
       }
     }
 
+    if (hasCoords) {
+      // Name the place from the nearest Open Seat city (within 80 km), never a default far away
+      const masjids = await db
+        .select({ city: masjidsTable.city, latitude: masjidsTable.latitude, longitude: masjidsTable.longitude })
+        .from(masjidsTable)
+        .where(eq(masjidsTable.verified, true));
+      let best: { city: string; km: number } | null = null;
+      for (const m of masjids) {
+        if (m.latitude === null || m.longitude === null || !m.city) continue;
+        const km = haversineKm(lat, lng, m.latitude, m.longitude);
+        if (km <= 80 && (!best || km < best.km)) best = { city: m.city, km };
+      }
+      city = best?.city ?? "Near you";
+    }
+
     const tzRaw = typeof req.query["tz"] === "string" ? req.query["tz"] : "";
     const isUtcFallback = !tzRaw || tzRaw === "UTC" || tzRaw === "Etc/UTC" || tzRaw === "GMT";
     const candidateTz = cityTz && (!hasCoords || isUtcFallback)
@@ -80,7 +96,11 @@ router.get("/summary", async (req, res, next) => {
       /* keep default */
     }
     const today = getLocalDateString(tz);
-    const { maghribTime, fractionUntilMaghrib } = calculateMaghribInZone(today, lat, lng, tz);
+    // Maghrib from AlAdhan (the authority local masjids follow); the server's own sunset maths if it's unreachable
+    const adhanAt = await maghribFromAladhan(today, lat, lng, tz);
+    const { maghribTime, fractionUntilMaghrib } = adhanAt
+      ? maghribFromInstant(adhanAt, tz)
+      : calculateMaghribInZone(today, lat, lng, tz);
 
     const [masjidCount, verseRows] = await Promise.all([
       db
@@ -551,7 +571,13 @@ router.post("/tables", async (req, res, next) => {
       })
       .where(eq(hostsTable.id, hostRow.host.id));
 
-    const iftarTime = input.iftarTime?.trim() || calculateMaghribInZone(input.date, lat, lng, hostRow.masjid.timeZone).maghribTime;
+    let iftarTime = input.iftarTime?.trim() || "";
+    if (!iftarTime) {
+      const adhanAt = await maghribFromAladhan(input.date, lat, lng, hostRow.masjid.timeZone);
+      iftarTime = adhanAt
+        ? maghribFromInstant(adhanAt, hostRow.masjid.timeZone).maghribTime
+        : calculateMaghribInZone(input.date, lat, lng, hostRow.masjid.timeZone).maghribTime;
+    }
 
     const [created] = await db
       .insert(tablesTable)

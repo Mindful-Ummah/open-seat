@@ -4,6 +4,8 @@ import type { PermissionUser, UserGender } from "./permissions";
 
 export interface AuthenticatedUser extends PermissionUser {
   firstName: string;
+  /** Not sent to the apps; used where a full name is needed (e.g. the PayGood customer). */
+  lastName: string | null;
   email: string;
   masjidAdminForIds: string[];
   isVouchedHost: boolean;
@@ -34,6 +36,7 @@ export async function loadCurrentUser(userId: string): Promise<AuthenticatedUser
   return {
     id: user.id,
     firstName: user.firstName,
+    lastName: user.lastName?.trim() || null,
     email: user.email,
     gender: (user.gender as UserGender | null) ?? null,
     isAdult: user.isAdult,

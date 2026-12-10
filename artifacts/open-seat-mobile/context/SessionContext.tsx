@@ -23,6 +23,25 @@ export type GuestGender = "brother" | "sister";
 // Lets the sign-in browser hand control back to the app
 WebBrowser.maybeCompleteAuthSession();
 
+/** Where the server's /api/callback sends a phone sign-in back to (the app's own link scheme). */
+const MOBILE_RETURN_URL = "open-seat-mobile://auth";
+
+/** Query parameters of a returned link (React Native's URL support is partial, so parse by hand). */
+function queryParams(url: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const query = url.split("?")[1]?.split("#")[0] ?? "";
+  for (const pair of query.split("&")) {
+    if (!pair) continue;
+    const [k, v = ""] = pair.split("=");
+    try {
+      out[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, " "));
+    } catch {
+      /* skip a malformed pair */
+    }
+  }
+  return out;
+}
+
 /** OpenID Connect sign-in config. Build-time EXPO_PUBLIC_REPL_ID is used when present, otherwise fetched from /api/mobile-auth/config. */
 const BUILD_REPLIT_CLIENT_ID = process.env.EXPO_PUBLIC_REPL_ID?.trim() || null;
 const DEFAULT_ISSUER = process.env.EXPO_PUBLIC_ISSUER_URL?.trim() || "https://replit.com/oidc";
@@ -47,9 +66,15 @@ interface SessionContextValue {
   viewerGender: GuestGender;
   setGuestGender: (g: GuestGender) => void;
   coords: Coords | null;
+  /** The device's own town (Apple/Google reverse geocoding on the phone), once location is known. */
+  placeName: string | null;
   locationLoading: boolean;
   requestLocation: () => Promise<Coords | null>;
   loginDemo: (persona: DemoLoginInputPersona) => Promise<void>;
+  /** Email + password sign-in. */
+  loginWithPassword: (email: string, password: string) => Promise<void>;
+  /** Creates an email + password account and signs in; the person then fills in "A few details". */
+  register: (input: { firstName: string; lastName?: string; email: string; password: string }) => Promise<void>;
   /** Whether OIDC sign-in is available (from build env or backend /api/mobile-auth/config). */
   replitSignInAvailable: boolean;
   /** Real sign-in via OpenID Connect + PKCE. Resolves false if the person closed the sign-in sheet. */
@@ -71,6 +96,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [city, setCityState] = useState<string>("Toronto");
   const [guestGender, setGuestGenderState] = useState<GuestGender>("brother");
   const [coords, setCoords] = useState<Coords | null>(null);
+  const [placeName, setPlaceName] = useState<string | null>(null);
   const [locationLoading, setLocationLoading] = useState<boolean>(false);
   const [oidcClientId, setOidcClientId] = useState<string | null>(BUILD_REPLIT_CLIENT_ID);
   const [oidcIssuer, setOidcIssuer] = useState<string>(DEFAULT_ISSUER);
@@ -135,26 +161,89 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     void AsyncStorage.setItem(GUEST_GENDER_KEY, next);
   }, []);
 
+  /** Reads the position (rounded to about 1 km) and names the town, on the phone itself. */
+  const locate = useCallback(async (): Promise<Coords | null> => {
+    const pos =
+      (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000 }).catch(() => null)) ??
+      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    const next: Coords = {
+      lat: Math.round(pos.coords.latitude * 100) / 100,
+      lng: Math.round(pos.coords.longitude * 100) / 100,
+    };
+    setCoords(next);
+    Location.reverseGeocodeAsync({ latitude: next.lat, longitude: next.lng })
+      .then(([place]) => {
+        const name = place?.city || place?.subregion || place?.district || place?.region || null;
+        if (name) setPlaceName(name);
+      })
+      .catch(() => undefined);
+    return next;
+  }, []);
+
   const requestLocation = useCallback(async (): Promise<Coords | null> => {
     setLocationLoading(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") return null;
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const next: Coords = {
-        lat: Math.round(pos.coords.latitude * 100) / 100,
-        lng: Math.round(pos.coords.longitude * 100) / 100,
-      };
-      setCoords(next);
-      return next;
+      return await locate();
     } catch {
       return null;
     } finally {
       setLocationLoading(false);
     }
-  }, []);
+  }, [locate]);
+
+  // Location already allowed (from an earlier visit): use it straight away, with no prompt
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status === "granted") await locate();
+      } catch {
+        /* stay on the saved city */
+      }
+    })();
+  }, [locate]);
+
+  /** Email + password: the server answers like demo-login, with a session token for the app. */
+  const passwordAuth = useCallback(
+    async (path: "register" | "password-login", body: Record<string, string>) => {
+      const res = await fetch(`${getApiBase()}/api/auth/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch(() => null);
+      if (!res) throw new Error("Could not reach Open Seat. Check your connection and try again.");
+      const data = (await res.json().catch(() => null)) as { token?: string; error?: string } | null;
+      if (!res.ok || !data?.token) throw new Error(data?.error ?? "Could not sign in. Please try again.");
+      const old = inMemoryToken;
+      inMemoryToken = data.token;
+      setToken(data.token);
+      await AsyncStorage.setItem(TOKEN_KEY, data.token);
+      if (old && old !== data.token) {
+        // End the previous session on the server too (e.g. a demo account)
+        void fetch(`${getApiBase()}/api/mobile-auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${old}` } }).catch(() => undefined);
+      }
+      await queryClient.invalidateQueries();
+    },
+    [queryClient],
+  );
+
+  const loginWithPassword = useCallback(
+    (email: string, password: string) => passwordAuth("password-login", { email: email.trim(), password }),
+    [passwordAuth],
+  );
+
+  const register = useCallback(
+    (input: { firstName: string; lastName?: string; email: string; password: string }) =>
+      passwordAuth("register", {
+        firstName: input.firstName.trim(),
+        lastName: (input.lastName ?? "").trim(),
+        email: input.email.trim(),
+        password: input.password,
+      }),
+    [passwordAuth],
+  );
 
   const loginDemo = useCallback(
     async (persona: DemoLoginInputPersona) => {
@@ -211,21 +300,28 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
     if (!clientId) throw new Error("Sign-in is not configured on this server yet. Use a demo account or try again after publishing.");
     const discovery = await AuthSession.fetchDiscoveryAsync(issuer);
-    const redirectUri = AuthSession.makeRedirectUri();
+    // Replit only returns to addresses on the app's own web domain, the same callback the website uses.
+    // The server sees the "mobile." state and hands the code straight back to the app (MOBILE_RETURN_URL).
+    // The code is useless without this phone's PKCE verifier, which never leaves the app.
+    const redirectUri = `${getApiBase()}/api/callback`;
     const nonce = Crypto.randomUUID();
     const request = new AuthSession.AuthRequest({
       clientId,
       redirectUri,
       scopes: ["openid", "email", "profile", "offline_access"],
       usePKCE: true,
+      state: `mobile.${Crypto.randomUUID().replace(/-/g, "")}`,
       prompt: AuthSession.Prompt.Login,
       extraParams: { nonce },
     });
-    const result = await request.promptAsync(discovery);
+    const authUrl = await request.makeAuthUrlAsync(discovery);
+    const result = await WebBrowser.openAuthSessionAsync(authUrl, MOBILE_RETURN_URL);
     if (result.type !== "success") return false;
-    const code = result.params.code;
-    const state = result.params.state ?? request.state;
-    if (!code || !request.codeVerifier || !state) {
+    const params = queryParams(result.url);
+    if (params.error) throw new Error(params.error_description || "Replit sign-in was cancelled or refused.");
+    const code = params.code;
+    const state = params.state;
+    if (!code || !request.codeVerifier || !state || state !== request.state) {
       throw new Error("Sign-in didn't return a valid authorization code. Please try again.");
     }
     const res = await fetch(`${getApiBase()}/api/mobile-auth/token-exchange`, {
@@ -273,9 +369,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         viewerGender: meQuery.data?.user?.gender === "sister" ? "sister" : meQuery.data?.user?.gender === "brother" ? "brother" : guestGender,
         setGuestGender,
         coords,
+        placeName,
         locationLoading,
         requestLocation,
         loginDemo,
+        loginWithPassword,
+        register,
         replitSignInAvailable: Boolean(oidcClientId),
         loginWithReplit,
         logout,

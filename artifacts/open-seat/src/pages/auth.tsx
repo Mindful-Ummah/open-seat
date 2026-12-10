@@ -13,6 +13,7 @@ import {
 import { DuskTableHero } from '@/cinema';
 import { PageHeader, Panel, SkeletonBlock, btnPrimary, btnGhost, inputCls, labelCls, errorText } from '@/components/shell';
 import { cn } from '@/lib/utils';
+import { SignInForm } from '@/components/sign-in-form';
 
 const PERSONAS: { id: DemoLoginInputPersona; label: string; note: string }[] = [
   { id: 'brother_guest', label: 'Brother guest', note: 'Sees Brothers + Family' },
@@ -156,13 +157,8 @@ export default function AuthPage() {
             </button>
           </Panel>
         ) : (
-          <Panel className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Continue with your account to claim a seat or post a masjid-vouched table.
-            </p>
-            <button className={btnPrimary} onClick={login} data-testid="button-login">
-              Log in
-            </button>
+          <Panel>
+            <SignInForm onSession={applySession} onReplit={login} />
           </Panel>
         )}
 

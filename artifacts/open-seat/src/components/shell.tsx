@@ -113,7 +113,18 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </nav>
-      <main className="mx-auto max-w-xl pb-28 md:max-w-6xl md:px-6 md:pb-20">{children}</main>
+      <main className="mx-auto max-w-xl pb-10 md:max-w-6xl md:px-6 md:pb-12">{children}</main>
+      <footer className="mx-auto max-w-xl border-t border-border/70 px-5 pb-28 pt-6 text-xs text-muted-foreground md:max-w-6xl md:px-6 md:pb-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>Open Seat · Mindful Ummah</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/privacy" className="hover:text-foreground hover:underline">Privacy</Link>
+            <Link href="/terms" className="hover:text-foreground hover:underline">Terms</Link>
+            <Link href="/support" className="hover:text-foreground hover:underline">Support</Link>
+            <Link href="/delete-account" className="hover:text-foreground hover:underline">Delete account</Link>
+          </div>
+        </div>
+      </footer>
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-xl justify-around px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5">
           {items.map((i) => (

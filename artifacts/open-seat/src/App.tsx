@@ -21,7 +21,7 @@ import SettingsPage from '@/pages/settings';
 import TestCheckoutPage from '@/pages/test-checkout';
 import DoorPage from '@/pages/door';
 import CheckInPage from '@/pages/check-in';
-import { PrivacyPage, SupportPage } from '@/pages/legal';
+import { DeleteAccountPage, PrivacyPage, SupportPage, TermsPage } from '@/pages/legal';
 import {
   Route,
   Switch,
@@ -57,7 +57,9 @@ function Router() {
         <Route path="/pledges/:id" component={PledgePage} />
         <Route path="/checkout/test/:id" component={TestCheckoutPage} />
         <Route path="/privacy" component={PrivacyPage} />
+        <Route path="/terms" component={TermsPage} />
         <Route path="/support" component={SupportPage} />
+        <Route path="/delete-account" component={DeleteAccountPage} />
         <Route component={NotFound} />
       </Switch>
       </div>

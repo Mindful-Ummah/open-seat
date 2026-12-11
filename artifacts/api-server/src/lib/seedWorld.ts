@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   usersTable,
@@ -15,8 +15,8 @@ import { calculateMaghribInZone, getLocalDateString } from "./prayerTime";
  * World demo data for the map: a few demo masjids and home tables in each city below.
  *
  * Everything here is clearly demo data:
- * - masjids are flagged `isDemo` and named generically ("… Community Masjid (demo)")
- * - addresses read "Demo address · …" and contacts use reserved example domains / 555-01xx numbers
+ * - masjids are flagged `isDemo` (kept out of the names, so screens and screenshots read cleanly)
+ *   and named generically ("… Community Masjid"); contacts use reserved example domains / 555-01xx numbers
  * - coordinates are city-neighbourhood centres with a small offset, never a real home
  * Tables are dated in each city's own time zone with that city's real maghrib time.
  */
@@ -205,6 +205,16 @@ function localDatesSignature(): string {
 
 /** Idempotent. Skips quickly when every city already has tables for its local "tonight". */
 export async function seedWorldDemoData(): Promise<{ masjidsCreated: number; tablesCreated: number }> {
+  // Earlier seeds put "(demo)" in demo masjid names and "Demo address · " in their addresses.
+  // Strip both from existing rows (a no-op once done); `isDemo` still marks them.
+  await db
+    .update(masjidsTable)
+    .set({
+      name: sql`replace(${masjidsTable.name}, ' (demo)', '')`,
+      address: sql`replace(${masjidsTable.address}, 'Demo address · ', '')`,
+    })
+    .where(and(eq(masjidsTable.isDemo, true), sql`(${masjidsTable.name} LIKE '% (demo)' OR ${masjidsTable.address} LIKE 'Demo address · %')`));
+
   const signature = localDatesSignature();
   const [marker] = await db
     .select()
@@ -225,7 +235,7 @@ export async function seedWorldDemoData(): Promise<{ masjidsCreated: number; tab
     // Masjids
     const masjidRows: (typeof masjidsTable.$inferSelect)[] = [];
     for (const m of c.masjids) {
-      const name = `${m.name} (demo)`;
+      const name = m.name;
       let [row] = await db
         .select()
         .from(masjidsTable)
@@ -238,7 +248,7 @@ export async function seedWorldDemoData(): Promise<{ masjidsCreated: number; tab
             name,
             city: c.city,
             country: c.country,
-            address: `Demo address · ${m.name}, ${c.city}${c.region ? `, ${c.region}` : ""}`,
+            address: `${m.name}, ${c.city}${c.region ? `, ${c.region}` : ""}`,
             latitude: Number((c.lat + m.dLat).toFixed(5)),
             longitude: Number((c.lng + m.dLng).toFixed(5)),
             verified: true,
@@ -369,13 +379,13 @@ export async function seedWorldDemoData(): Promise<{ masjidsCreated: number; tab
           masjidId: m.id, type: "brothers", date: today, iftarTime: maghribTime,
           seatsTotal: bTotal, seatsLeft: Math.max(2, Math.floor(bTotal * (0.2 + r() * 0.6))),
           foodNote: MASJID_FOOD, rulesNote: "Brothers main hall.",
-          contactName: `${m.name.replace(" (demo)", "")} office`, contactValue: m.publicContact, status: "open",
+          contactName: `${m.name} office`, contactValue: m.publicContact, status: "open",
         },
         {
           masjidId: m.id, type: "sisters", date: today, iftarTime: maghribTime,
           seatsTotal: sTotal, seatsLeft: Math.max(2, Math.floor(sTotal * (0.2 + r() * 0.6))),
           foodNote: MASJID_FOOD, rulesNote: "Sisters hall with its own entrance.",
-          contactName: `${m.name.replace(" (demo)", "")} sisters committee`, contactValue: m.publicContact, status: "open",
+          contactName: `${m.name} sisters committee`, contactValue: m.publicContact, status: "open",
         },
       ]);
       tablesCreated += 2;

@@ -306,7 +306,7 @@ export default function AdminPage() {
         {tab === 'demo' && (
           <Panel className="max-w-xl space-y-3">
             <h2 className="font-display text-xl">Demo data</h2>
-            <p className="text-sm text-muted-foreground">Adds sample masjids, hosts and tonight’s tables in 45 cities, all marked “(demo)”. Safe to run again: it only adds what is missing and never touches real entries.</p>
+            <p className="text-sm text-muted-foreground">Adds sample masjids, hosts and tonight’s tables in 45 cities, all flagged as demo data. Safe to run again: it only adds what is missing and never touches real entries.</p>
             <button className={btnGhost + ' w-full sm:w-auto sm:px-6'} disabled={seed.isPending} data-testid="button-seed"
               onClick={() => seed.mutate(undefined, { onSuccess: (r) => { qc.invalidateQueries(); toast({ title: 'Demo data loaded', description: `${r.masjidsCreated} masjids, ${r.tablesCreated} tables. ${r.message}` }); }, onError: (e) => toast({ title: 'Seed failed', description: errorText(e), variant: 'destructive' }) })}>
               <Database className="h-4 w-4" />{seed.isPending ? 'Loading...' : 'Load demo data'}

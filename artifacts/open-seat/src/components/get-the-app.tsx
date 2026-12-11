@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  * Beta links for the native apps. Set them as VITE_IOS_TESTFLIGHT_URL and VITE_ANDROID_BETA_URL
  * (Replit Secrets) or fill them in here. A missing link shows the button as "coming soon".
  */
-const IOS_TESTFLIGHT_URL: string = import.meta.env.VITE_IOS_TESTFLIGHT_URL ?? '';
+const IOS_TESTFLIGHT_URL: string = import.meta.env.VITE_IOS_TESTFLIGHT_URL || 'https://testflight.apple.com/join/rkZ2W7Sz';
 const ANDROID_BETA_URL: string = import.meta.env.VITE_ANDROID_BETA_URL ?? '';
 
 const img = (name: string) => `${import.meta.env.BASE_URL}images/app/${name}`;
@@ -20,7 +20,7 @@ const FEATURES = [
 
 /** Every main screen of the app, captured from the iPhone build. */
 const SCREENS = [
-  { file: 'ios-seats.webp', title: 'Seats near you', text: 'Tonight’s tables you can join, by city.', alt: 'The Seats tab: a list of tonight’s iftar tables in Toronto with their time and open seats' },
+  { file: 'ios-seats.webp', title: 'Seats near you', text: 'Tonight’s tables you can join, by city.', alt: 'The Seats tab: a list of tonight’s iftar tables in New York with their time and open seats' },
   { file: 'ios-map.webp', title: 'The map', text: 'Every open table and masjid iftar around you.', alt: 'The map: open tables around Fairfax, Virginia, with seat counts on each pin' },
   { file: 'ios-table.webp', title: 'A table', text: 'The food, iftar time and who vouched for the host.', alt: 'A table at Southwest Houston Community Masjid: iftar 5:23 PM, 51 of 79 seats left, and the seat pass' },
   { file: 'ios-post.webp', title: 'Set a table', text: 'Open seats at your own iftar in under a minute.', alt: 'The Post a table form: table type, date, iftar time, seats and what is on the table' },
@@ -161,7 +161,7 @@ export function GetTheApp() {
               />
               <IPhone
                 src={img('iphone-tonight.webp')}
-                alt="Open Seat on an iPhone, showing tonight’s Maghrib time, open seats and the globe"
+                alt="Open Seat on an iPhone, showing tonight’s Maghrib time, open seats, your seat for tonight and the globe"
                 className="relative z-10 w-[50%]"
               />
             </div>

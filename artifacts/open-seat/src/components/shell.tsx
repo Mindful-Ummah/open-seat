@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Home, UtensilsCrossed, DoorOpen, HeartHandshake, KeyRound, ShieldCheck, LogIn, Settings } from 'lucide-react';
+import { SiApple } from 'react-icons/si';
 import { useGetCurrentUser } from '@workspace/api-client-react';
 import { cn } from '@/lib/utils';
 
@@ -61,6 +62,10 @@ export function SkeletonBlock({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-2xl bg-muted', className)} />;
 }
 
+/** "Get the app": lantern gold, so it is the brightest thing in the bar. */
+const getAppPill =
+  'inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[hsl(var(--sun))] px-4 text-[15px] font-semibold text-[hsl(188_60%_10%)] shadow-[0_6px_18px_-6px_hsl(var(--sun)/0.75)] transition-[transform,background-color,box-shadow] duration-150 hover:-translate-y-px hover:bg-[hsl(36_88%_55%)] hover:shadow-[0_10px_24px_-8px_hsl(var(--sun)/0.85)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--sun))] focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const { data: session } = useGetCurrentUser();
@@ -101,8 +106,13 @@ export function Shell({ children }: { children: ReactNode }) {
           <a
             href={`${import.meta.env.BASE_URL}#app`}
             data-testid="link-nav-get-app"
-            className="rounded-lg px-3 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+            className={getAppPill}
           >
+            <span aria-hidden className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[hsl(188_60%_10%)] opacity-40 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[hsl(188_60%_10%)]" />
+            </span>
+            <SiApple className="h-4 w-4" />
             Get the app
           </a>
           <Link
@@ -117,6 +127,20 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </nav>
+      {/* Phones: the top nav is hidden, so the app gets its own strip above the page */}
+      <div className="border-b border-border bg-[hsl(188_60%_8%)] md:hidden">
+        <div className="mx-auto flex max-w-xl items-center gap-3 px-5 py-2.5">
+          <img src={`${import.meta.env.BASE_URL}images/app/app-icon.webp`} alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-[22%]" />
+          <p className="min-w-0 flex-1 leading-tight">
+            <span className="block text-[14px] font-semibold text-white">Open Seat for iPhone</span>
+            <span className="block text-[12px] text-white/65">Free beta on TestFlight</span>
+          </p>
+          <a href={`${import.meta.env.BASE_URL}#app`} data-testid="link-mobile-get-app" className={cn(getAppPill, 'h-9 px-3.5 text-[14px]')}>
+            <SiApple className="h-3.5 w-3.5" />
+            Get the app
+          </a>
+        </div>
+      </div>
       <main className="mx-auto max-w-xl pb-10 md:max-w-6xl md:px-6 md:pb-12">{children}</main>
       <footer className="mx-auto max-w-xl border-t border-border/70 px-5 pb-28 pt-6 text-xs text-muted-foreground md:max-w-6xl md:px-6 md:pb-10">
         <div className="flex flex-wrap items-center justify-between gap-3">

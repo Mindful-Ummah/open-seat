@@ -13,12 +13,16 @@ import {
   useCompleteOnboarding,
   useListMyPledges,
   getListMyPledgesQueryKey,
+  useListMyNightGifts,
+  getListMyNightGiftsQueryKey,
   useListMyClaims,
   getListMyClaimsQueryKey,
   useGetAdminSettings,
   getGetAdminSettingsQueryKey,
   registerPaygoodWebhook,
   useSeedDemoData,
+  type NightGift,
+  type PledgeItem,
 } from '@workspace/api-client-react';
 import { PageHeader, Panel, SkeletonBlock, TypeBadge, btnGhost, btnPrimary, inputCls, labelCls, errorText } from '@/components/shell';
 import { PledgeStatusBadge, TestPaymentLabel, formatMoney } from '@/components/payments';
@@ -187,28 +191,69 @@ function ReadOnly({ label, value, locked }: { label: string; value: string; lock
 
 /* ---------------- Giving & receipts ---------------- */
 
+type GivingEntry =
+  | { kind: 'pledge'; id: string; createdAt: string; isPaid: boolean; item: PledgeItem }
+  | { kind: 'night'; id: string; createdAt: string; isPaid: boolean; item: NightGift };
+
 function GivingSection() {
   const pledges = useListMyPledges({ query: { queryKey: getListMyPledgesQueryKey() } });
+  const nights = useListMyNightGifts({ query: { queryKey: getListMyNightGiftsQueryKey() } });
   const [filter, setFilter] = useState<'all' | 'paid' | 'open'>('all');
-  const list = (pledges.data ?? []).filter((p) =>
-    filter === 'all' ? true : filter === 'paid' ? PAID.includes(p.status) && p.verified !== false : !PAID.includes(p.status) || p.verified === false,
-  );
-  const paid = (pledges.data ?? []).filter((p) => PAID.includes(p.status) && p.verified !== false);
+
+  const allEntries: GivingEntry[] = [
+    ...(pledges.data ?? []).map((p): GivingEntry => ({
+      kind: 'pledge',
+      id: `p-${p.id}`,
+      createdAt: p.createdAt,
+      isPaid: PAID.includes(p.status) && p.verified !== false,
+      item: p,
+    })),
+    ...(nights.data ?? []).map((g): GivingEntry => ({
+      kind: 'night',
+      id: `n-${g.id}`,
+      createdAt: g.createdAt,
+      isPaid: g.status === 'paid',
+      item: g,
+    })),
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const list = allEntries.filter((e) => (filter === 'all' ? true : filter === 'paid' ? e.isPaid : !e.isPaid));
+  const paidPledges = (pledges.data ?? []).filter((p) => PAID.includes(p.status) && p.verified !== false);
+  const paidNights = (nights.data ?? []).filter((g) => g.status === 'paid');
+
   const byCurrency: Record<string, number> = {};
-  for (const p of paid) byCurrency[p.currency] = (byCurrency[p.currency] ?? 0) + p.amountMinor;
-  const seats = paid.reduce((s, p) => s + p.seats, 0);
-  const served = paid.reduce((s, p) => s + p.seatsServed, 0);
+  for (const p of paidPledges) byCurrency[p.currency] = (byCurrency[p.currency] ?? 0) + p.amountMinor;
+  for (const g of paidNights) byCurrency[g.currency] = (byCurrency[g.currency] ?? 0) + g.amountMinor;
+
+  const seats = paidPledges.reduce((s, p) => s + p.seats, 0);
+  const nightsSponsored = paidNights.length;
+  const servedSeats = paidPledges.reduce((s, p) => s + p.seatsServed, 0);
+  const servedNights = paidNights.filter((g) => g.served).length;
+  const sponsoredSummary =
+    seats > 0 && nightsSponsored > 0
+      ? `${seats} seat${seats === 1 ? '' : 's'} · ${nightsSponsored} night${nightsSponsored === 1 ? '' : 's'}`
+      : nightsSponsored > 0
+        ? `${nightsSponsored} night${nightsSponsored === 1 ? '' : 's'}`
+        : String(seats);
+  const servedSummary =
+    servedSeats > 0 && servedNights > 0
+      ? `${servedSeats} seat${servedSeats === 1 ? '' : 's'} · ${servedNights} night${servedNights === 1 ? '' : 's'}`
+      : servedNights > 0
+        ? `${servedNights} night${servedNights === 1 ? '' : 's'}`
+        : String(servedSeats);
+
+  const loading = pledges.isLoading || nights.isLoading;
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Given (paid)" value={Object.entries(byCurrency).map(([c, m]) => formatMoney(m, c)).join(' · ') || formatMoney(0, 'CAD')} tone="text-accent" />
-        <Stat label="Seats sponsored" value={String(seats)} tone="text-primary" />
-        <Stat label="Confirmed served" value={String(served)} tone="text-foreground" />
+        <Stat label={nightsSponsored > 0 && seats === 0 ? 'Iftar nights sponsored' : 'Seats & nights sponsored'} value={sponsoredSummary} tone="text-primary" />
+        <Stat label="Confirmed served" value={servedSummary} tone="text-foreground" />
       </div>
       <Section
         title="Giving & receipts"
-        description="Every sadaqah pledge you’ve made. Open one for its receipt."
+        description="Every sadaqah pledge and masjid iftar night you’ve sponsored. Open one for its details or receipt."
         action={
           <div className="inline-flex rounded-full border border-border bg-secondary/70 p-0.5">
             {(['all', 'paid', 'open'] as const).map((f) => (
@@ -220,34 +265,68 @@ function GivingSection() {
           </div>
         }
       >
-        {pledges.isLoading ? <SkeletonBlock className="h-32" /> : list.length === 0 ? (
+        {loading ? <SkeletonBlock className="h-32" /> : list.length === 0 ? (
           <div className="rounded-2xl bg-secondary/50 p-6 text-center">
             <p className="text-sm text-muted-foreground">Nothing here yet.</p>
             <Link href="/virtual-seats" className={cn(btnPrimary, 'mx-auto mt-3 sm:w-auto')}>Set a place abroad</Link>
           </div>
         ) : (
           <ul className="-mx-2 divide-y divide-border" data-testid="settings-pledges">
-            {list.map((p) => (
-              <li key={p.id}>
-                <Link href={`/pledges/${p.id}`} className="flex items-center gap-3 rounded-2xl px-2 py-3 hover:bg-secondary/60">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold">{p.partnerMasjidName}</p>
-                      <PledgeStatusBadge pledge={p} />
-                      {p.isTest && <TestPaymentLabel>{p.paymentProvider === 'launchgood_link' ? 'Sample' : 'Test'}</TestPaymentLabel>}
+            {list.map((entry) => {
+              if (entry.kind === 'pledge') {
+                const p = entry.item;
+                return (
+                  <li key={entry.id}>
+                    <Link href={`/pledges/${p.id}`} className="flex items-center gap-3 rounded-2xl px-2 py-3 hover:bg-secondary/60">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm font-semibold">{p.partnerMasjidName}</p>
+                          <PledgeStatusBadge pledge={p} />
+                          {p.isTest && <TestPaymentLabel>{p.paymentProvider === 'launchgood_link' ? 'Sample' : 'Test'}</TestPaymentLabel>}
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {p.seats} seat{p.seats === 1 ? '' : 's'} · iftar {p.mealDate} · {p.paidAt ? `paid ${new Date(p.paidAt).toLocaleDateString()}` : `pledged ${new Date(p.createdAt).toLocaleDateString()}`}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="font-mono-ui text-sm">{formatMoney(p.amountMinor, p.currency, true)}</p>
+                        <p className="font-mono-ui text-[11px] text-muted-foreground">{p.receiptNumber ?? '—'}</p>
+                      </div>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </Link>
+                  </li>
+                );
+              }
+              const g = entry.item;
+              const statusLabel = g.served ? 'Served' : g.status === 'paid' ? 'Paid' : 'Awaiting payment';
+              const statusCls =
+                g.served || g.status === 'paid'
+                  ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-amber-500/15 text-amber-900 dark:text-amber-300';
+              return (
+                <li key={entry.id}>
+                  <Link href={`/masjids/${g.masjidId}`} className="flex items-center gap-3 rounded-2xl px-2 py-3 hover:bg-secondary/60">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold">{g.masjidName}</p>
+                        <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold', statusCls)}>
+                          {statusLabel}
+                        </span>
+                        {g.isTest && <TestPaymentLabel>Test</TestPaymentLabel>}
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {g.wholeNight ? 'Whole iftar night' : 'Share of iftar night'} · iftar {g.date} · {g.paidAt ? `paid ${new Date(g.paidAt).toLocaleDateString()}` : `started ${new Date(g.createdAt).toLocaleDateString()}`}
+                      </p>
                     </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {p.seats} seat{p.seats === 1 ? '' : 's'} · iftar {p.mealDate} · {p.paidAt ? `paid ${new Date(p.paidAt).toLocaleDateString()}` : `pledged ${new Date(p.createdAt).toLocaleDateString()}`}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-mono-ui text-sm">{formatMoney(p.amountMinor, p.currency, true)}</p>
-                    <p className="font-mono-ui text-[11px] text-muted-foreground">{p.receiptNumber ?? '—'}</p>
-                  </div>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </Link>
-              </li>
-            ))}
+                    <div className="shrink-0 text-right">
+                      <p className="font-mono-ui text-sm">{formatMoney(g.amountMinor, g.currency, true)}</p>
+                      <p className="font-mono-ui text-[11px] text-muted-foreground">{g.receiptNumber ?? '—'}</p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Section>

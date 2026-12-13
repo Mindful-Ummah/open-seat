@@ -1,0 +1,48 @@
+/* After Ramadan: the story page. Phone UI is sized in em off the screen width,
+   so every mock scales with its frame at any viewport. */
+
+.ar-bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+
+.ar-screen { container-type: inline-size; }
+.ar-ui { font-size: 4.3cqw; line-height: 1.3; }
+
+/* Two states stacked in one grid cell; the off one fades and drops. */
+.ar-swap { display: inline-grid; }
+.ar-swap > * { grid-area: 1 / 1; transition: opacity .45s ease, transform .5s cubic-bezier(.2, .7, .2, 1); }
+.ar-swap > [data-on='false'] { opacity: 0; transform: translateY(.45em); pointer-events: none; }
+
+.ar-layer { transition: opacity .6s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.ar-layer[data-on='false'] { opacity: 0; transform: scale(.96); pointer-events: none; visibility: hidden; transition: opacity .6s ease, transform .7s cubic-bezier(.2, .7, .2, 1), visibility 0s .6s; }
+
+/* Lanterns: one per night of Ramadan. */
+.ar-lantern { color: hsl(188 28% 24%); transition: color .5s ease, filter .5s ease; }
+.ar-lantern.is-lit { color: hsl(36 92% 62%); filter: drop-shadow(0 0 5px hsl(36 95% 60% / .75)); }
+.ar-lanterns.is-eid .ar-lantern.is-lit { animation: ar-eid-glow 1.8s ease-out 1 both; }
+@keyframes ar-eid-glow { 40% { color: hsl(42 100% 78%); filter: drop-shadow(0 0 10px hsl(40 100% 70% / .95)); } }
+
+.ar-moon-glow { filter: drop-shadow(0 0 22px hsl(40 100% 75% / .45)); transition: filter .8s ease; }
+
+/* Seats and roles on the phone card. */
+.ar-dot { transition: background-color .35s ease, box-shadow .35s ease, transform .35s cubic-bezier(.2, .9, .3, 1.3); }
+.ar-dot.is-on { transform: scale(1.08); }
+
+/* The progress fill on bars that change on tap. */
+.ar-fill { transition: width .7s cubic-bezier(.2, .7, .2, 1); }
+
+/* A pass or confirmation that appears once. */
+@keyframes ar-pop { from { opacity: 0; transform: translateY(.8em) scale(.98); } to { opacity: 1; transform: none; } }
+.ar-pop { animation: ar-pop .55s cubic-bezier(.2, .7, .2, 1) both; }
+
+/* Hub lines: a pulse runs from each masjid to the shared drive. */
+.ar-pulse { stroke-dasharray: 3 97; animation: ar-pulse 3.2s linear infinite; }
+@keyframes ar-pulse { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.ar-hub:hover .ar-pulse { animation-duration: 2.4s; }
+
+/* The thirty-nights stage: a sky that warms for Eid, then turns to day teal. */
+.ar-sky { transition: opacity 1s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-swap > *, .ar-layer, .ar-lantern, .ar-dot, .ar-fill { transition: none; }
+  .ar-pop, .ar-pulse, .ar-lanterns.is-eid .ar-lantern.is-lit { animation: none; }
+  .ar-pulse { stroke-dasharray: none; opacity: .5; }
+}

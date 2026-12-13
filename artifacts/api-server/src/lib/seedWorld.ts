@@ -205,7 +205,7 @@ function localDatesSignature(): string {
 
 /** Idempotent. Skips quickly when every city already has tables for its local "tonight". */
 export async function seedWorldDemoData(): Promise<{ masjidsCreated: number; tablesCreated: number }> {
-  // Earlier seeds put "(demo)" in demo masjid names and "Demo address · " in their addresses.
+  // Earlier seeds put "(demo)" in demo masjid names and "Demo address · " in addresses.
   // Strip both from existing rows (a no-op once done); `isDemo` still marks them.
   await db
     .update(masjidsTable)
@@ -214,6 +214,11 @@ export async function seedWorldDemoData(): Promise<{ masjidsCreated: number; tab
       address: sql`replace(${masjidsTable.address}, 'Demo address · ', '')`,
     })
     .where(and(eq(masjidsTable.isDemo, true), sql`(${masjidsTable.name} LIKE '% (demo)' OR ${masjidsTable.address} LIKE 'Demo address · %')`));
+  // Demo home tables had "Demo address · 123 Example Street, Kemang, Jakarta": keep the area only
+  await db
+    .update(hostsTable)
+    .set({ address: sql`regexp_replace(${hostsTable.address}, '^Demo address · [0-9]+ Example Street, ', '')` })
+    .where(sql`${hostsTable.address} LIKE 'Demo address · %'`);
 
   const signature = localDatesSignature();
   const [marker] = await db
@@ -309,7 +314,7 @@ export async function seedWorldDemoData(): Promise<{ masjidsCreated: number; tab
             userId: user!.id,
             masjidId: vouching.id,
             householdNote: h.gender === "sister" ? "Sisters' home table; young children welcome." : "Home table with maghrib in congregation.",
-            address: `Demo address · ${10 + Math.floor(r() * 180)} Example Street, ${name}, ${c.city}`,
+            address: `${name}, ${c.city}`,
             latitude: Number((c.lat + dLat + jitterLat).toFixed(5)),
             longitude: Number((c.lng + dLng + jitterLng).toFixed(5)),
             neighbourhood: name,
